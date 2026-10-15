@@ -122,3 +122,9 @@ tests/                  # vitest 测试（含贪心 bot 全战役通关的数值
 - **数值可验证**：`tests/campaignBalance.test.ts` 用贪心 bot 按剧情顺序实跑全部 10 关，保证战役可通关。
 
 设计文档见 [docs/PRD.md](docs/PRD.md)。
+## 部署
+
+本仓库是 GitHub 项目站，发布到 `https://lmy375.github.io/game/`。
+推送到 `main` 后，`.github/workflows/deploy.yml` 会构建并部署到 GitHub Pages
+（需在仓库 **Settings → Pages → Build and deployment** 中把 Source 设为 **GitHub Actions**）。
+生产构建产物 `dist/` 的资源路径以 `/game/` 为前缀（见 `vite.config.ts`）。
