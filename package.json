@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node scripts/clean-dist.mjs && vite build --mode three && vite build --mode pixi && node scripts/build-landing.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -18,8 +18,8 @@
     "levels:print": "node node_modules/.pnpm/vite-node@*/node_modules/vite-node/vite-node.mjs scripts/print-levels.ts",
     "dev:pixi": "vite --mode pixi",
     "build:pixi": "tsc --noEmit && vite build --mode pixi",
-    "dev:three": "vite",
-    "build:three": "tsc --noEmit && vite build"
+    "dev:three": "vite --mode three",
+    "build:three": "tsc --noEmit && vite build --mode three"
   },
   "devDependencies": {
     "@types/node": "^26.0.1",

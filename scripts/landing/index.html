@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1216" />
+    <meta
+      name="description"
+      content="阵棋 · 烬土之役 — 同一套回合制战棋内核，提供 Three.js 立体战场与 PixiJS 像素战场两种表现。"
+    />
+    <title>阵棋 · 选择战场</title>
+    <style>
+      :root {
+        --bg: #0b1216;
+        --bg-soft: #111b20;
+        --ink: #eef3f5;
+        --ink-dim: #93a3ab;
+        --line: rgba(255, 255, 255, 0.08);
+        --line-strong: rgba(255, 255, 255, 0.16);
+        --accent: #e8c07a;
+        --accent-3d: #7fb5ff;
+        --accent-2d: #e88fb0;
+        --radius: 22px;
+        --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI",
+          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+      }
+
+      body {
+        font-family: var(--font);
+        color: var(--ink);
+        background:
+          radial-gradient(1200px 600px at 50% -10%, rgba(127, 181, 255, 0.12), transparent 60%),
+          radial-gradient(1000px 500px at 50% 110%, rgba(232, 143, 176, 0.08), transparent 60%),
+          linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 100%);
+        background-attachment: fixed;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: clamp(20px, 3vw, 34px) clamp(24px, 5vw, 72px);
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--ink);
+        text-decoration: none;
+        letter-spacing: 0.02em;
+      }
+
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        font-size: 20px;
+        font-weight: 600;
+        color: #0b1216;
+        background: linear-gradient(135deg, #f2d9a6, #d9a95e);
+        box-shadow: 0 8px 24px rgba(217, 169, 94, 0.28);
+      }
+
+      .brand-text b {
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+      }
+
+      .brand-text small {
+        display: block;
+        font-size: 10.5px;
+        color: var(--ink-dim);
+        letter-spacing: 0.28em;
+        margin-top: 2px;
+        text-transform: uppercase;
+      }
+
+      .chapter {
+        font-size: 12px;
+        color: var(--ink-dim);
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+        padding: clamp(12px, 3vw, 40px) clamp(24px, 5vw, 72px) clamp(28px, 4vw, 56px);
+      }
+
+      .hero {
+        max-width: 780px;
+        margin-bottom: clamp(28px, 4vw, 56px);
+      }
+
+      .eyebrow {
+        font-size: 12px;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 18px;
+      }
+
+      .hero h1 {
+        font-size: clamp(34px, 5.2vw, 62px);
+        font-weight: 600;
+        line-height: 1.08;
+        letter-spacing: -0.01em;
+      }
+
+      .hero p {
+        margin-top: 18px;
+        font-size: clamp(15px, 1.5vw, 18px);
+        line-height: 1.7;
+        color: var(--ink-dim);
+        max-width: 620px;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(16px, 2vw, 28px);
+        width: 100%;
+      }
+
+      .card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: clamp(260px, 34vh, 360px);
+        padding: clamp(26px, 3vw, 40px);
+        border-radius: var(--radius);
+        border: 1px solid var(--line);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+        color: var(--ink);
+        text-decoration: none;
+        overflow: hidden;
+        transition:
+          transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+          border-color 0.35s ease,
+          box-shadow 0.35s ease;
+        will-change: transform;
+      }
+
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          120% 90% at 100% 0%,
+          var(--glow, rgba(127, 181, 255, 0.16)),
+          transparent 55%
+        );
+        opacity: 0.7;
+        transition: opacity 0.35s ease;
+        pointer-events: none;
+      }
+
+      .card:hover {
+        transform: translateY(-6px);
+        border-color: var(--line-strong);
+        box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+      }
+
+      .card:hover::before {
+        opacity: 1;
+      }
+
+      .card:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+
+      .card--three {
+        --glow: rgba(127, 181, 255, 0.2);
+      }
+
+      .card--pixi {
+        --glow: rgba(232, 143, 176, 0.18);
+      }
+
+      .card-top {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+
+      .badge {
+        display: inline-grid;
+        place-items: center;
+        min-width: 46px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #0b1216;
+      }
+
+      .card--three .badge {
+        background: linear-gradient(135deg, #a9cbff, #6f9fde);
+      }
+
+      .card--pixi .badge {
+        background: linear-gradient(135deg, #f3b6cb, #d97da2);
+      }
+
+      .card-engine {
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--ink-dim);
+      }
+
+      .card h2 {
+        position: relative;
+        font-size: clamp(24px, 2.6vw, 32px);
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        margin-bottom: 12px;
+      }
+
+      .card-desc {
+        position: relative;
+        font-size: 14.5px;
+        line-height: 1.7;
+        color: var(--ink-dim);
+        margin-bottom: 24px;
+        flex: 1;
+      }
+
+      .tags {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 26px;
+      }
+
+      .tag {
+        font-size: 12px;
+        color: var(--ink-dim);
+        padding: 5px 11px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .cta {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .cta .arrow {
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .card:hover .cta .arrow {
+        transform: translateX(5px);
+      }
+
+      .card--three .cta .arrow {
+        color: var(--accent-3d);
+      }
+
+      .card--pixi .cta .arrow {
+        color: var(--accent-2d);
+      }
+
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        padding: clamp(18px, 2.4vw, 28px) clamp(24px, 5vw, 72px) clamp(26px, 3vw, 40px);
+        border-top: 1px solid var(--line);
+        font-size: 12px;
+        color: var(--ink-dim);
+        letter-spacing: 0.04em;
+      }
+
+      footer .dot {
+        color: var(--accent);
+        margin: 0 8px;
+      }
+
+      @media (max-width: 760px) {
+        .cards {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .chapter {
+          display: none;
+        }
+
+        .card {
+          min-height: 220px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .card,
+        .card::before,
+        .cta .arrow {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="阵棋主页">
+        <span class="brand-mark">阵</span>
+        <span class="brand-text">
+          <b>阵棋</b>
+          <small>Zhenqi · Tactics</small>
+        </span>
+      </a>
+      <span class="chapter">The Ember Campaign</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">烬土之役 · THE EMBER CAMPAIGN</p>
+        <h1>选择你的战场</h1>
+        <p>
+          同一套回合制战棋内核，两种截然不同的表现形态。观察站位、聚拢敌军、以 AOE
+          一次收割——规则一致，观感自选。
+        </p>
+      </section>
+
+      <section class="cards" aria-label="版本选择">
+        <a class="card card--three" href="./three/">
+          <div class="card-top">
+            <span class="badge">3D</span>
+            <span class="card-engine">Three.js · WebGL</span>
+          </div>
+          <h2>立体战场</h2>
+          <p class="card-desc">
+            透视镜头与自由旋转视角，蒙皮骨骼动画、实体场景、阴影与体积光照，把每一格战场都做成可触摸的立体空间。
+          </p>
+          <div class="tags">
+            <span class="tag">透视镜头</span>
+            <span class="tag">骨骼动画</span>
+            <span class="tag">体积光照</span>
+          </div>
+          <span class="cta">进入立体战场 <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+
+        <a class="card card--pixi" href="./pixi/">
+          <div class="card-top">
+            <span class="badge">2D</span>
+            <span class="card-engine">PixiJS · Canvas</span>
+          </div>
+          <h2>像素战场</h2>
+          <p class="card-desc">
+            经典像素精灵与轻量渲染，帧率稳定、加载迅速，用最直接的方式呈现棋盘上的每一次走位与爆发。
+          </p>
+          <div class="tags">
+            <span class="tag">像素精灵</span>
+            <span class="tag">轻量渲染</span>
+            <span class="tag">秒开</span>
+          </div>
+          <span class="cta">进入像素战场 <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+      </section>
+    </main>
+
+    <footer>
+      <span>阵棋 · 烬土之役<span class="dot">◆</span>回合制战棋</span>
+      <span>两种表现共用同一战斗存档，可随时切换</span>
+    </footer>
+  </body>
+</html>

@@ -27,16 +27,17 @@ pnpm dev          # 启动 Three.js 3D 表现层
 pnpm dev:pixi     # 启动保留的 PixiJS 2D 表现层
 pnpm test         # vitest 测试（内核 / 交互 / 道具 / 流程 / 数值验证）
 pnpm typecheck    # 严格模式类型检查
-pnpm build        # 类型检查 + 生产构建
+pnpm build        # 类型检查 + 同时构建 3D 与 2D 两版 + 生成选版入口页
 ```
 
-> 默认表现层为 **Three.js 3D**，原 PixiJS 可用 `pnpm dev:pixi` 启动、`pnpm build:pixi` 构建到 `dist-pixi/`。
+> `pnpm build` 一次产出两版：3D 输出到 `dist/three/`、2D 输出到 `dist/pixi/`，并生成 `dist/index.html` 入口页，点链接即可在 3D / 2D 间切换。
+> 只构建单版可用 `pnpm build:three`（→ `dist/three/`）或 `pnpm build:pixi`（→ `dist/pixi/`）。
 > `game-core`/`interaction`/`game-meta`/`campaign` 为引擎无关纯逻辑，
 > 若要新增表现层只需实现 `SessionHost` 与 `CampaignHost`。
 
 ## 三维表现层
 
-默认 `pnpm dev` 启动三维版；生产构建 `pnpm build` 输出到 `dist/`。需要支持 WebGL 2 的浏览器。
+默认 `pnpm dev` 启动三维版；`pnpm build` 会把三维版输出到 `dist/three/`（根 `dist/index.html` 为 3D/2D 选版入口页）。需要支持 WebGL 2 的浏览器。
 
 - **真实立体场景**：透视镜头、可旋转/缩放视角、建模石板和遗迹、实体角色、阴影、环境反射、SSAO、Bloom 与 ACES 色调映射。
 - **作者骨骼动画**：使用 KayKit 的带蒙皮角色与装备，动作渐变衔接，按战斗事件播放行走、近战、射击、施法、受击、格挡、死亡。
