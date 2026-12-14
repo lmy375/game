@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { battleBackgroundUrls, terrainTextureUrls } from '../pixi/AssetManifest';
-import { makeBoard, makeProp, projectPainting } from './Terrain';
+import { fireMaterial, makeBoard, makeProp, pavingMaterial, projectPainting } from './Terrain';
 import type { BattleState, LevelDef, Position } from '@core/index';
 import type { OverlayVM } from '../../interaction';
-import { Assets, type Effect } from './Assets';
+import { Assets } from './Assets';
+import { SkillEffects } from './SkillEffects';
 import { Character } from './Character';
 import { CELL, cellWorld, worldCell, boardFitDistance } from './coordinates';
 import { Timeline } from './Timeline';
 
 const key = (p: Position): string => `${p.x},${p.y}`;
 interface Floater { element: HTMLElement; point: THREE.Vector3; age: number; duration: number }
-interface Fire { points: THREE.Points; origins: THREE.Vector3[]; phase: Float32Array }
+interface Fire { points: THREE.Points; origins: THREE.Vector3[]; phase: Float32Array; flame: THREE.ShaderMaterial }
 
 export class BattleScene {
   readonly scene = new THREE.Scene();
@@ -45,7 +46,6 @@ export class BattleScene {
   private ownedGeometries = new Set<THREE.BufferGeometry>();
   private ownedMaterials = new Set<THREE.Material>();
   private fires?: Fire;
-  private flames: { mesh: THREE.Mesh; phase: number; height: number }[] = [];
   private floaters: Floater[] = [];
   private previews: { element: HTMLElement; point: THREE.Vector3 }[] = [];
   private gridVisible = true;
@@ -54,6 +54,7 @@ export class BattleScene {
   private disposed = false;
   private contextLost = false;
   private reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  readonly effects = new SkillEffects(this.fx, this.assets, this.timeline, this.reducedMotion);
   onFrame?: () => void;
 
   constructor(readonly container: HTMLElement) {
@@ -75,17 +76,17 @@ export class BattleScene {
     this.sun.shadow.camera.near = 0.5;
     this.sun.shadow.camera.far = 90;
     this.scene.add(this.sun, this.sun.target);
-    this.scene.add(new THREE.HemisphereLight(0xfff9fa, 0xa795ab, 1.77));
-    const rim = new THREE.DirectionalLight(0xb0d8ff, 1.25);
+    this.scene.add(new THREE.HemisphereLight(0xe4edff, 0x99848a, 1.49));
+    const rim = new THREE.DirectionalLight(0xb0d8ff, 1.63);
     rim.position.set(10, 12, -20);
-    this.scene.add(rim, this.world, this.overlay, this.fx);
+    this.scene.add(rim, this.world, this.overlay, this.fx, this.effects.light);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.09;
     this.controls.minPolarAngle = 0.25;
     this.controls.maxPolarAngle = Math.PI / 2.5;
     this.controls.maxDistance = 85;
-    this.controls.minDistance = 8;
+    this.controls.minDistance = 5;
     this.controls.screenSpacePanning = false;
     this.controls.zoomToCursor = true;
     this.controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
@@ -135,9 +136,10 @@ export class BattleScene {
     if (document.hidden || this.contextLost || !this.state || document.body.classList.contains('screen-active')) return;
     this.controls.update();
     this.camera.updateMatrixWorld(); // DOM labels and WebGL must use the same camera pose this frame.
+    // Emitters sample this frame's pose, labels follow the movement tween that uses it.
+    for (const actor of this.actors.values()) if (actor.root.visible) actor.pose(delta);
     this.timeline.tick(delta);
-    this.scene.updateMatrixWorld();
-    for (const actor of this.actors.values()) actor.update(delta, this.camera, this.width, this.height);
+    for (const actor of this.actors.values()) actor.updateLabel(this.camera, this.width, this.height);
     for (const preview of this.previews) this.projectLabel(preview.element, preview.point);
     for (const floater of [...this.floaters]) {
       floater.age += delta;
@@ -146,21 +148,17 @@ export class BattleScene {
       floater.element.style.opacity = `${Math.min(1, (1 - t) * 3)}`;
       if (t >= 1) { floater.element.remove(); this.floaters.splice(this.floaters.indexOf(floater), 1); }
     }
-    if (this.fires && !this.reducedMotion) {
+    if (this.fires) {
+      this.fires.flame.uniforms.clock.value = this.reducedMotion ? 0 : time * .001;
       const positions = this.fires.points.geometry.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < positions.count; i++) {
-        const phase = (time * 0.00065 + this.fires.phase[i]) % 1;
+        const phase = (this.fires.flame.uniforms.clock.value * .65 + this.fires.phase[i]) % 1;
         const origin = this.fires.origins[Math.floor(i / 22)];
         const angle = i * 2.399 + phase;
         const radius = (1 - phase) * 0.45;
         positions.setXYZ(i, origin.x + Math.cos(angle) * radius, origin.y + 0.12 + phase * 1.15, origin.z + Math.sin(angle) * radius);
       }
       positions.needsUpdate = true;
-    }
-    for (const flame of this.flames) {
-      const pulse = this.reducedMotion ? 1 : 0.88 + Math.sin(time * 0.008 + flame.phase) * 0.12;
-      flame.mesh.scale.y = flame.height * pulse;
-      flame.mesh.rotation.y = time * 0.0003 + flame.phase;
     }
     this.onFrame?.();
     this.renderer.render(this.scene, this.camera);
@@ -172,6 +170,7 @@ export class BattleScene {
   }
   private clearLevel(): void {
     this.timeline.cancel();
+    this.effects.light.intensity = 0;
     for (const actor of this.actors.values()) actor.dispose();
     this.actors.clear();
     this.world.clear(); this.fx.clear(); this.clearOverlay(); this.props.clear();
@@ -180,7 +179,7 @@ export class BattleScene {
     this.painting?.dispose(); this.painting = undefined; this.land = undefined;
     this.decals.forEach((texture) => texture.dispose()); this.decals.clear();
     this.floaters.forEach((f) => f.element.remove()); this.floaters = [];
-    this.fires = undefined; this.flames = [];
+    this.fires = undefined;
   }
 
   private alignPainting(): void {
@@ -203,12 +202,13 @@ export class BattleScene {
     this.home.copy(this.center).addScaledVector(this.homeDirection, this.fittedDistance);
     this.controls.maxDistance = Math.max(85, this.fittedDistance * 1.6);
     this.resetCamera();
-    this.sun.position.copy(this.center).add(new THREE.Vector3(-12, 24, 15));
+    this.sun.position.copy(this.center).add(new THREE.Vector3(-16, 20, 13));
     this.sun.target.position.copy(this.center);
     const shadow = this.sun.shadow.camera;
     shadow.left = shadow.bottom = -span * 0.8; shadow.right = shadow.top = span * 0.8;
     shadow.updateProjectionMatrix();
-    this.sun.color.set(frozen ? 0xcde8ff : 0xffefd9);
+    this.sun.color.set(frozen ? 0xcde8ff : 0xffe7c6);
+    this.sun.intensity = 2.65;
     const id = (level.backgroundId ?? level.id) as keyof typeof battleBackgroundUrls;
     const url = battleBackgroundUrls[id] ?? battleBackgroundUrls.default;
     this.container.style.backgroundImage = 'radial-gradient(ellipse, transparent 33%, #04091888), url("' + url + '")';
@@ -218,22 +218,25 @@ export class BattleScene {
     });
     this.painting.colorSpace = THREE.SRGBColorSpace;
     this.painting.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
-    const floor = this.ownMesh(this.land.floor, new THREE.MeshStandardMaterial({ color: 0xc5c8d2, map: this.painting, roughness: 1 }));
+    const floor = this.ownMesh(this.land.floor, pavingMaterial(this.assets, this.painting, frozen));
     floor.castShadow = false;
-    const rim = this.ownMesh(this.land.rim, new THREE.MeshStandardMaterial({ vertexColors: true }));
-    const line = new THREE.LineBasicMaterial({ color: 0xffefcb, transparent: true, opacity: 0.16, depthWrite: false });
+    const rim = this.ownMesh(this.land.rim, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .38, roughness: .52 }));
+    const line = new THREE.LineBasicMaterial({ color: 0xffefcb, transparent: true, opacity: 0.11, depthWrite: false });
     this.ownedMaterials.add(line); this.ownedGeometries.add(this.land.grid);
     this.world.add(floor, rim, new THREE.LineSegments(this.land.grid, line));
     const structures = new Map<string, THREE.BufferGeometry>();
-    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.91 });
-    this.ownedMaterials.add(paint);
+    const stone = new THREE.MeshStandardMaterial({ vertexColors: true, map: this.assets.surface('paving'),
+      normalMap: this.assets.surface('relief'), roughness: .89 });
+    const wood = new THREE.MeshStandardMaterial({ vertexColors: true, map: this.assets.surface('oak'),
+      bumpMap: this.assets.surface('oak'), bumpScale: .018, roughness: .8 });
     const fireOrigins: THREE.Vector3[] = [];
     for (const p of this.land.cells) {
       const terrain = state.board.terrainAt(p);
       if (terrain === 'wall' || terrain === 'obstacle') {
         if (!structures.has(terrain)) structures.set(terrain, makeProp(terrain, frozen));
-        const prop = this.ownMesh(structures.get(terrain)!, paint);
+        const prop = this.ownMesh(structures.get(terrain)!, terrain === 'wall' ? stone : wood);
         prop.position.copy(cellWorld(p));
+        prop.rotation.y = (p.x + 3 * p.y) * Math.PI / 2;
         this.world.add(prop); this.props.set(key(p), prop);
       } else if (terrain === 'trap' || terrain === 'fire') {
         if (!this.decals.has(terrain)) {
@@ -241,7 +244,14 @@ export class BattleScene {
           texture.colorSpace = THREE.SRGBColorSpace;
           this.decals.set(terrain, texture);
         }
-        const decal = this.ownMesh(new THREE.CircleGeometry(CELL * 0.476, 48), new THREE.MeshBasicMaterial({ map: this.decals.get(terrain), color: new THREE.Color(0xffffff).multiplyScalar(1.46) }));
+        const inset = new THREE.MeshBasicMaterial({ map: this.decals.get(terrain), transparent: true, depthWrite: false,
+          color: new THREE.Color(0xffffff).multiplyScalar(terrain === 'fire' ? 1.7 : 2.1) });
+        inset.onBeforeCompile = shader => {
+          shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
+            '#include <map_fragment>\n diffuseColor.a *= 1. - smoothstep(.34,.5,distance(vMapUv,vec2(.5)));');
+        };
+        const decal = this.ownMesh(new THREE.PlaneGeometry(CELL, CELL), inset);
+        decal.renderOrder = -1;
         decal.rotation.x = -Math.PI / 2; decal.position.copy(cellWorld(p, 0.012));
         decal.castShadow = false; this.world.add(decal); this.props.set(key(p), decal);
         if (terrain === 'fire') fireOrigins.push(cellWorld(p));
@@ -270,23 +280,15 @@ export class BattleScene {
     };
     this.ownedGeometries.add(geometry); this.ownedMaterials.add(material);
     const points = new THREE.Points(geometry, material); points.frustumCulled = false; this.world.add(points);
-    this.fires = { points, origins, phase };
-    const flameGeometry = new THREE.SphereGeometry(0.28, 14, 14);
-    const vertices = flameGeometry.attributes.position;
-    for (let i = 0; i < vertices.count; i++) {
-      const t = (vertices.getY(i) + 0.28) / 0.56;
-      vertices.setXYZ(i, vertices.getX(i) * (1 - t * 0.7) + t * t * 0.08, vertices.getY(i) + 0.28, vertices.getZ(i) * (1 - t * 0.7));
-    }
-    flameGeometry.computeVertexNormals(); this.ownedGeometries.add(flameGeometry);
-    const outer = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff4f08).multiplyScalar(1.7), transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
-    const inner = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc54d).multiplyScalar(2), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.ownedMaterials.add(outer); this.ownedMaterials.add(inner);
-    for (const [index, origin] of origins.entries()) for (let layer = 0; layer < 3; layer++) {
-      const flame = new THREE.Mesh(flameGeometry, layer === 1 ? inner : outer);
-      const height = layer === 1 ? 1.1 : 1.45 + layer * 0.17;
-      flame.position.copy(origin).add(new THREE.Vector3((layer - 1) * 0.13, 0.04, 0));
-      flame.scale.set(layer === 1 ? 0.55 : 0.85, height, layer === 1 ? 0.55 : 0.85);
-      this.world.add(flame); this.flames.push({ mesh: flame, phase: index * 1.71 + layer * 2.1, height });
+    const flame = fireMaterial();
+    this.fires = { points, origins, phase, flame };
+    const plane = new THREE.PlaneGeometry(1.32, 1.43).translate(0,.75,0);
+    for (const origin of origins) {
+      const mesh = this.ownMesh(plane, flame);
+      mesh.castShadow = mesh.receiveShadow = false;
+      mesh.position.copy(origin);
+      mesh.renderOrder = 13;
+      this.world.add(mesh);
     }
   }
 
@@ -391,7 +393,7 @@ export class BattleScene {
       }
     };
     if (this.threatVisible) { tiles(vm.threatAttackCells, 0xd8486e, 0.12); tiles(vm.threatMoveCells, 0xd8486e, 0.2); }
-    if (this.gridVisible) tiles(vm.moveCells, 0x6cc4ff, 0.42, 0xd4efff);
+    if (this.gridVisible) tiles(vm.moveCells, 0x62bfff, 0.31, 0xabe2ff);
     tiles(vm.enemyMoveCells, 0xff9a4d, 0.38, 0xffd9ad);
     tiles(vm.castCells, 0xe8c840, 0.24);
     tiles(vm.hazardWarn, 0xff5030, 0.4, 0xff7455);
@@ -418,48 +420,10 @@ export class BattleScene {
     this.labels.append(element); this.floaters.push({ element, point: point.clone().add(new THREE.Vector3(0, 2.2, 0)), age: 0, duration: 1.2 });
   }
 
-  async burst(point: THREE.Vector3, color: number, radius = 1.2, effect?: Effect): Promise<void> {
-    const map = effect ? this.assets.sheet(effect) : undefined;
-    const flash = map ? new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false, blending: THREE.AdditiveBlending })) : undefined;
-    if (flash) {
-      flash.position.copy(point).y += 0.88;
-      flash.scale.setScalar(1.6 + radius * 1.55);
-      flash.renderOrder = 22;
-      this.fx.add(flash);
-    }
-    const count = this.reducedMotion ? 12 : 44;
-    const geometry = new THREE.BufferGeometry(); const positions = new Float32Array(count * 3);
-    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    const material = new THREE.PointsMaterial({ color, size: 0.09, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
-    const particles = new THREE.Points(geometry, material); particles.position.copy(point); this.fx.add(particles);
-    const ringMaterial = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-    const ringGeometry = new THREE.TorusGeometry(radius, 0.035, 8, 64);
-    const ring = new THREE.Mesh(ringGeometry, ringMaterial); ring.rotation.x = Math.PI / 2; ring.position.copy(point).y += 0.08; this.fx.add(ring);
-    await this.timeline.animate(0.58, (t) => {
-      if (map) map.offset.x = Math.min(7, Math.floor(t * 8)) / 8;
-      for (let i = 0; i < count; i++) {
-        const angle = i * 2.399; const spread = Math.sqrt(i / count) * radius * t * 2;
-        positions[i * 3] = Math.cos(angle) * spread; positions[i * 3 + 1] = Math.sin(t * Math.PI) * (0.3 + this.noise(i, 2) * 1.8); positions[i * 3 + 2] = Math.sin(angle) * spread;
-      }
-      geometry.attributes.position.needsUpdate = true; material.opacity = 1 - t;
-      ring.scale.setScalar(0.2 + t * 1.3); ringMaterial.opacity = (1 - t) * 0.8;
-    });
-    if (flash) { flash.removeFromParent(); flash.material.dispose(); map?.dispose(); }
-    particles.removeFromParent(); ring.removeFromParent();
-    geometry.dispose(); material.dispose(); ringGeometry.dispose(); ringMaterial.dispose();
-  }
-  async projectile(from: THREE.Vector3, to: THREE.Vector3, color: number): Promise<void> {
-    const geometry = new THREE.SphereGeometry(0.12, 16, 12);
-    const material = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 4, roughness: 0.25 });
-    const bolt = new THREE.Mesh(geometry, material); const light = new THREE.PointLight(color, 3, 3); bolt.add(light); this.fx.add(bolt);
-    await this.timeline.animate(0.3, (t) => { bolt.position.lerpVectors(from, to, t); bolt.position.y += Math.sin(t * Math.PI) * 0.55; });
-    bolt.removeFromParent(); geometry.dispose(); material.dispose();
-  }
-
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true; cancelAnimationFrame(this.frame); this.clearLevel(); this.observer.disconnect();
-    this.controls.dispose(); this.assets.dispose(); this.sun.shadow.dispose(); this.renderer.dispose();
+    this.controls.dispose(); this.effects.dispose(); this.assets.dispose(); this.sun.shadow.dispose(); this.renderer.dispose();
     this.canvas.removeEventListener('webglcontextlost', this.handleContextLost); this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored);
     this.canvas.remove(); this.labels.remove();
   }

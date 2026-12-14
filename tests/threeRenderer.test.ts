@@ -1,13 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import { Box3, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { Box3, Group, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Raycaster, Texture, Vector2, Vector3 } from 'three';
 import { cellWorld, worldCell, facingAngle, angleTo, CELL, boardFitDistance } from '../src/platform/three/coordinates';
 import { Timeline } from '../src/platform/three/Timeline';
 import { Assets } from '../src/platform/three/Assets';
 import { makeBoard, projectPainting } from '../src/platform/three/Terrain';
 import { Miniature } from '../src/platform/three/Character';
+import { planCast, SkillEffects } from '../src/platform/three/SkillEffects';
 import { levels, createRegistry } from '../src/game-data';
-import { loadLevel } from '../src/game-core';
+import { GridBoard, loadLevel } from '../src/game-core';
 
 describe('Three.js presentation contract', () => {
   it('builds a bounded, distinct silhouette for every campaign role without network assets', () => {
@@ -38,6 +39,27 @@ describe('Three.js presentation contract', () => {
     first.play('idle'); first.pose(0);
     expect(first.model.scale.x).toBe(1);
     first.paint.dispose(); other.paint.dispose(); assets.dispose();
+  });
+  it('keeps painted skin inside the correct face tile and off the back of the head', () => {
+    const assets = new Assets();
+    // Reading order of faces.webp, independent of the campaign spawn order.
+    const roles = ['wind_mage', 'fire_mage', 'lancer', 'swordsman', 'ice_mage', 'enemy_heavy', 'enemy_archer', 'enemy_soldier'];
+    const tileInterior = new Box3(new Vector3(.01, .01, 0), new Vector3(.99, .99, Infinity));
+    const landmarks = new Box3(new Vector3(.3, .4, .1), new Vector3(.7, .8, .1));
+    const sample = new Vector3();
+    for (const [tile, id] of roles.entries()) {
+      const { position, uv, finishType } = assets.figure(id).head.attributes;
+      const bounds = new Box3();
+      for (let i = 0; i < position.count; i++) {
+        if (finishType.getY(i) <= 0) continue;
+        bounds.expandByPoint(sample.set(4 * uv.getX(i) - tile % 4,
+          2 * (1 - uv.getY(i)) - Math.floor(tile / 4), position.getZ(i)));
+      }
+      expect(tileInterior.containsBox(bounds), id).toBe(true);
+      // Both eyes and the mouth must remain visible in the sampled area.
+      expect(bounds.containsBox(landmarks), id).toBe(true);
+    }
+    assets.dispose();
   });
   it('projects each campaign painting over land but leaves void cells open', () => {
     const registry = createRegistry();
@@ -98,6 +120,49 @@ describe('3D board picking', () => {
       expect(Math.abs(Math.sin(angleTo(new Vector3(), cellWorld(offset)) - facingAngle[direction as keyof typeof facingAngle]))).toBeLessThan(1e-8);
     }
     expect(cellWorld({ x: 1, y: 0 }).length()).toBe(CELL);
+  });
+});
+
+describe('3D skill choreography', () => {
+  const registry = createRegistry();
+  const from = { x: 4, y: 4 };
+
+  it('rotates a piercing effect through empty land but skips cutouts in the board', () => {
+    const board = new GridBoard(9, 9);
+    board.setTerrain({ x: 2, y: 4 }, 'void');
+    const cast = planCast(registry, board, 'charge_thrust', from, { x: 3, y: 4 });
+    expect(cast.motion).toBe('thrust');
+    expect(cast.points.map(worldCell)).toEqual([{ x: 3, y: 4 }, { x: 1, y: 4 }, { x: 0, y: 4 }]);
+  });
+
+  it('keeps both swap endpoints and does not launch a missile for a self-centred nova', () => {
+    const board = new GridBoard(9, 9), to = { x: 4, y: 6 };
+    const swap = planCast(registry, board, 'swap_skill', from, to);
+    expect(swap.points.map(worldCell)).toEqual([to, from]);
+    const nova = planCast(registry, board, 'frost_nova', from, from);
+    expect(nova.effect).toBe('ice_burst');
+    expect(nova.flight).toBe(false);
+    expect(nova.points).toHaveLength(9);
+  });
+
+  it('releases an interrupted ice burst and its light without detaching the next scene', async () => {
+    const fx = new Group(), assets = new Assets(), timeline = new Timeline();
+    const effects = new SkillEffects(fx, assets, timeline, false);
+    const dispose = vi.fn();
+    vi.spyOn(assets, 'sheet').mockImplementation(() => {
+      const frame = new Texture(); frame.addEventListener('dispose', dispose); return frame;
+    });
+    const cast = planCast(registry, new GridBoard(9, 9), 'blizzard', from, { x: 4, y: 5 });
+    const playing = effects.impact(cast);
+    timeline.tick(.14);
+    expect(effects.light.intensity).toBeGreaterThan(0);
+    timeline.cancel();
+    const next = new Group(); fx.add(next);
+    await playing;
+    expect(fx.children).toEqual([next]);
+    expect(effects.light.intensity).toBe(0);
+    expect(dispose).toHaveBeenCalledTimes(cast.points.length);
+    effects.dispose(); assets.dispose();
   });
 });
 

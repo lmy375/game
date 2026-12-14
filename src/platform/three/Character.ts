@@ -1,40 +1,102 @@
 import * as THREE from 'three';
 import type { Unit } from '@core/index';
 import type { Assets } from './Assets';
-import type { Figure } from './Figure';
+import { palm, type Figure } from './Figure';
 import { cellWorld, facingAngle, angleTo } from './coordinates';
 
-const durations = { idle: 2, walk: 0.39, cast: 0.7, shoot: 0.54, spin: 0.72, thrust: 0.48, slash: 0.52, hit: 0.28, block: 0.2, death: 0.59 };
-type Motion = keyof typeof durations;
+const durations = { idle: 2, walk: .52, cast: .74, shoot: .61, spin: .73, thrust: .57, slash: .61, smash: .86, hit: .28, block: .2, death: .68 };
+export type Motion = keyof typeof durations;
+const smooth = THREE.MathUtils.smoothstep;
+
+function costume(map: THREE.Texture | null, faces: THREE.Texture | null) {
+  const material = new THREE.MeshStandardMaterial({ map, vertexColors: true, side: THREE.DoubleSide, roughness: .82 });
+  if (faces) material.defines = { ...material.defines, USE_FACE_ATLAS: 1 };
+  // Keep cloth, polished edges and glowing inlays in the same draw call per joint.
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.faceAtlas = { value: faces };
+    const varying = 'varying vec2 vFinish; varying vec3 vTailor;\n';
+    shader.vertexShader = varying + 'attribute vec2 finishType;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vFinish = finishType; vTailor = position;');
+    shader.fragmentShader = varying + 'uniform sampler2D faceAtlas;\n' + shader.fragmentShader
+      .replace('#include <map_fragment>', '')
+      .replace('#include <metalnessmap_fragment>', `
+        #include <metalnessmap_fragment>
+        bool matte = vFinish.x > .25 && vFinish.x < .75;
+        #ifdef USE_MAP
+          if (matte) {
+            #ifdef USE_FACE_ATLAS
+              vec3 skin = texture2D(faceAtlas, vMapUv, -.35).rgb;
+              diffuseColor.rgb = mix(diffuseColor.rgb, skin, vFinish.y);
+            #endif
+          } else {
+            vec3 pigment = texture2D(map, vMapUv, -.63).rgb;
+            diffuseColor.rgb = mix(diffuseColor.rgb, pigment * 1.21, vFinish.y);
+            totalEmissiveRadiance += .23 * pigment * smoothstep(.8,1.,vFinish.y);
+          }
+        #endif
+        float metal = step(.75, vFinish.x);
+        float glow = max(-vFinish.x, 0.);
+        vec3 p = vTailor * vec3(91., 115., 91.);
+        float weave = sin(p.x + p.z + p.y) * sin(p.x - p.z - p.y);
+        float detail = 1. - smoothstep(.9, 4., length(fwidth(p)));
+        float wear = sin(p.y*.93 + sin(p.x*.34) + p.z) * sin(p.x*.69 - p.z*.82);
+        if (matte) totalEmissiveRadiance += .135 * diffuseColor.rgb;
+        else diffuseColor.rgb *= 1. + detail * (1. - smoothstep(.8,1.,vFinish.y)) * mix(.21*weave, .19*wear, metal);
+        metalnessFactor = metal * .68;
+        roughnessFactor -= (metal + glow)*.46 + metal*wear*detail*.14;
+        totalEmissiveRadiance += glow*diffuseColor.rgb*1.24;
+      `);
+  };
+  return material;
+}
 
 export class Miniature {
   readonly model = new THREE.Group();
-  readonly paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74 });
+  readonly paint: THREE.MeshStandardMaterial;
+  private readonly upper = new THREE.Group();
+  private readonly mage: boolean;
+  private readonly pole: boolean;
+  private readonly heavy: boolean;
   private head: THREE.Mesh;
-  private right: THREE.Mesh;
-  private left: THREE.Mesh;
-  private boots: THREE.Mesh[];
-  private aura?: THREE.Mesh;
+  private cape: THREE.Mesh;
+  private coat: THREE.Mesh;
+  private limbs: { arm: THREE.Mesh; forearm: THREE.Mesh; thigh: THREE.Mesh; shin: THREE.Mesh }[];
   private motion: Motion = 'idle';
   private elapsed = 0;
   private clock = 0;
 
-  constructor(parts: Figure, phase = 0) {
+  constructor(parts: Figure, phase = 0, portrait: THREE.Texture | null = null, faces: THREE.Texture | null = null) {
     this.clock = phase;
-    const part = (geometry: THREE.BufferGeometry, x: number, y: number): THREE.Mesh => {
+    this.paint = costume(portrait, faces);
+    this.mage = parts.head.name.endsWith('mage');
+    this.pole = this.mage || parts.head.name === 'lancer';
+    this.heavy = parts.head.name === 'enemy_heavy';
+    if (this.heavy) this.upper.scale.set(1.12, 1.03, 1.12);
+    const part = (parent: THREE.Object3D, geometry: THREE.BufferGeometry, x: number, y: number, z = 0) => {
       const mesh = new THREE.Mesh(geometry, this.paint);
       mesh.castShadow = mesh.receiveShadow = true;
-      mesh.position.set(x, y, 0);
-      this.model.add(mesh);
+      mesh.position.set(x, y, z);
+      parent.add(mesh);
       return mesh;
     };
-    part(parts.torso, 0, 0);
-    this.head = part(parts.head, 0, 1.303);
-    this.right = part(parts.right, -0.383, 0.76);
-    this.left = part(parts.left, 0.383, 0.76);
-    this.boots = [-1, 1].map((side) => part(parts.boot, side * 0.169, 0.372));
-    if (parts.aura) this.aura = part(parts.aura, 0, 0.887);
+    this.upper.position.y = 1.2;
+    this.model.add(this.upper);
+    part(this.upper, parts.torso, 0, -1.2);
+    this.coat = part(this.model, parts.coat, 0, 0);
+    this.head = part(this.upper, parts.head, 0, .869, .037);
+    this.cape = part(this.upper, parts.cape, 0, .607);
+    this.limbs = [-1, 1].map(side => {
+      const arm = part(this.upper, parts.sleeve, side * .272, .573);
+      const forearm = part(arm, side < 0 ? parts.right : parts.left, 0, -.369);
+      const thigh = part(this.model, parts.thigh, side * .127, 1.066);
+      const shin = part(thigh, parts.boot, 0, -.523, .022);
+      return { arm, forearm, thigh, shin };
+    });
     this.pose(0);
+  }
+
+  handPosition(left: boolean): THREE.Vector3 {
+    return this.limbs[left ? 1 : 0].forearm.localToWorld(new THREE.Vector3(...palm));
   }
 
   play(motion: Motion): number {
@@ -46,30 +108,54 @@ export class Miniature {
   pose(delta: number): void {
     this.clock += delta;
     this.elapsed += delta;
-    const motion = this.motion;
-    const t = Math.min(1, this.elapsed / durations[motion]);
-    const swing = Math.sin(Math.PI * t);
-    const step = motion === 'walk' ? Math.sin(this.elapsed * Math.PI * 2 / durations.walk) : 0;
-    const breath = Math.sin(this.clock * 2.8);
-    const recoil = motion === 'hit' ? swing : 0;
-    const fall = motion === 'death' ? t * t : 0;
-    const thrust = motion === 'thrust' ? swing : 0;
-    const twist = motion === 'slash' ? Math.sin(t * Math.PI * 2) : 0;
-    const raise = motion === 'cast' ? swing : 0;
-    const turn = motion === 'spin' ? 2 * Math.PI * t : 0;
-    this.model.rotation.set(0.12 * Math.abs(step) - recoil * 0.31 + thrust * 0.31, turn - twist * 0.72, fall * 1.45);
-    this.model.position.set(0, Math.abs(step) * 0.103 + 0.017 * breath + 0.106 * raise, 0.216 * thrust - 0.124 * recoil);
-    this.model.scale.setScalar(1 - fall);
-    this.head.rotation.set(-0.411 + 0.027 * breath - recoil * 0.19, 0.059 * breath, -0.039 * step);
-    this.right.rotation.set(-0.25 * step - 0.61 * raise + 1.074 * thrust + twist * 0.57, 0.83 * twist, -0.18 * raise);
-    this.left.rotation.set(0.25 * step - 0.72 * raise - (motion === 'block' ? 0.67 * swing : 0), 0, 0.55 * raise);
-    this.left.position.z = motion === 'shoot' ? -0.357 * swing : 0;
-    this.right.position.z = thrust * 0.314 + (motion === 'shoot' ? swing * 0.193 : 0);
-    this.boots[0].rotation.x = step * 0.746;
-    this.boots[1].rotation.x = -step * 0.746;
-    if (this.aura) {
-      this.aura.rotation.y = this.clock * 1.29;
-      this.aura.position.y = 0.949 + breath * 0.131 + raise * 0.41;
+    const m = this.motion, t = Math.min(1, this.elapsed / durations[m]);
+    const stride = m === 'walk' ? this.elapsed * Math.PI * 2 / durations.walk : 0;
+    const step = Math.sin(stride), breath = Math.sin(this.clock * 2.15);
+    const recoil = m === 'hit' ? Math.sin(Math.PI * Math.sqrt(t)) : 0;
+    const fall = m === 'death' ? smooth(t, .09, .89) : 0;
+    // Longer anticipation, fast extension at contact, then a weighted recovery.
+    const windup = smooth(t, 0, .31) - smooth(t, .31, .51);
+    const strike = smooth(t, .3, .52) - smooth(t, .59, 1);
+    const thrust = m === 'thrust' ? strike - .35 * windup : 0;
+    const sweep = m === 'slash' ? strike - .78 * windup : 0;
+    const smash = m === 'smash' ? strike : 0;
+    const lift = m === 'smash' ? windup : 0;
+    const brace = m === 'block' ? Math.sin(t * Math.PI) : smash;
+    const spell = m === 'cast' ? strike + .53 * windup : 0;
+    const draw = m === 'shoot' ? smooth(t,0,.4) - smooth(t,.47,.66) : 0;
+    const spin = m === 'spin' ? Math.sin(Math.PI*t) : 0;
+    const turn = m === 'spin' ? 2 * Math.PI * smooth(t,.12,.93) : 0;
+    this.model.rotation.set(-fall*1.32, turn, fall*.44);
+    this.model.position.set(.018*step - .076*windup*Math.abs(sweep),
+      .041*Math.abs(step) - .068*brace - .043*Math.abs(thrust) - .038*spin, .116*thrust - .064*recoil);
+    this.model.scale.setScalar(m === 'death' ? 1 - smooth(t,.78,1) : 1);
+    this.upper.position.y = 1.2 + .009*breath;
+    this.upper.position.z = .135*thrust + .047*spell;
+    this.upper.rotation.set((this.heavy ? .104 : .035) + .103*Math.abs(step) - .3*recoil + .25*thrust + .095*spell + .15*brace + .55*smash - .31*lift,
+      (this.pole ? -.15 : -.267) + .15*step + .74*sweep + .55*thrust - .46*draw + .18*spell, .018*breath + .1*recoil);
+    this.head.rotation.set(-.114 + .023*breath - .14*recoil - .16*thrust, -.61*this.upper.rotation.y + .045*breath, -.022*step);
+    this.cape.rotation.set(.037 + .033*breath + .146*Math.abs(step) + .39*spin + .23*smash,
+      -.37*this.upper.rotation.y - .46*spin, .049*Math.sin(this.clock*1.7) + .14*step);
+    this.coat.rotation.y = -.13*step + .18*sweep - .33*spin;
+    this.coat.position.z = .011 + .065*Math.abs(step);
+    this.coat.scale.z = 1.07 + .53*Math.abs(step) + .12*Math.abs(thrust);
+    for (let i=0; i<2; i++) {
+      const side = i ? 1 : -1;
+      const { arm, forearm, thigh, shin } = this.limbs[i];
+      const reach = i ? spell*.94 + brace*.66 - .44*draw : thrust*1.16 + .76*draw + .56*sweep + 1.99*lift + .35*smash + .59*spin;
+      const rest = i ? (this.mage ? -.33 : .129) : this.pole ? -.243 : -.168;
+      arm.rotation.set(rest + .29*side*step - reach + .017*breath + .19*recoil,
+        i ? -.35*spell - .59*draw : .76*sweep - spin*.68, side*(.23 + (i ? .29*spell : .59*spin+.3*Math.abs(sweep))));
+      if (i) {
+        forearm.rotation.set((this.mage ? -.399 : .092) + .39*spell - .36*brace - .97*draw,
+          -.23 - .082*step + .25*spell, this.mage ? 1.32 - .66*spell : .07);
+      } else {
+        forearm.rotation.set((this.pole ? .43 : .149) + (this.pole ? 1.98 : 1.59)*thrust + .88*sweep + .67*draw - .39*spell + .94*smash + .72*lift + .89*spin,
+          -.066 - .082*step + .4*sweep, this.pole ? .345 : -.146);
+      }
+      const flex = m === 'walk' ? Math.max(0, side*Math.cos(stride)) : 0;
+      thigh.rotation.set(-.061 - side*(.095 + .48*step + .126*thrust) - .29*flex - .18*brace,-side*.095,side*.085);
+      shin.rotation.x = .139 + .662*flex + .29*brace;
     }
   }
 }
@@ -88,20 +174,24 @@ export class Character extends Miniature {
   private stance = new THREE.Group();
 
   constructor(readonly unitId: string, readonly defId: string, unit: Unit, assets: Assets, labels: HTMLElement) {
-    super(assets.figure(defId), unit.pos.x * 0.37 + unit.pos.y * 0.19);
+    super(assets.figure(defId), unit.pos.x * 0.37 + unit.pos.y * 0.19, assets.portrait(defId), assets.surface('faces'));
     this.maxHp = unit.maxHp;
     this.baseColor = unit.faction === 'player' ? 0x68deff : 0xff6852;
     this.stance.add(this.model);
     this.root.add(this.stance);
-    this.shadow = new THREE.Mesh(new THREE.CircleGeometry(0.594, 36), new THREE.MeshBasicMaterial({ color: 0x120d22, transparent: true, opacity: 0.52, depthWrite: false }));
+    const shade = new THREE.CircleGeometry(.666, 36);
+    const colors = new Float32Array(shade.attributes.position.count * 4);
+    colors[3] = .86;
+    shade.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+    this.shadow = new THREE.Mesh(shade, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
     this.shadow.rotation.x = -Math.PI / 2;
     this.shadow.position.y = 0.087;
-    this.shadow.renderOrder = 6;
+    this.shadow.renderOrder = 12;
     const paint = new THREE.MeshBasicMaterial({ color: this.baseColor });
-    this.selection = new THREE.Mesh(new THREE.RingGeometry(0.553, 0.613, 48), paint);
-    this.selection.rotation.x = -Math.PI / 2;
+    this.selection = new THREE.Mesh(new THREE.RingGeometry(.57, .604, 64, 1, .17, Math.PI*2-.34), paint);
+    this.selection.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
     this.selection.position.y = 0.09;
-    this.direction = new THREE.Mesh(new THREE.ConeGeometry(0.122, 0.19, 4), paint);
+    this.direction = new THREE.Mesh(new THREE.ConeGeometry(.084, .163, 4), paint);
     this.direction.rotation.x = Math.PI / 2;
     this.direction.position.set(0, 0.116, 0.688);
     this.root.add(this.shadow, this.selection, this.direction);
@@ -143,16 +233,15 @@ export class Character extends Miniature {
   }
   flash(t: number, heal = false): void {
     this.paint.emissive.set(heal ? 0x3fa378 : 0xff5833);
-    this.paint.emissiveIntensity = Math.sin(t * Math.PI) * 0.7;
+    this.paint.emissiveIntensity = Math.sin(Math.sqrt(t) * Math.PI) * .43;
   }
   die(): number { this.dead = true; return this.play('death'); }
-  update(delta: number, camera: THREE.Camera, width: number, height: number): void {
+  updateLabel(camera: THREE.Camera, width: number, height: number): void {
     if (!this.root.visible) { this.label.hidden = true; return; }
-    this.pose(delta);
     const p = this.root.position.clone();
-    p.y += 1.39;
+    p.y += 2.13;
     // Offset in camera-up, so bars stay above the head even in the overhead view.
-    p.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), 0.8).project(camera);
+    p.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), .35).project(camera);
     this.label.hidden = this.dead || p.z > 1 || p.z < -1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1;
     this.label.style.transform = 'translate(-50%, -100%) translate(' + (p.x * 0.5 + 0.5) * width + 'px,' + (-p.y * 0.5 + 0.5) * height + 'px)';
   }

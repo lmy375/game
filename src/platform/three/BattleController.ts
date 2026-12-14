@@ -1,10 +1,10 @@
-import * as THREE from 'three';
 import { type BattleState, type LevelDef, type Position, type BattleEvent, type ContentRegistry } from '@core/index';
 import { BattleSession, type BattleSessionHooks, type SessionHost, type ViewModel, type ApplyOpts, type UnitStatPatch } from '../../interaction';
 import { DomHud, type HudEls } from '../pixi/DomHud';
 import { unitPortraitUrls } from '../shared/HudAssets';
 import { BattleScene } from './BattleScene';
-import { cellWorld } from './coordinates';
+import { cellWorld, worldCell } from './coordinates';
+import { planCast } from './SkillEffects';
 
 /** Three.js is an event-driven presentation adapter; battle rules remain in BattleSession. */
 export class BattleController {
@@ -93,13 +93,36 @@ export class BattleController {
   }
   private async applyEvents(events: BattleEvent[], opts: ApplyOpts, state: BattleState, epoch: number): Promise<void> {
     if (opts.resetActor) this.stage.actors.get(opts.resetActor.id)?.root.position.copy(cellWorld(opts.resetActor.fromPos));
-    for (const event of events) {
+    const tails: Promise<void>[] = [];
+    for (let i = 0; i < events.length; i++) {
       if (epoch !== this.epoch) return;
-      await this.event(event, events, epoch);
+      const event = events[i];
+      if (event.type === 'skill_cast') {
+        const caster = this.stage.actors.get(event.casterId);
+        if (!caster) continue;
+        const from = worldCell(caster.root.position);
+        const cast = planCast(this.registry, state.board, event.skillId, from, event.targetCell ?? from);
+        if (!await this.stage.effects.release(caster, cast) || epoch !== this.epoch) return;
+        tails.push(this.stage.effects.impact(cast));
+        await this.stage.timeline.animate(.095);
+        continue;
+      }
+      // Simultaneous targets react together. Never reorder a second hit on the same unit or a terrain trigger.
+      const batch = [event];
+      if (event.type === 'unit_damaged' || event.type === 'unit_displaced') {
+        const seen = new Set([event.unitId]);
+        while (i + 1 < events.length) {
+          const next = events[i+1];
+          if (next.type !== event.type || seen.has(next.unitId)) break;
+          seen.add(next.unitId); batch.push(next); i++;
+        }
+      }
+      await Promise.all(batch.map(e => this.event(e, epoch)));
     }
+    await Promise.all(tails);
     if (epoch === this.epoch) this.stage.sync(state);
   }
-  private async event(event: BattleEvent, events: BattleEvent[], epoch: number): Promise<void> {
+  private async event(event: BattleEvent, epoch: number): Promise<void> {
     const stage = this.stage;
     const actor = 'unitId' in event && event.unitId ? stage.actors.get(event.unitId) : undefined;
     switch (event.type) {
@@ -114,40 +137,21 @@ export class BattleController {
         }
         actor.play('idle'); return;
       }
-      case 'skill_cast': {
-        const caster = stage.actors.get(event.casterId); if (!caster) return;
-        const hit = events.find((e) => e.type === 'unit_damaged');
-        const targetActor = hit?.type === 'unit_damaged' ? stage.actors.get(hit.unitId) : undefined;
-        const target = event.targetCell ? cellWorld(event.targetCell) : targetActor?.root.position.clone() ?? caster.root.position.clone();
-        if (caster.root.position.distanceTo(target) > 0.1) caster.face(target);
-        const magic = caster.defId.includes('mage');
-        const ranged = caster.defId === 'enemy_archer';
-        const animation = magic ? 'cast' : ranged ? 'shoot' : event.skillId === 'whirlwind_slash' ? 'spin' : caster.defId === 'lancer' ? 'thrust' : 'slash';
-        const duration = caster.play(animation);
-        const effect = event.skillId === 'swap_skill' ? 'swap_portal' : event.skillId === 'push_wave' ? 'push_wave'
-          : ranged || event.skillId === 'pierce_shot' ? 'projectile_bolt' : caster.defId === 'ice_mage' ? 'ice_burst'
-          : caster.defId === 'wind_mage' ? 'wind_cyclone' : magic ? 'fire_burst' : 'slash_arc';
-        const color = { swap_portal: 0xba94ff, push_wave: 0x97eaff, projectile_bolt: 0xffdcb0, ice_burst: 0x80d8ff,
-          wind_cyclone: 0x77ead1, fire_burst: 0xff8b3e, slash_arc: 0xffdcb0 }[effect];
-        await stage.timeline.animate(Math.min(duration * 0.4, 0.42));
-        if (epoch !== this.epoch) return;
-        if (magic || ranged) await stage.projectile(caster.root.position.clone().add(new THREE.Vector3(0, 1.3, 0)), target.clone().add(new THREE.Vector3(0, 0.65, 0)), color);
-        if (epoch !== this.epoch) return;
-        const targets = new Map<string, THREE.Vector3>();
-        targets.set(`${target.x},${target.z}`, target);
-        for (const e of events) if (e.type === 'unit_damaged' || e.type === 'unit_displaced') {
-          const unit = stage.actors.get(e.unitId); if (unit) targets.set(`${unit.root.position.x},${unit.root.position.z}`, unit.root.position.clone());
-        }
-        await Promise.all([...targets.values()].map((p) => stage.burst(p, color, magic ? 1.15 : 0.6, effect)));
-        caster.play('idle'); return;
-      }
       case 'unit_displaced': {
         if (!actor) return;
         const from = actor.root.position.clone(), to = cellWorld(event.to);
         actor.play(event.reason === 'swap' ? 'cast' : 'hit');
         await stage.timeline.animate(0.34, (t) => {
-          actor.root.position.lerpVectors(from, to, 1 - (1 - t) ** 3);
-          actor.root.position.y += Math.sin(t * Math.PI) * 0.28;
+          const swap = event.reason === 'swap';
+          const u = swap ? t*t*(3-2*t) : 1 - (1 - t) ** 3;
+          actor.root.position.lerpVectors(from, to, u);
+          const arc = Math.sin(t * Math.PI);
+          if (swap) {
+            const dx = to.x-from.x, dz = to.z-from.z, length = Math.hypot(dx, dz) || 1;
+            actor.root.position.x += arc*.52*dz/length;
+            actor.root.position.z -= arc*.52*dx/length;
+          }
+          actor.root.position.y += arc * (swap ? .46 : .16);
         }); actor.play('idle'); return;
       }
       case 'unit_damaged': case 'collision_damage': case 'unit_healed': {
@@ -161,8 +165,8 @@ export class BattleController {
       case 'unit_died':
         if (actor) { const duration = actor.die(); await stage.timeline.animate(Math.min(duration, 1.2)); actor.root.visible = false; }
         return;
-      case 'obstacle_destroyed': stage.destroyObstacle(event.position); await stage.burst(cellWorld(event.position), 0xc9ac81, 0.7); return;
-      case 'terrain_triggered': await stage.burst(cellWorld(event.position), event.terrainType === 'fire' ? 0xff833b : 0xc291f2, 0.65); return;
+      case 'obstacle_destroyed': stage.destroyObstacle(event.position); await stage.effects.debris(cellWorld(event.position), 0xc9ac81); return;
+      case 'terrain_triggered': await stage.effects.debris(cellWorld(event.position), event.terrainType === 'fire' ? 0xff833b : 0xc291f2); return;
       case 'unit_status_applied': if (actor) stage.float(actor.root.position, { burn: '燃烧', stun: '眩晕', vulnerable: '破防' }[event.statusId], '#e1b0f7'); return;
       case 'displacement_blocked': if (actor) { actor.play('block'); stage.float(actor.root.position, '阻挡', '#e3c99b'); await stage.timeline.animate(0.2); actor.play('idle'); } return;
       default: return;
