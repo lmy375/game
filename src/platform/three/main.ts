@@ -15,14 +15,13 @@ async function main(): Promise<void> {
   stage = new BattleScene(el('stage'));
   await stage.assets.load((fraction) => {
     el('loading-progress').style.width = `${fraction * 100}%`;
-    el('loading-message').textContent = `正在准备角色、动作与三维场景… ${Math.round(fraction * 100)}%`;
+    el('loading-message').textContent = `正在准备战场特效… ${Math.round(fraction * 100)}%`;
   });
   const battleScene = stage;
   controller = new BattleController(registry, battleScene, {
     menu: el('unit-menu'), info: el('info'), log: el('log'), hint: el('hint'), turn: el('turn'), confirmBar: el('confirm-bar'), banner: el('banner'),
   });
   const battle = controller;
-  battle.preview(getLevel('level_004'));
   const screens = new DomScreens(el('screen-root'), {
     title: (id) => id === 'new' ? director.newGame() : id === 'continue' ? director.continueGame() : director.openLoadout('title'),
     cutsceneNext: () => director.advanceCutscene(), cutsceneSkip: () => director.skipCutscene(),
@@ -33,7 +32,7 @@ async function main(): Promise<void> {
     unequipSkill: (defId, index) => director.doUnequipSkill(defId, index), closeLoadout: () => director.closeLoadout(),
   });
   const host: CampaignHost = {
-    showTitle: (vm) => { battle.suspend(); battle.preview(getLevel('level_004')); screens.showTitle(vm); },
+    showTitle: (vm) => { battle.suspend(); screens.showTitle(vm); },
     showCutscene: (vm) => screens.showCutscene(vm), showResult: (vm) => screens.showResult(vm),
     showEnding: (vm) => screens.showEnding(vm), showLoadout: (vm) => screens.showLoadout(vm), hideScreens: () => screens.hide(),
     startBattle: (state, level, hooks) => battle.loadCampaignBattle(state, level, hooks),

@@ -1,50 +1,63 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { Matrix4, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { createHash } from 'node:crypto';
+import { Box3, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { cellWorld, worldCell, facingAngle, angleTo, CELL, boardFitDistance } from '../src/platform/three/coordinates';
 import { Timeline } from '../src/platform/three/Timeline';
-import { characterStyles } from '../src/platform/three/Character';
+import { Assets } from '../src/platform/three/Assets';
+import { makeBoard, projectPainting } from '../src/platform/three/Terrain';
+import { Miniature } from '../src/platform/three/Character';
 import { levels, createRegistry } from '../src/game-data';
 import { loadLevel } from '../src/game-core';
 
-const root = resolve('src/platform/three/assets');
-interface Gltf { asset: { version: string }; scenes: { nodes: number[] }[]; nodes: { name?: string; skin?: number }[]; skins?: { joints: number[] }[]; animations?: { name: string; channels: unknown[] }[]; meshes: { primitives: { attributes: Record<string, number> }[] }[]; buffers?: { uri?: string }[]; images?: { uri?: string; bufferView?: number }[] }
-function glb(path: string): Gltf {
-  const data = readFileSync(path);
-  expect(data.toString('utf8', 0, 4)).toBe('glTF');
-  expect(data.readUInt32LE(8)).toBe(data.length);
-  return JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12))) as Gltf;
-}
-
 describe('Three.js presentation contract', () => {
-  it('covers every character used throughout the campaign with authored assets', () => {
+  it('builds a bounded, distinct silhouette for every campaign role without network assets', () => {
+    const registry = createRegistry(), assets = new Assets();
+    const roles = new Set(levels.flatMap((level) => loadLevel(level, registry).units.map((u) => u.defId)));
+    const silhouettes = new Set<string>();
+    for (const id of roles) {
+      const figure = assets.figure(id);
+      const actor = new Miniature(figure);
+      const bounds = new Box3().setFromObject(actor.model, true);
+      expect(bounds.min.y, id).toBeGreaterThan(-0.2);
+      expect(bounds.max.y, id).toBeGreaterThan(CELL);
+      expect(bounds.max.y, id).toBeLessThan(2.47);
+      expect(bounds.getSize(new Vector3()).x, id).toBeLessThan(CELL * 1.18);
+      silhouettes.add(createHash('sha256').update(figure.head.attributes.position.array).update(figure.right.attributes.position.array).digest('hex'));
+      actor.paint.dispose();
+    }
+    expect(silhouettes.size).toBe(roles.size);
+    assets.dispose();
+  });
+  it('shares geometry but not pose, and restores a fallen figure on reset', () => {
+    const assets = new Assets();
+    const first = new Miniature(assets.figure('enemy_soldier'));
+    const other = new Miniature(assets.figure('enemy_soldier'));
+    first.pose(first.play('death'));
+    expect(first.model.scale.x).toBe(0);
+    expect(other.model.scale.x).toBe(1);
+    first.play('idle'); first.pose(0);
+    expect(first.model.scale.x).toBe(1);
+    first.paint.dispose(); other.paint.dispose(); assets.dispose();
+  });
+  it('projects each campaign painting over land but leaves void cells open', () => {
     const registry = createRegistry();
-    for (const level of levels) for (const unit of loadLevel(level, registry).units) {
-      const style = characterStyles[unit.defId];
-      expect(style, unit.defId).toBeDefined();
-      const data = glb(resolve(root, 'models', `${style.model}.glb`));
-      const nodes = new Set(data.nodes.map((node) => node.name));
-      for (const weapon of style.weapons) expect(nodes.has(weapon), `${style.model}: ${weapon}`).toBe(true);
+    const direction = new Vector3(0.215, 1.05, 0.846).normalize();
+    for (const level of levels) {
+      const { board } = loadLevel(level, registry);
+      const land = makeBoard(board, false);
+      const target = cellWorld({ x: (board.width - 1) / 2, y: (board.height - 1) / 2 });
+      const camera = new PerspectiveCamera(36, 1.5, 0.1, 400);
+      camera.position.copy(target).addScaledVector(direction, boardFitDistance(board.width, board.height, 1.5, 36, direction, land.cells));
+      projectPainting(land.floor, camera, target, 16 / 9);
+      expect([...land.floor.attributes.uv.array].every((v) => v >= 0 && v <= 1)).toBe(true);
+      const ray = new Raycaster();
+      const floor = new Mesh(land.floor, new MeshBasicMaterial());
+      board.forEachTile((p, terrain) => {
+        ray.set(cellWorld(p, 1), new Vector3(0, -1, 0));
+        expect(ray.intersectObject(floor).length > 0).toBe(terrain !== 'void');
+      });
+      floor.material.dispose(); land.floor.dispose(); land.grid.dispose(); land.rim.dispose();
     }
-  });
-  it('ships real skinning and authored movement, attack, hit and death animations for every model', () => {
-    const required = ['Idle', 'Walking_A', 'Spellcast_Shoot', 'Spellcast_Raise', 'Hit_A', 'Hit_B', 'Death_A', 'Block_Hit', '2H_Ranged_Shoot', '1H_Melee_Attack_Slice_Horizontal', '2H_Melee_Attack_Stab', '2H_Melee_Attack_Spin'];
-    for (const file of readdirSync(resolve(root, 'models'))) {
-      const data = glb(resolve(root, 'models', file));
-      expect(data.skins?.some((skin) => skin.joints.length > 20), file).toBe(true);
-      expect(data.meshes.some((mesh) => mesh.primitives.some((primitive) => 'JOINTS_0' in primitive.attributes && 'WEIGHTS_0' in primitive.attributes)), file).toBe(true);
-      for (const name of required) expect(data.animations?.find((clip) => clip.name === name)?.channels.length, `${file}: ${name}`).toBeGreaterThan(20);
-    }
-  });
-  it('keeps GLB resources self-contained so the built game does not require third-party CDNs', () => {
-    for (const dir of ['models', 'environment']) for (const file of readdirSync(resolve(root, dir))) {
-      const data = glb(resolve(root, dir, file));
-      for (const buffer of data.buffers ?? []) expect(buffer.uri).toBeUndefined();
-      for (const image of data.images ?? []) expect(image.bufferView).toBeTypeOf('number');
-    }
-    expect(readFileSync(resolve(root, 'licenses/KayKit-Adventurers.txt'), 'utf8')).toContain('commercial');
-    expect(readFileSync(resolve(root, 'licenses/KayKit-Dungeon.txt'), 'utf8')).toContain('CC0');
   });
 });
 

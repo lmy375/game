@@ -16,20 +16,23 @@ export function angleTo(from: Vector3, to: Vector3): number {
 }
 
 /** Fit all board corners in a perspective frustum, including tall character silhouettes. */
-export function boardFitDistance(width: number, height: number, aspect: number, fov: number, direction: Vector3): number {
+export function boardFitDistance(width: number, height: number, aspect: number, fov: number, direction: Vector3, land?: Position[]): number {
   const forward = direction.clone().normalize();
   const right = new Vector3().crossVectors(new Vector3(0, 1, 0), forward).normalize();
   const up = new Vector3().crossVectors(forward, right).normalize();
   const tanV = Math.tan(fov * Math.PI / 360);
   const tanH = tanV * aspect;
   let distance = 0;
-  for (const x of [-width * CELL / 2, width * CELL / 2]) {
-    for (const z of [-height * CELL / 2, height * CELL / 2]) {
-      for (const y of [-1.1, 3.3]) {
-        const point = new Vector3(x, y, z);
-        distance = Math.max(distance, point.dot(forward) + Math.max(Math.abs(point.dot(right)) / tanH, Math.abs(point.dot(up)) / tanV));
-      }
+  const include = (x: number, z: number): void => {
+    for (const y of [-0.45, 2.75]) {
+      const point = new Vector3(x, y, z);
+      distance = Math.max(distance, point.dot(forward) + Math.max(Math.abs(point.dot(right)) / tanH, Math.abs(point.dot(up)) / tanV));
     }
+  };
+  for (const dx of [-0.5, 0.5]) for (const dy of [-0.5, 0.5]) {
+    if (land) {
+      for (const p of land) include((p.x + dx - (width - 1) / 2) * CELL, -(p.y + dy - (height - 1) / 2) * CELL);
+    } else include(dx * width * CELL, dy * height * CELL);
   }
-  return distance * 1.14;
+  return distance * (land ? 1.075 : 1.14);
 }

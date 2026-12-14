@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { loadLevel, type BattleState, type LevelDef, type Position, type BattleEvent, type ContentRegistry } from '@core/index';
+import { type BattleState, type LevelDef, type Position, type BattleEvent, type ContentRegistry } from '@core/index';
 import { BattleSession, type BattleSessionHooks, type SessionHost, type ViewModel, type ApplyOpts, type UnitStatPatch } from '../../interaction';
 import { DomHud, type HudEls } from '../pixi/DomHud';
+import { unitPortraitUrls } from '../shared/HudAssets';
 import { BattleScene } from './BattleScene';
 import { cellWorld } from './coordinates';
 
@@ -34,7 +35,6 @@ export class BattleController {
   private level?: LevelDef;
   get state(): BattleState { return this.session!.getState(); }
   get viewModel(): ViewModel | undefined { return this.currentVm; }
-  preview(level: LevelDef): void { this.stage.setup(level, loadLevel(level, this.registry)); }
   load(level: LevelDef): void { this.start(level, false); }
   loadCampaignBattle(state: BattleState, level: LevelDef, hooks: Omit<BattleSessionHooks, 'buildState'>): void {
     this.start(level, true, { buildState: () => state, ...hooks });
@@ -81,8 +81,14 @@ export class BattleController {
     if (!vm.busy) this.stage.sync(vm.state);
     this.hud.render(this.campaign && vm.banner ? { ...vm, banner: null } : vm);
     const active = vm.state.units.find((u) => u.instanceId === vm.state.activeUnitId);
+    const portrait = document.getElementById('active-portrait') as HTMLImageElement;
+    portrait.hidden = !active;
+    if (active && portrait.dataset.role !== active.defId) {
+      portrait.src = unitPortraitUrls[active.defId as keyof typeof unitPortraitUrls];
+      portrait.dataset.role = active.defId;
+    }
     document.getElementById('active-name')!.textContent = active?.name ?? '战斗结束';
-    document.getElementById('active-status')!.textContent = vm.busy ? '行动演绎中' : active?.faction === 'enemy' ? '敌方行动' : '选择落点或技能';
+    document.getElementById('active-status')!.textContent = active ? (active.faction === 'player' ? '我方' : '敌方') + ' · 生命 ' + active.hp + ' / ' + active.maxHp : '';
     document.getElementById('alive-count')!.textContent = `${vm.state.units.filter((u) => u.faction === 'enemy' && u.hp > 0).length} 名敌军`;
   }
   private async applyEvents(events: BattleEvent[], opts: ApplyOpts, state: BattleState, epoch: number): Promise<void> {
@@ -99,14 +105,14 @@ export class BattleController {
     switch (event.type) {
       case 'unit_moved': {
         if (!actor) return;
-        actor.play('Walking_A');
+        actor.play('walk');
         for (let i = 1; i < event.path.length; i++) {
           if (epoch !== this.epoch) return;
           const from = cellWorld(event.path[i - 1]), to = cellWorld(event.path[i]);
           actor.face(to);
           await stage.timeline.animate(0.26, (t) => actor.root.position.lerpVectors(from, to, t));
         }
-        actor.play('Idle'); return;
+        actor.play('idle'); return;
       }
       case 'skill_cast': {
         const caster = stage.actors.get(event.casterId); if (!caster) return;
@@ -116,9 +122,13 @@ export class BattleController {
         if (caster.root.position.distanceTo(target) > 0.1) caster.face(target);
         const magic = caster.defId.includes('mage');
         const ranged = caster.defId === 'enemy_archer';
-        const animation = magic ? 'Spellcast_Shoot' : ranged ? '2H_Ranged_Shoot' : event.skillId.includes('whirlwind') ? '2H_Melee_Attack_Spin' : caster.defId === 'lancer' ? '2H_Melee_Attack_Stab' : '1H_Melee_Attack_Slice_Horizontal';
-        const duration = caster.play(animation, true);
-        const color = event.skillId.includes('swap') ? 0xba94ff : caster.defId === 'ice_mage' ? 0x80d8ff : caster.defId === 'wind_mage' ? 0x77ead1 : magic ? 0xff8b3e : 0xffdcb0;
+        const animation = magic ? 'cast' : ranged ? 'shoot' : event.skillId === 'whirlwind_slash' ? 'spin' : caster.defId === 'lancer' ? 'thrust' : 'slash';
+        const duration = caster.play(animation);
+        const effect = event.skillId === 'swap_skill' ? 'swap_portal' : event.skillId === 'push_wave' ? 'push_wave'
+          : ranged || event.skillId === 'pierce_shot' ? 'projectile_bolt' : caster.defId === 'ice_mage' ? 'ice_burst'
+          : caster.defId === 'wind_mage' ? 'wind_cyclone' : magic ? 'fire_burst' : 'slash_arc';
+        const color = { swap_portal: 0xba94ff, push_wave: 0x97eaff, projectile_bolt: 0xffdcb0, ice_burst: 0x80d8ff,
+          wind_cyclone: 0x77ead1, fire_burst: 0xff8b3e, slash_arc: 0xffdcb0 }[effect];
         await stage.timeline.animate(Math.min(duration * 0.4, 0.42));
         if (epoch !== this.epoch) return;
         if (magic || ranged) await stage.projectile(caster.root.position.clone().add(new THREE.Vector3(0, 1.3, 0)), target.clone().add(new THREE.Vector3(0, 0.65, 0)), color);
@@ -128,25 +138,25 @@ export class BattleController {
         for (const e of events) if (e.type === 'unit_damaged' || e.type === 'unit_displaced') {
           const unit = stage.actors.get(e.unitId); if (unit) targets.set(`${unit.root.position.x},${unit.root.position.z}`, unit.root.position.clone());
         }
-        await Promise.all([...targets.values()].map((p) => stage.burst(p, color, magic ? 1.15 : 0.6)));
-        caster.play('Idle'); return;
+        await Promise.all([...targets.values()].map((p) => stage.burst(p, color, magic ? 1.15 : 0.6, effect)));
+        caster.play('idle'); return;
       }
       case 'unit_displaced': {
         if (!actor) return;
         const from = actor.root.position.clone(), to = cellWorld(event.to);
-        actor.play(event.reason === 'swap' ? 'Spellcast_Raise' : 'Hit_B', true);
+        actor.play(event.reason === 'swap' ? 'cast' : 'hit');
         await stage.timeline.animate(0.34, (t) => {
           actor.root.position.lerpVectors(from, to, 1 - (1 - t) ** 3);
           actor.root.position.y += Math.sin(t * Math.PI) * 0.28;
-        }); actor.play('Idle'); return;
+        }); actor.play('idle'); return;
       }
       case 'unit_damaged': case 'collision_damage': case 'unit_healed': {
         if (!actor) return;
         const heal = event.type === 'unit_healed';
-        actor.setHp(event.hpAfter); if (!heal) actor.play('Hit_A', true);
+        actor.setHp(event.hpAfter); if (!heal) actor.play('hit');
         stage.float(actor.root.position, `${heal ? '+' : '−'}${event.amount}`, heal ? '#91eabd' : '#ffe0a4');
         await stage.timeline.animate(0.28, (t) => actor.flash(t, heal));
-        actor.play('Idle'); return;
+        actor.play('idle'); return;
       }
       case 'unit_died':
         if (actor) { const duration = actor.die(); await stage.timeline.animate(Math.min(duration, 1.2)); actor.root.visible = false; }
@@ -154,7 +164,7 @@ export class BattleController {
       case 'obstacle_destroyed': stage.destroyObstacle(event.position); await stage.burst(cellWorld(event.position), 0xc9ac81, 0.7); return;
       case 'terrain_triggered': await stage.burst(cellWorld(event.position), event.terrainType === 'fire' ? 0xff833b : 0xc291f2, 0.65); return;
       case 'unit_status_applied': if (actor) stage.float(actor.root.position, { burn: '燃烧', stun: '眩晕', vulnerable: '破防' }[event.statusId], '#e1b0f7'); return;
-      case 'displacement_blocked': if (actor) { actor.play('Block_Hit', true); stage.float(actor.root.position, '阻挡', '#e3c99b'); await stage.timeline.animate(0.2); actor.play('Idle'); } return;
+      case 'displacement_blocked': if (actor) { actor.play('block'); stage.float(actor.root.position, '阻挡', '#e3c99b'); await stage.timeline.animate(0.2); actor.play('idle'); } return;
       default: return;
     }
   }
@@ -165,7 +175,7 @@ export class BattleController {
     const menuWidth = menu.offsetWidth || 196, menuHeight = menu.offsetHeight;
     const x = p.x + 65 + menuWidth > width - 20 ? p.x - 65 - menuWidth : p.x + 65;
     menu.style.left = `${Math.max(12, Math.min(x, width - menuWidth - 12))}px`;
-    menu.style.top = `${Math.max(80, Math.min(p.y - menuHeight / 2, height - menuHeight - 75))}px`;
+    menu.style.top = `${Math.max(8, Math.min(p.y - menuHeight / 2, height - menuHeight - 8))}px`;
   }
   private bindInput(): void {
     const canvas = this.stage.canvas, signal = this.abort.signal;

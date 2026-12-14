@@ -39,15 +39,15 @@ pnpm build        # 类型检查 + 同时构建 3D 与 2D 两版 + 生成选版�
 
 默认 `pnpm dev` 启动三维版；`pnpm build` 会把三维版输出到 `dist/three/`（根 `dist/index.html` 为 3D/2D 选版入口页）。需要支持 WebGL 2 的浏览器。
 
-- **真实立体场景**：透视镜头、可旋转/缩放视角、建模石板和遗迹、实体角色、阴影、环境反射、SSAO、Bloom 与 ACES 色调映射。
-- **作者骨骼动画**：使用 KayKit 的带蒙皮角色与装备，动作渐变衔接，按战斗事件播放行走、近战、射击、施法、受击、格挡、死亡。
+- **插画与立体棋盘**：沿用 2D 版十关背景，在初始视角对齐地表与远景。旋转后地表纹理随棋盘运动；棋盘轮廓、空洞、墙体、木箱和危险地形按关卡布局生成。
+- **八种立体棋子**：按照各职业原画的发型、配色、服饰和装备生成模型，按战斗事件驱动头部、躯干、手脚与饰物。技能采用 2D 版序列帧配合三维投射物、粒子和光环。
 - **完整规则接入**：继续使用 BattleSession / CampaignDirector；移动撤销、伤害预览、位移箭头、敌方威胁、消耗品、整备、剧情、奖励和本地存档沿用现有逻辑。
-- **输入**：点击格子/角色，拖动旋转，滚轮或双指缩放；`R` 重置镜头，右键 / `Esc` 取消，`Enter` 确认可释放技能。右上按钮可切换移动/威胁范围及高画质/流畅模式。
-- **资源**：约 3.9 MB 的本地 GLB；失败显示重新加载入口；页面隐藏暂停渲染，切关取消旧动画，销毁时释放 GPU 资源。初始镜头和窗口缩放按棋盘范围取景。
+- **输入**：点击格子/角色，拖动旋转，滚轮或双指缩放，中键或双指拖动平移；`R` 重置镜头，右键 / `Esc` 取消，`Enter` 确认可释放技能。右上按钮可切换移动/威胁范围及高画质/流畅模式。
+- **资源**：同职业共享几何数据，各单位独立播放动作。页面隐藏暂停渲染，切关取消旧动画，销毁时释放 GPU 资源。初始镜头和窗口缩放按棋盘范围取景。
 
 在标题页开始新战役或继续存档。右上「选关」可跳转战役节点。开发验证可用 `/?level=level_004` 直接进入独立战斗（不结算战役奖励、不覆盖战役进度）。
 
-美术为**风格化奇幻角色**，8 个职业复用 4 套作者模型；并非定制写实人物。素材授权、复用关系和当前武器限制见 [Three.js 素材说明](src/platform/three/THIRD_PARTY_ASSETS.md)。
+棋子和地形分别由 [Figure.ts](src/platform/three/Figure.ts) 和 [Terrain.ts](src/platform/three/Terrain.ts) 生成。两版共用的背景、头像、技能图标和特效见 [AssetManifest.ts](src/platform/pixi/AssetManifest.ts) 与 [HudAssets.ts](src/platform/shared/HudAssets.ts)。
 
 ## 怎么玩
 
@@ -104,7 +104,7 @@ src/
   interaction/          # 引擎无关的玩家操作状态机（BattleSession → ViewModel/SessionHost）
   campaign/             # 流程编排（CampaignDirector → 标题/过场/战斗/结算/整备/结局）
   platform/
-    three/              # 默认 Three.js 3D：角色骨骼、场景、镜头、动画、输入和素材授权
+    three/              # 默认 Three.js 3D：程序化棋子与地形、镜头、动画和输入
     shared/             # 引擎无关的 DOM HUD 图片资源
     pixi/               # 保留 PixiJS 2D；DOM HUD、战役屏幕、本地存档仍被两端共用
     wechat/             # 微信小游戏移植说明（占位）
