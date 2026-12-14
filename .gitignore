@@ -5,3 +5,4 @@ cocos/
 *.log
 .DS_Store
 .vite/
+.*
