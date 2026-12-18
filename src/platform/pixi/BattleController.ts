@@ -15,7 +15,7 @@ import {
   UnitStatPatch,
 } from "../../interaction";
 import { DomHud } from "./DomHud";
-import { Text } from "pixi.js";
+import { Assets, Text } from "pixi.js";
 import { Grid } from "./Grid";
 import { GameStage } from "./GameStage";
 import { BoardView } from "./BoardView";
@@ -52,6 +52,9 @@ export class BattleController implements SessionHost {
   private previewLabels: Text[] = [];
   /** 战役模式：抑制战斗自带 banner，结算交给 CampaignDirector。 */
   private campaign = false;
+  /** 关卡背景按需加载：切换关卡时递增，过期的异步加载结果直接丢弃。 */
+  private backgroundToken = 0;
+  private loadedBackgrounds = new Set<string>();
 
   constructor(private readonly registry: ContentRegistry, private stage: GameStage, els: ControllerEls) {
     this.animator = new Animator(this.stage.app.ticker);
@@ -119,8 +122,7 @@ export class BattleController implements SessionHost {
   // ---------- SessionHost 实现 ----------
   setupLevel(level: LevelDef, state: BattleState): void {
     this.grid = new Grid(state.board.width, state.board.height); // 尺寸取解析后的棋盘,layout 定义由核心层解析
-    const backgroundId = level.backgroundId as keyof typeof battleBackgroundUrls | undefined;
-    this.stage.setBackground(backgroundId ? battleBackgroundUrls[backgroundId] ?? battleBackgroundUrls.default : battleBackgroundUrls.default);
+    this.applyLevelBackground(level);
     this.layoutBoard();
     this.stage.units.sortableChildren = true; // 等距下按深度排序单位遮挡
     this.stage.clear();
@@ -136,6 +138,29 @@ export class BattleController implements SessionHost {
     this.effects = new Effects(this.stage.fx, this.stage.world, this.grid, this.animator);
     this.events = new EventAnimator(this.grid, this.units, this.board, this.effects, this.animator);
     this.units.sync(state);
+  }
+
+  /**
+   * 关卡背景懒加载：已加载的直接切换；未加载的先沿用默认背景并按需拉取，
+   * 加载完成后若仍停留在同一关再切换，避免首屏一次性下载全部关卡背景。
+   */
+  private applyLevelBackground(level: LevelDef): void {
+    const id = level.backgroundId as keyof typeof battleBackgroundUrls | undefined;
+    const url = (id && battleBackgroundUrls[id]) || battleBackgroundUrls.default;
+    const token = ++this.backgroundToken;
+    if (this.loadedBackgrounds.has(url) || url === battleBackgroundUrls.default) {
+      this.stage.setBackground(url);
+      return;
+    }
+    this.stage.setBackground(battleBackgroundUrls.default);
+    void Assets.load(url)
+      .then(() => {
+        this.loadedBackgrounds.add(url);
+        if (token === this.backgroundToken) this.stage.setBackground(url);
+      })
+      .catch(() => {
+        /* 加载失败保留默认背景，不阻断战斗 */
+      });
   }
 
   private layoutBoard(): void {

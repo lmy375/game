@@ -10,12 +10,13 @@ import { GameStage } from "./GameStage";
 import { BattleController, ControllerEls } from "./BattleController";
 import { DomScreens } from "./DomScreens";
 import { LocalSaveStore } from "./LocalSaveStore";
-import { allBattleAssetUrls } from "./AssetManifest";
+import { coreBattleAssetUrls, battleBackgroundUrls } from "./AssetManifest";
 
 async function main(): Promise<void> {
   const registry = createRegistry();
   const tables = loadMetaTables();
-  await Assets.load(allBattleAssetUrls);
+  // 首屏只加载战斗核心素材与默认背景；关卡专属背景按需加载（进入关卡时 + 空闲预热）。
+  await Assets.load([...coreBattleAssetUrls, battleBackgroundUrls.default]);
   const stage = new GameStage();
   await stage.init(document.getElementById("stage")!);
 
@@ -108,6 +109,17 @@ async function main(): Promise<void> {
   });
 
   director.boot();
+
+  // 空闲时逐张预热关卡背景：首屏不被 10 张背景阻塞，后续进入关卡也能秒切背景。
+  const warmBackgrounds = Object.values(battleBackgroundUrls).filter((u) => u !== battleBackgroundUrls.default);
+  let warmIndex = 0;
+  const warmNext = (): void => {
+    if (warmIndex >= warmBackgrounds.length) return;
+    void Assets.load(warmBackgrounds[warmIndex++])
+      .catch(() => undefined)
+      .finally(() => setTimeout(warmNext, 150));
+  };
+  setTimeout(warmNext, 700);
 
   (window as unknown as { __game: BattleController }).__game = controller;
   (window as unknown as { __campaign: CampaignDirector }).__campaign = director;

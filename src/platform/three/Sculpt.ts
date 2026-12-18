@@ -10,6 +10,7 @@ export class Sculpt {
   private parts: THREE.BufferGeometry[] = [];
   /** Head and neck use matte colours and normalized face UVs instead of woven portrait pixels. */
   useFaceAtlas = false;
+  hairColors?: readonly number[];
   project?: (x: number, y: number, z: number) => [number, number, number];
 
   constructor(private metals?: ReadonlySet<number>, private luminous?: number) {}
@@ -31,11 +32,14 @@ export class Sculpt {
       // Keep a single draw call per joint: glow -1, fabric 0, matte .5, metal 1.
       const finish = this.metals.has(color) ? 1 : color === this.luminous ? -1 : this.useFaceAtlas ? .5 : 0;
       const pos = part.attributes.position;
-      const uv = new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
+      const hair = this.hairColors?.includes(color);
+      const uv = hair ? part.attributes.uv : new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2);
       const surface = new THREE.BufferAttribute(new Int8Array(pos.count * 2), 2, true);
       const scale = this.useFaceAtlas ? 1 : 1 / 320;
       for (let i = 0; i < pos.count; i++) {
         surface.setX(i, finish);
+        // Negative paint weight: keep the lock's own strand coordinates.
+        if (hair) { surface.setY(i, -1); continue; }
         if (!this.project) continue;
         const [u, v, opacity] = this.project(pos.getX(i), pos.getY(i), pos.getZ(i));
         uv.setXY(i, u * scale, 1 - v * scale);
@@ -87,10 +91,12 @@ export class Sculpt {
   surface(color: number, columns: number, rows: number,
     sample: (u: number, v: number) => [number, number, number, number?], closed = false): void {
     const points: number[] = [], indices: number[] = [], shade: number[] = [];
+    const strandUV = this.hairColors?.includes(color) ? [] as number[] : undefined;
     const stride = closed ? columns : columns + 1;
     for (let j = 0; j <= rows; j++) for (let i = 0; i < stride; i++) {
       const [x, y, z, ao = 1] = sample(i / columns, j / rows);
       points.push(x, y, z); shade.push(ao);
+      strandUV?.push(i / columns, j / rows);
       if (j === rows || i === columns) continue;
       const a = j * stride + i, b = j * stride + (i + 1) % stride;
       indices.push(a, b, a + stride, b, b + stride, a + stride);
@@ -102,6 +108,7 @@ export class Sculpt {
     const g = new THREE.BufferGeometry().setIndex(indices);
     g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     g.setAttribute('shade', new THREE.Float32BufferAttribute(shade, 1));
+    if (strandUV) g.setAttribute('uv', new THREE.Float32BufferAttribute(strandUV, 2));
     g.computeVertexNormals();
     this.add(g, color, [0, 0, 0], new THREE.Quaternion());
   }
@@ -110,11 +117,13 @@ export class Sculpt {
   tuft(color: number, a: Point, bend: Point, tip: Point, radius: number): void {
     const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(...a), new THREE.Vector3(...bend), new THREE.Vector3(...tip));
     const shape = new THREE.TubeGeometry(curve, 6, radius, 8);
+    const hair = this.hairColors?.includes(color);
     const pos = shape.attributes.position;
     for (let i = 0; i <= 6; i++) {
       const center = curve.getPointAt(i / 6);
       for (let j = 0; j <= 8; j++) {
         const k = i * 9 + j;
+        if (hair) shape.attributes.uv.setXY(k, j / 8, i / 6);
         const p = new THREE.Vector3().fromBufferAttribute(pos, k).lerp(center, (i / 6) ** 1.55);
         pos.setXYZ(k, p.x, p.y, p.z);
       }

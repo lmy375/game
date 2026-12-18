@@ -190,7 +190,7 @@ body.screen-active #level-select-wrap { visibility: visible; position: relative;
   background:
     linear-gradient(90deg, rgba(4, 8, 12, .94) 0%, rgba(4, 8, 12, .76) 31%, rgba(4, 8, 12, .32) 62%, rgba(4, 8, 12, .82) 100%),
     linear-gradient(180deg, rgba(3, 6, 10, .72) 0%, rgba(3, 6, 10, .18) 42%, rgba(3, 6, 10, .78) 100%),
-    url("./assets/backgrounds/title-background.png") center / cover no-repeat;
+    url("./assets/backgrounds/title-background.webp") center / cover no-repeat;
 }
 .screen.title-screen::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -345,8 +345,9 @@ b.rarity-gray, b.rarity-green, b.rarity-blue, b.rarity-red, b.rarity-orange { fo
 .result-card-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; font-weight: 700; }
 .result-card-sub { font-size: 13px; color: var(--muted); line-height: 1.4; }
 .loot-card .loot-icon {
-  flex: 0 0 auto; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 22px; background: rgba(255,210,74,.10); border: 1px solid rgba(255,210,74,.24); border-radius: 10px;
+  flex: 0 0 auto; width: 44px; height: 44px; display: inline-block;
+  background-size: cover; background-position: center; border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
 }
 .loot-name { color: #ffd24a; }
 /* 技能秘卷自动装备去向徽标 */
@@ -366,12 +367,19 @@ b.rarity-gray, b.rarity-green, b.rarity-blue, b.rarity-red, b.rarity-orange { fo
 /* 菜单里的道具区 */
 .menu-subtitle { font-size: 11px; color: var(--muted); font-weight: 700; padding: 4px 2px 2px; border-top: 1px solid var(--line); margin-top: 2px; }
 .skill-btn.item-btn b { color: #8fe3b0; }
-.skill-icon.item-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 18px; background: none; }
+.skill-icon.item-icon, .skill-icon.rest-icon { background-size: cover; background-position: center; }
 
-/* 调息按钮：与技能按钮同构，图标用字符 */
+/* 调息按钮：与技能按钮同构 */
 .skill-btn.rest-btn { margin-top: 2px; }
 .skill-btn.rest-btn b { color: #8fb3ff; }
-.skill-icon.rest-icon { display: inline-flex; align-items: center; justify-content: center; font-size: 18px; background: none; }
+
+/* 次要按钮内嵌小图标（休整等） */
+.inline-icon {
+  display: inline-block; width: 15px; height: 15px; margin-right: 5px;
+  vertical-align: -3px; border-radius: 3px;
+  background-size: cover; background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+}
 
 /* 队伍界面 */
 .lo-subtitle { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin: 4px 0; }
@@ -433,6 +441,11 @@ b.rarity-gray, b.rarity-green, b.rarity-blue, b.rarity-red, b.rarity-orange { fo
 .lo-item:hover { border-color: var(--accent); }
 .lo-item small { color: var(--muted); }
 .lo-item-head { display: flex; align-items: center; gap: 6px; }
+.lo-item-head .item-icon {
+  flex: 0 0 auto; width: 20px; height: 20px; display: inline-block; border-radius: 4px;
+  background-size: cover; background-position: center;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+}
 .lo-item-caret { margin-left: auto; color: var(--muted); font-size: 11px; }
 .lo-item-detail { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lo-desc { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 0; }

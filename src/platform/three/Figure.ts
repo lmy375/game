@@ -37,11 +37,14 @@ function hoodAndMask(s: Sculpt) {
   };
   s.surface(cloth,36,10,(u,v)=>fold(u,v*10));
   for (const side of sides) {
-    s.surface(trim,1,6,(u,v)=>fold(side<0 ? 1-u*.008 : u*.008,v*6,.002));
+    const hem = (t: number) => side < 0 ? 1-t : t;
+    s.surface(trim,1,6,(u,v)=>fold(hem(u*.006),v*6,.002));
+    s.surface(0x948058,1,6,(u,v)=>fold(hem(.016+u*.0025),v*6,.002));
     s.tuft(hair,[side*.042,.091,.063],[side*.103,.067,.108],[side*.094,-.049,.086],.023);
   }
-  s.tuft(hair,[.037,.123,.06],[.039,.098,.157],[-.025,.001,.142],.026);
-  s.tuft(lock,[.049,.118,.053],[.051,.066,.141],[.013,.027,.141],.017);
+  s.tuft(hair,[.062,.14,.076],[.021,.074,.169],[-.016,.007,.139],.023);
+  s.tuft(lock,[.047,.128,.076],[.059,.081,.16],[.008,.025,.14],.012);
+  s.tuft(hair,[-.014,.142,.077],[-.025,.086,.156],[-.067,.042,.109],.017);
   s.surface(lining,32,15,(u,v)=>{
     const a = (2*u - 1)*1.76, c = Math.cos(a), pleat = Math.sin(18*v + 2*c + a);
     return [(.13+.02*(1-v))*Math.sin(a), -.203 + v*(.154+.024*c**12),
@@ -49,42 +52,61 @@ function hoodAndMask(s: Sculpt) {
   });
 }
 
-// Parting, then the angle and height of each lock at its tip, from the part out to the temples.
+// Parting, then azimuth, tip height (mm) and lateral sweep from the crown to the temples.
 const fringe = {
-  wind_mage: { part: .54, tips: [[-.17,-17],[.71,13],[-.58,24],[.9,-16],[-.84,-22],[1.2,-64],[-1.13,-72]] },
-  fire_mage: { part: .16, tips: [[-.08,-14],[.55,17],[-.48,32],[.85,-11],[-.81,-6],[1.04,-34],[-1.11,-50]] },
-  lancer:    { part: .57, tips: [[-.09,-3],[.64,32],[-.43,26],[.83,-14],[-.8,4],[1.1,-46],[-1.02,-31]] },
-  swordsman: { part: -.07, tips: [[-.25,24],[.51,36],[-.73,-6],[.88,-17],[-.89,-54],[1.05,-96],[-1.13,-92]] },
-  ice_mage:  { part: .06, tips: [[-.74,16],[.8,8],[-.92,-32],[.96,-45],[-1.04,-71],[1.17,-93],[-1.22,-98]] },
+  wind_mage: { part: .46, tips: [[-.11,-8,.14],[.8,6,-.14],[-.84,2,.28],[.93,-29,.18],[-1.06,-11,-.18],[1.15,-58,.16],[-1.22,-66,-.39],[-1.5,29,-.27],[-.43,15,.13]],
+    wisps: [[.43,-.3,1,.12],[.25,-.61,6,.15],[.47,.18,8,.11],[.7,.84,-46,.12],[-.6,-.85,-55,-.16],[.45,.31,19,.19],[-.13,-.74,-18,.18]] },
+  fire_mage: { part: -.32, tips: [[-.03,-6,.3],[.81,17,.09],[-.46,28,-.23],[1.12,10,.23],[-1.1,-26,-.31],[1.14,-57,-.22],[-1.21,-63,-.02],[-.13,35,-.12]],
+    wisps: [[-.28,-.14,-6,.17],[-.43,-.27,11,-.14],[.1,.73,-9,.09],[.47,.8,-59,.23],[-.6,-.82,-36,-.18],[.03,.11,12,.11],[-.31,-.68,-17,-.14]] },
+  lancer:    { part: .6, tips: [[-.04,1,.14],[-.59,19,.11],[-1.13,14,-.21],[.87,11,-.16],[1.13,-37,.23],[-1.08,-53,.11],[-1.64,45,-.32]],
+    wisps: [[.54,-.17,4,.065],[.15,-.62,21,.02],[.6,.2,14,.08],[-.52,-.79,-37,-.16],[.72,.85,-23,.12],[.31,-.31,13,.15],[-.08,-.79,-14,-.11]] },
+  swordsman: { part: .08, tips: [[-.72,5,.11],[.53,21,.2],[-1.1,-8,-.27],[.93,-42,-.03],[-.93,-53,-.03],[1.02,-93,.18],[-1.2,-87,-.26]],
+    wisps: [[.05,-.25,8,.14],[.21,.66,-3,.09],[-.08,-.8,-43,-.15],[.42,.74,-81,.21],[-.21,-.88,-99,-.31],[.04,-.4,12,.12],[.12,.79,-52,-.04]] },
+  ice_mage:  { part: -.06, tips: [[-.97,-17,.16],[.94,-2,-.24],[-1.21,-43,-.23],[1.2,-53,.29],[-.99,-84,-.04],[1.13,-97,-.04],[-1.32,-80,-.32]],
+    wisps: [[-.21,-.68,-6,.08],[.15,.84,-25,-.12],[-.37,-.76,-65,-.17],[.19,.73,-91,.3],[-.34,-.91,-109,-.26],[-.16,-.74,-47,-.19],[.04,.64,6,-.04]] },
 };
 
 function hairline(s: Sculpt, role: keyof typeof fringe) {
-  const { hair, lock } = styles[role], { part, tips } = fringe[role];
+  const { hair, lock } = styles[role], { part, tips, wisps } = fringe[role];
   const long = role === 'ice_mage' || role === 'swordsman';
-  s.surface(hair, 32, 6, (u, v) => {
+  // Recede into the temples at the roots instead of leaving a hard cap above the brow.
+  s.surface(hair, 52, 9, (u, v) => {
     const a = (u - .5) * 3.6;
-    const edge = (long ? .077 : .064) - .093 * Math.sin(a)**4 + .007 * Math.sin(7*a);
-    const polar = Math.acos(edge / .174) * (1 - .95*v), r = Math.sin(polar);
-    return [.124*r*Math.sin(a), .011+.174*Math.cos(polar), .156*r*Math.cos(a)-.012, .68+.24*v];
+    const edge = (long ? .071 : .056) - .085 * Math.sin(a)**4 + .004 * Math.sin(11*a)
+      - .014 * Math.exp(-((a - part) ** 2) * 29) + .0015 * Math.sin(31*a);
+    const polar = Math.acos(edge / .174) * (1 - .95*v);
+    const r = Math.sin(polar) * (1 - .13 * (1-v)**12);
+    return [.124*r*Math.sin(a), .011+.174*Math.cos(polar), .156*r*Math.cos(a)-.012, .51+.4*v];
   });
-  for (const [i, [tip, height]] of tips.entries()) {
-    const side = Math.sign(tip), root = part + side * (.07 + .29*Math.floor(i/2));
+  for (const [i, [tip, height, sweep]] of tips.entries()) {
+    const side = Math.sign(tip), root = part + side * (.04 + .22*Math.floor(i/2));
     const end = Math.acos((height/1000 - .011) / .18);
     // Sweep around the skull so the ends stay outside the skin in profile.
     const curl = (u: number, v: number, wisp = 0): [number,number,number,number] => {
-      const along = .29 + (end - .29 + wisp*.1)*v;
-      const cross = wisp ? wisp*(.81+.16*(u-.5)*(1-v)) : u*2*Math.PI;
-      const width = 1 - .99*v**1.65;
-      const axis = root + (tip-root)*v*v + side*(long ? .22 : .14)*Math.sin(v*Math.PI);
-      const a = axis - Math.sin(cross)*width*(long ? .38 : .31) - wisp*.1*v*v;
-      const ridge = Math.cos(cross), strand = Math.cos(cross*5 + v*1.3);
-      const lift = 1.01 + width*(.05 + .085*ridge + .013*strand + .026*Math.sin(i*7)) + (wisp ? .052*v : 0);
+      const wave = Math.sin(v*Math.PI), along = .28 + (end - .28 + wisp*.085)*v;
+      const cross = wisp ? wisp*(.84+.18*(u-.5)*(1-v)) : (u-.5)*2*Math.PI;
+      const width = (.54 + .46*wave) * (1 - .99*v**1.86) ** 1.17;
+      const axis = root + (tip-root)*v + sweep*wave;
+      const a = axis - Math.sin(cross)*width*(long ? .47 : .42) - wisp*.08*v*v;
+      const ridge = Math.cos(cross), strand = Math.cos(cross*5 + v*2.4);
+      const lift = 1.01 - .18*(1-v)**6 + width*(.112 + .064*ridge + .01*strand + .023*Math.sin(i*7)) + (wisp ? .026*v : 0);
       const r = Math.sin(along)*lift;
       return [.13*r*Math.sin(a), .011+.18*lift*Math.cos(along), .163*r*Math.cos(a)-.011,
-        .83 + .32*ridge + .32*strand - .28*v];
+        .73 + .42*ridge + .28*strand - .22*v];
     };
-    s.surface(i === 2 || i === 5 ? lock : hair, 12, 10, curl, true);
-    for (const wisp of sides) s.surface(wisp > 0 ? hair : lock, 1, 9, (u,v) => curl(u,v,wisp));
+    s.surface(i === 2 || i === 5 ? lock : hair, 12, 13, curl, true);
+    for (const wisp of [-1, -.6, .66, 1]) s.surface(wisp > 0 ? hair : lock, 1, 12, (u,v) => curl(u,v,wisp));
+  }
+  // Fine, tapered pairs break up the edge between the fringe and the face.
+  for (const [root, tip, height, arc] of wisps) {
+    for (const offset of [0, 1]) s.surface(offset ? lock : hair, 2, 12, (u,v) => {
+      const y = .129 + (height / 1000 - .129 + .014 * offset) * v;
+      const wave = Math.sin(v * Math.PI);
+      const width = (.043 - .031 * offset) * (1 - .98 * v ** 1.5);
+      const a = root + (tip - root) * v + arc * (wave + offset * .36 * v) + width * (1 - 2 * u);
+      const r = Math.sqrt(1 - ((y - .012) / .18) ** 2) * (1 + .055 * wave + width * Math.sin(Math.PI * u));
+      return [.123 * r * Math.sin(a), y, .154 * r * Math.cos(a) - .008, .68 + .43 * wave - .21 * offset];
+    });
   }
 }
 
@@ -95,6 +117,7 @@ function head(role: Role) {
   const ice = role === 'ice_mage', long = ice || role === 'swordsman';
   s.useFaceAtlas = true;
   sculptFace(s, role);
+  if (!heavy && !guard) s.hairColors = [hair, lock];
   if (heavy) {
     for (const side of sides) {
       s.oval(iron,[side*.112,-.108,-.058],[.039,.132,.109],side*.245);
@@ -102,14 +125,19 @@ function head(role: Role) {
     }
   } else if (guard) {
     const ironwork = plate(role);
-    s.loft(black,[[-.034,.126,.153],[.04,.13,.158],[.11,.105,.12]]);
+    s.loft(black,[[.006,.134,.167],[.04,.13,.158],[.11,.105,.12]]);
     s.loft(ironwork, [[.011,.148,.184],[.026,.15,.184],[.093,.139,.158],[.145,.105,.127],[.184,.054,.063],[.204,.008,.012]], 24);
     s.loft(trim, [[.011,.15,.186],[.023,.152,.187]],24);
     s.gem(steel,[0,.052,.18],[.026,.124,.021]);
     s.rod(pewter,[0,-.07,.181],[0,.046,.203],.002,.005,5);
     s.tuft(trim,[0,.018,.184],[0,.197,.178],[0,.205,-.048],.013);
     for (const sign of sides) {
-      s.surface(ironwork, 8, 2, (u,v) => [sign*.117*u, -.071+.058*u+v*.024, .18-.066*u*u]);
+      s.surface(ironwork, 8, 3, (u,v) => [sign*.117*u, -.071+.058*u+v*(.032-.017*u), .18-.066*u*u+.005*Math.sin(v*Math.PI)]);
+      s.surface(pewter, 8, 1, (u,v) => [sign*.117*u, -.039+.041*u-.002*v, .181-.066*u*u]);
+      for (let i=1; i<=3; i++) {
+        const a = i*.28;
+        s.oval(pewter,[sign*.15*Math.sin(a),.017,.187*Math.cos(a)],[.004,.004,.004],0,8);
+      }
       s.rod(pewter,[sign*.117,-.013,.114],[0,-.071,.18],.003,.004);
       s.rod(steel,[sign*.114,-.013,.106],[sign*.078,-.147,.081],.044,.01,5);
       s.oval(ironwork,[sign*.134,-.038,-.044],[.03,.133,.094],sign*.11);
@@ -121,24 +149,31 @@ function head(role: Role) {
   } else if (hood) {
     hoodAndMask(s);
   } else {
-    s.oval(hair,[0,.068,-.036],[.13,.124,.147],0,20);
+    s.oval(hair,[0,.061,-.047],[.126,.125,.147],0,24);
     hairline(s, role);
     for (const sign of sides) {
-      for (let i=1;i<11;i++) {
+      for (let i=2;i<11;i++) {
         const a = i*.32, k = Math.sin(a), z = Math.cos(a);
-        const length = long ? .42+.084*Math.sin(i*4) : .105+.04*Math.sin(i*4);
-        s.tuft(i%4===2 ? lock : hair, [sign*.033,.136,.017], [sign*k*.19,.128,z*.184-.02],
-          [sign*k*(long?.162:.16), -.036-length*(1-z*.9), z*.139-(long?.185:.118)], .036);
+        const length = long ? .38+.084*Math.sin(i*4) : .094+.032*Math.sin(i*4);
+        s.tuft(i%4===2 ? lock : hair, [sign*.033,.136,-.022], [sign*k*.18,.116,z*.152-.023],
+          [sign*k*(long?.166:.156), -.036-length*(1-z*.9), z*.139-(long?.183:.112)], .031);
       }
+      s.tuft(hair,[sign*.075,.117,.004],[sign*.12,.025,.068],[sign*.096,-.048,.061],.014);
       if (!long) for (let i=0;i<5;i++) {
         const x = sign*(.024+i*.024);
-        const sweep = role === 'wind_mage' ? -.064 : 0;
-        s.tuft(i%2 ? hair : lock, [0,.125,.03-i*.027], [x,.253-i*.018,-.007-i*.029],
-          [sweep+sign*(.096+i*.025),.145-i*.027,-.119-i*.026],.029);
+        const sweep = role === 'wind_mage' ? -.066 : role === 'lancer' ? -.047 : .032;
+        s.tuft(i%2 ? hair : lock, [0,.125,.03-i*.027], [x,.235-i*.017,.032-i*.029],
+          [sweep+sign*(.096+i*.024),.145-i*.027,-.119-i*.026],.026);
       }
       if (long) {
-        s.tuft(hair,[sign*.113,.068,.029],[sign*.117,-.19,.078],[sign*.179,-.464,.174],.018);
-        s.gem(trim,[sign*.128,-.109,.009],[.011,.039,.011]);
+        s.tuft(hair,[sign*.115,.061,.038],[sign*.096,-.164,.055],[sign*.151,-.377,.109],.011);
+        s.tuft(lock,[sign*.104,.048,.054],[sign*.084,-.1,.081],[sign*.12,-.197,.104],.003);
+        s.tuft(hair,[sign*.114,.055,.024],[sign*.143,-.155,.045],[sign*.115,-.228,.069],.006);
+        if (ice) {
+          s.rod(silver,[sign*.112,-.055,.008],[sign*.127,-.127,.027],.002);
+          s.gem(silver,[sign*.127,-.127,.027],[.009,.026,.009]);
+          s.gem(stone,[sign*.128,-.127,.032],[.006,.02,.006]);
+        }
       }
     }
     if (long) {
@@ -203,10 +238,13 @@ function body(role: Role) {
   const armor=armored(role), heavy=role==='enemy_heavy', ice=role==='ice_mage';
   const chest = heavy ? .336 : ice ? .215 : .255;
   s.useFaceAtlas = true;
-  const neck = heavy ? .088 : ice ? .054 : .065;
-  s.surface(faces[role].skin, 18, 5, (u,v) => {
-    const angle = 2*Math.PI*u, w = neck + .021*(1-v)**3 + .005*v;
-    return [w*Math.sin(angle), 1.75+.29*v, (w+.008)*Math.cos(angle), .73-.31*v**3];
+  const neck = heavy ? .083 : ice ? .046 : role === 'swordsman' ? .05 : role === 'wind_mage' ? .053 : .059;
+  s.surface(faces[role].skin, 24, 9, (u,v) => {
+    const angle = 2*Math.PI*u, tendon = Math.exp(-((Math.abs(Math.sin(angle))-.14-v)**2)*36);
+    const w = neck + .041*(1-v)**3 + .005*v**3 + .002*tendon;
+    const underJaw = Math.exp(-((v-.71)**2)*23);
+    const shade = .74 + .14*tendon - (.43 + .12*Math.cos(angle))*underJaw - .12*(1-v);
+    return [w*Math.sin(angle), 1.75+.29*v, (w+.008)*Math.cos(angle)-.014+.032*v**2, shade];
   }, true);
   s.useFaceAtlas = false;
   s.project = (x,y,z) => [155+x*412, 192+(1.85-y)*194, z>.01 ? .78 : .35];

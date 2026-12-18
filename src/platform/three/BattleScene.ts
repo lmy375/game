@@ -137,7 +137,7 @@ export class BattleScene {
     this.controls.update();
     this.camera.updateMatrixWorld(); // DOM labels and WebGL must use the same camera pose this frame.
     // Emitters sample this frame's pose, labels follow the movement tween that uses it.
-    for (const actor of this.actors.values()) if (actor.root.visible) actor.pose(delta);
+    for (const actor of this.actors.values()) if (actor.root.visible) actor.pose(delta, this.reducedMotion);
     this.timeline.tick(delta);
     for (const actor of this.actors.values()) actor.updateLabel(this.camera, this.width, this.height);
     for (const preview of this.previews) this.projectLabel(preview.element, preview.point);

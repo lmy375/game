@@ -1,10 +1,9 @@
 import { Container, Graphics, Rectangle, Sprite, Text, Texture } from "pixi.js";
 import { Grid } from "./Grid";
 import { Animator, Easing } from "./Anim";
-import { effectTextureUrls, generatedEffectSheetUrls } from "./AssetManifest";
+import { generatedEffectSheetUrls } from "./AssetManifest";
 
 type Point = { x: number; y: number };
-type EffectTextureKey = keyof typeof effectTextureUrls;
 type GeneratedEffectSheetKey = keyof typeof generatedEffectSheetUrls;
 
 /** 程序化 2D 特效 + 生图逐帧技能特效。 */
@@ -163,55 +162,9 @@ export class Effects {
       .then(() => g.destroy());
   }
 
-  projectile(from: Point, to: Point, color: number, onArrive?: () => void, texture: EffectTextureKey = "pierce_shot", size = 70): number {
-    const g = Sprite.from(effectTextureUrls[texture]);
-    g.anchor.set(0.5);
-    g.width = size;
-    g.height = size;
-    g.rotation = this.angle(from, to);
-    g.blendMode = "add";
-    g.position.set(from.x, from.y);
-    this.fx.addChild(g);
-    const dist = Math.hypot(to.x - from.x, to.y - from.y);
-    const dur = Math.max(0.1, Math.min(0.35, dist / 700));
-    void this.anim
-      .animate(
-        dur,
-        (t) => {
-          g.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t);
-          g.scale.set(0.75 + t * 0.35);
-        },
-        Easing.quadIn
-      )
-      .then(() => {
-        g.destroy();
-        this.burst(to.x, to.y, color, 7, 28);
-        onArrive?.();
-      });
-    return dur;
-  }
-
-  spriteEffect(key: EffectTextureKey, px: number, py: number, size = 96, life = 0.5, rotation = 0): void {
-    const s = Sprite.from(effectTextureUrls[key]);
-    s.anchor.set(0.5);
-    s.blendMode = "add";
-    s.position.set(px, py);
-    s.width = size;
-    s.height = size;
-    s.rotation = rotation;
-    this.fx.addChild(s);
-    void this.anim
-      .animate(
-        life,
-        (t) => {
-          const k = t < 0.18 ? t / 0.18 : 1;
-          s.alpha = k * (1 - Math.max(0, t - 0.32) / 0.68);
-          s.scale.set(0.72 + t * 0.48);
-          s.rotation += 0.015;
-        },
-        Easing.quadOut
-      )
-      .then(() => s.destroy());
+  /** 地形触发(火/陷阱)的逐帧冲击特效:与技能特效共用同一套序列帧风格。 */
+  terrainImpact(terrain: "fire" | "trap", px: number, py: number): number {
+    return this.sheetEffect(terrain === "fire" ? "fire_burst" : "swap_portal", { x: px, y: py }, 116, 0.5);
   }
 
   private slashAt(point: Point, rotation: number, size = 120, tint?: number): void {

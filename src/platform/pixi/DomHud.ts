@@ -4,7 +4,7 @@
  */
 import { Position } from "@core/index";
 import { ViewModel } from "../../interaction";
-import { skillIconUrls } from "../shared/HudAssets";
+import { skillIconUrls, uiIconUrls, itemIconUrlFor } from "../shared/HudAssets";
 
 export interface HudEls {
   menu: HTMLElement;
@@ -98,7 +98,7 @@ export class DomHud {
         const btn = document.createElement("button");
         btn.className = "skill-btn item-btn";
         btn.disabled = it.disabled;
-        btn.innerHTML = `<span class="skill-icon item-icon">🧪</span><span class="skill-copy"><b>${it.name}</b><small>${it.short}</small></span>`;
+        btn.innerHTML = `<span class="skill-icon item-icon" style="background-image:url('${itemIconUrlFor(it.itemId)}')"></span><span class="skill-copy"><b>${it.name}</b><small>${it.short}</small></span>`;
         btn.title = it.full;
         btn.onclick = () => this.handlers.selectItem(it.itemId);
         menu.appendChild(btn);
@@ -109,7 +109,7 @@ export class DomHud {
     const rest = document.createElement("button");
     rest.className = "skill-btn rest-btn";
     rest.disabled = vm.menu.rest.disabled;
-    rest.innerHTML = `<span class="skill-icon rest-icon">🧘</span><span class="skill-copy"><b>调息</b><small>${vm.menu.rest.short}</small></span>`;
+    rest.innerHTML = `<span class="skill-icon rest-icon" style="background-image:url('${uiIconUrls.rest}')"></span><span class="skill-copy"><b>调息</b><small>${vm.menu.rest.short}</small></span>`;
     rest.title = "原地调息：恢复少量生命，并结束该单位本回合行动";
     rest.onclick = () => this.handlers.rest();
     menu.appendChild(rest);
@@ -126,7 +126,7 @@ export class DomHud {
     if (vm.menu.showLoadout) {
       const loadout = document.createElement("button");
       loadout.className = "menu-secondary";
-      loadout.textContent = "🛠 休整";
+      loadout.innerHTML = `<span class="inline-icon" style="background-image:url('${uiIconUrls.loadout}')"></span>休整`;
       loadout.title = "进入整备界面：调整装备与技能，返回后立即生效";
       loadout.onclick = () => this.handlers.openLoadout();
       menu.appendChild(loadout);
@@ -193,7 +193,7 @@ export class DomHud {
     const win = vm.banner === "player_win";
     banner.style.display = "flex";
     banner.innerHTML = `<div class="banner-inner ${win ? "win" : "lose"}">${
-      win ? "🎉 胜利！" : "💀 战败"
+      win ? "胜利！" : "战败"
     }<br><button id="banner-next">${win ? "继续" : "重试"}</button></div>`;
     const btn = banner.querySelector<HTMLButtonElement>("#banner-next");
     if (btn) btn.onclick = () => this.handlers.restart();

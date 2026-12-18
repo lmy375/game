@@ -8,27 +8,62 @@ const durations = { idle: 2, walk: .52, cast: .74, shoot: .61, spin: .73, thrust
 export type Motion = keyof typeof durations;
 const smooth = THREE.MathUtils.smoothstep;
 
-function costume(map: THREE.Texture | null, faces: THREE.Texture | null) {
+function costume(map: THREE.Texture | null, faces: THREE.Texture | null,
+  lids: THREE.IUniform<number>, gaze: THREE.IUniform<number>) {
   const material = new THREE.MeshStandardMaterial({ map, vertexColors: true, side: THREE.DoubleSide, roughness: .82 });
   if (faces) material.defines = { ...material.defines, USE_FACE_ATLAS: 1 };
   // Keep cloth, polished edges and glowing inlays in the same draw call per joint.
   material.onBeforeCompile = (shader) => {
     shader.uniforms.faceAtlas = { value: faces };
+    shader.uniforms.lidFrame = lids;
+    shader.uniforms.irisShift = gaze;
     const varying = 'varying vec2 vFinish; varying vec3 vTailor;\n';
     shader.vertexShader = varying + 'attribute vec2 finishType;\n' + shader.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vFinish = finishType; vTailor = position;');
-    shader.fragmentShader = varying + 'uniform sampler2D faceAtlas;\n' + shader.fragmentShader
+    shader.fragmentShader = varying + 'uniform sampler2D faceAtlas; uniform float lidFrame, irisShift;\n' + shader.fragmentShader
       .replace('#include <map_fragment>', '')
       .replace('#include <metalnessmap_fragment>', `
         #include <metalnessmap_fragment>
         bool matte = vFinish.x > .25 && vFinish.x < .75;
         #ifdef USE_MAP
-          if (matte) {
+          // Derive the footprint before branching between atlas regions.
+          vec2 faceScale = vec2(1., 350./512.);
+          vec2 dx = dFdx(vMapUv) * faceScale, dy = dFdy(vMapUv) * faceScale;
+          if (vFinish.y < 0.) {
+            // Follow each lock, fading subpixel strands before they alias at board scale.
+            float t = vMapUv.y;
+            float phase = vMapUv.x * 6.283185 + .052 * sin(6. * t + vMapUv.x * 12.56637);
+            float coarse = sin(phase * 9. + t) * (1. - smoothstep(.08, .32, fwidth(phase)));
+            float fine = sin(phase * 31. - t * 2.) * (1. - smoothstep(.03, .1, fwidth(phase)));
+            float sheen = max(0., 1. - 6. * abs(t - .48 - .08 * sin(phase * 2.)));
+            diffuseColor.rgb *= .97 + .22 * coarse + .21 * fine + .42 * sheen;
+          } else if (matte && vFinish.y > 0.) {
             #ifdef USE_FACE_ATLAS
-              vec3 skin = texture2D(faceAtlas, vMapUv, -.35).rgb;
-              diffuseColor.rgb = mix(diffuseColor.rgb, skin, vFinish.y);
+              // Each tile holds the open face (350) and three 54px eyelid strips.
+              float row = 2. * (1. - vMapUv.y);
+              float y = fract(row) * 350.;
+              vec2 uv = vec2(vMapUv.x, 1. - .5 * (floor(row) + y / 512.));
+              vec4 skin = textureGrad(faceAtlas, uv, dx, dy);
+              if (y > 163. && y < 203.) {
+                // Fade to the open face before a pixel covers the strip's padding.
+                float eyeDetail = 1. - smoothstep(4., 8., length(vec2(dx.y, dy.y)) * 1024.);
+                if (lidFrame > 0.) {
+                  uv.y -= (350. - 156. + (lidFrame - 1.) * 54.) / 1024.;
+                  skin = mix(skin, textureGrad(faceAtlas, uv, dx, dy), eyeDetail);
+                }
+                // Both samples must be on the cornea. Never drag lashes or eyelids with the iris.
+                if (irisShift != 0. && skin.a < .9 && eyeDetail > 0.) {
+                  uv.x -= irisShift / float(textureSize(faceAtlas, 0).x);
+                  vec4 shifted = textureGrad(faceAtlas, uv, dx, dy);
+                  float inside = 1. - smoothstep(.5, .9, max(skin.a, shifted.a));
+                  skin.rgb = mix(skin.rgb, shifted.rgb, eyeDetail * inside);
+                }
+              }
+              // Atlas alpha stores relative roughness, not transparency. A blink covers the corneal shine.
+              roughnessFactor *= mix(1., skin.a, vFinish.y);
+              diffuseColor.rgb = mix(diffuseColor.rgb, skin.rgb, vFinish.y);
             #endif
-          } else {
+          } else if (!matte) {
             vec3 pigment = texture2D(map, vMapUv, -.63).rgb;
             diffuseColor.rgb = mix(diffuseColor.rgb, pigment * 1.21, vFinish.y);
             totalEmissiveRadiance += .23 * pigment * smoothstep(.8,1.,vFinish.y);
@@ -40,7 +75,7 @@ function costume(map: THREE.Texture | null, faces: THREE.Texture | null) {
         float weave = sin(p.x + p.z + p.y) * sin(p.x - p.z - p.y);
         float detail = 1. - smoothstep(.9, 4., length(fwidth(p)));
         float wear = sin(p.y*.93 + sin(p.x*.34) + p.z) * sin(p.x*.69 - p.z*.82);
-        if (matte) totalEmissiveRadiance += .135 * diffuseColor.rgb;
+        if (matte) totalEmissiveRadiance += (.135 + vec3(.103, .077, .061) * max(vFinish.y, 0.)) * diffuseColor.rgb;
         else diffuseColor.rgb *= 1. + detail * (1. - smoothstep(.8,1.,vFinish.y)) * mix(.21*weave, .19*wear, metal);
         metalnessFactor = metal * .68;
         roughnessFactor -= (metal + glow)*.46 + metal*wear*detail*.14;
@@ -64,10 +99,14 @@ export class Miniature {
   private motion: Motion = 'idle';
   private elapsed = 0;
   private clock = 0;
+  private readonly lids = { value: 0 };
+  private readonly gaze = { value: 0 };
+  private readonly blinkPeriod: number;
 
   constructor(parts: Figure, phase = 0, portrait: THREE.Texture | null = null, faces: THREE.Texture | null = null) {
     this.clock = phase;
-    this.paint = costume(portrait, faces);
+    this.blinkPeriod = 4.1 + .85 * Math.sin(phase * 5.3);
+    this.paint = costume(portrait, faces, this.lids, this.gaze);
     this.mage = parts.head.name.endsWith('mage');
     this.pole = this.mage || parts.head.name === 'lancer';
     this.heavy = parts.head.name === 'enemy_heavy';
@@ -105,7 +144,7 @@ export class Miniature {
     return durations[motion];
   }
 
-  pose(delta: number): void {
+  pose(delta: number, reducedMotion = false): void {
     this.clock += delta;
     this.elapsed += delta;
     const m = this.motion, t = Math.min(1, this.elapsed / durations[m]);
@@ -113,6 +152,20 @@ export class Miniature {
     const step = Math.sin(stride), breath = Math.sin(this.clock * 2.15);
     const recoil = m === 'hit' ? Math.sin(Math.PI * Math.sqrt(t)) : 0;
     const fall = m === 'death' ? smooth(t, .09, .89) : 0;
+    // Alternate a short and a long pause. A glance follows the blink, not the breathing cycle.
+    const cycle = (this.clock + 1.3) % (2 * this.blinkPeriod);
+    const blink = cycle < .82 * this.blinkPeriod ? cycle : cycle - .82 * this.blinkPeriod;
+    const idle = !reducedMotion && m === 'idle';
+    const direction = idle ? Math.cos((this.clock - blink) * .68) : 0;
+    const glance = direction * (smooth(blink, .07, .46) - smooth(blink, .94, 1.56));
+    // The eyes acquire the target first, then compensate as the head turns. Units: atlas texels.
+    const focus = direction * (smooth(blink, .08, .16) - smooth(blink, .88, .99));
+    this.gaze.value = 2.7 * focus - 1.4 * glance;
+    let close = 0;
+    if (idle) close = smooth(blink, 0, .065) - smooth(blink, .09, .2);
+    else if (m === 'hit') close = recoil;
+    else if (m === 'death') close = smooth(t, 0, .2);
+    this.lids.value = reducedMotion ? 0 : Math.round(close * 3);
     // Longer anticipation, fast extension at contact, then a weighted recovery.
     const windup = smooth(t, 0, .31) - smooth(t, .31, .51);
     const strike = smooth(t, .3, .52) - smooth(t, .59, 1);
@@ -133,7 +186,8 @@ export class Miniature {
     this.upper.position.z = .135*thrust + .047*spell;
     this.upper.rotation.set((this.heavy ? .104 : .035) + .103*Math.abs(step) - .3*recoil + .25*thrust + .095*spell + .15*brace + .55*smash - .31*lift,
       (this.pole ? -.15 : -.267) + .15*step + .74*sweep + .55*thrust - .46*draw + .18*spell, .018*breath + .1*recoil);
-    this.head.rotation.set(-.114 + .023*breath - .14*recoil - .16*thrust, -.61*this.upper.rotation.y + .045*breath, -.022*step);
+    this.head.rotation.set(-.114 + .017*breath - .14*recoil - .16*thrust,
+      -.61*this.upper.rotation.y + .018*breath + .075*glance, -.022*step - .016*glance);
     this.cape.rotation.set(.037 + .033*breath + .146*Math.abs(step) + .39*spin + .23*smash,
       -.37*this.upper.rotation.y - .46*spin, .049*Math.sin(this.clock*1.7) + .14*step);
     this.coat.rotation.y = -.13*step + .18*sweep - .33*spin;

@@ -4,7 +4,7 @@
  */
 import { TitleVM, CutsceneVM, ResultVM, EndingVM, PortraitVM, LoadoutVM, InventoryItemVM, StatBonusVM, RarityVM } from "../../campaign";
 import { EquipSlot } from "@meta/index";
-import { portraitUrlFor } from "../shared/HudAssets";
+import { portraitUrlFor, uiIconUrls, itemIconUrlFor } from "../shared/HudAssets";
 
 export interface ScreenHandlers {
   title(id: "new" | "continue" | "loadout"): void;
@@ -131,7 +131,7 @@ export class DomScreens {
       .map((it) => {
         const equipped = it.equippedTo ? `<span class="loot-equipped">已装备给 ${it.equippedTo}</span>` : "";
         return (
-          `<div class="result-card loot-card rarity-border-${it.rarity.tier}"><span class="loot-icon">🎁</span>` +
+          `<div class="result-card loot-card rarity-border-${it.rarity.tier}"><span class="loot-icon" style="background-image:url('${uiIconUrls.loot}')"></span>` +
           `<div class="result-card-body"><div class="result-card-title loot-name"><span class="rarity-${it.rarity.tier}">${it.name}</span>${rarityTag(it.rarity)}${equipped}</div>` +
           `<div class="result-card-sub">${it.description}</div></div></div>`
         );
@@ -350,7 +350,8 @@ export class DomScreens {
    */
   private itemRowHtml(it: InventoryItemVM, mode: "equip" | "skill" | "none"): string {
     const open = this.loadoutItemDetail === it.itemId;
-    const icon = mode === "none" ? `<span class="item-icon">🧪</span>` : mode === "skill" ? `<span class="item-icon">📜</span>` : "";
+    const iconUrl = mode === "none" ? itemIconUrlFor(it.itemId) : mode === "skill" ? uiIconUrls.scroll : undefined;
+    const icon = iconUrl ? `<span class="item-icon" style="background-image:url('${iconUrl}')"></span>` : "";
     const count = it.count > 1 ? `<small>×${it.count}</small>` : "";
     const badges = it.bonuses?.length ? `<span class="lo-badges">${bonusBadges(it.bonuses)}</span>` : "";
     let detail = "";

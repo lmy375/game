@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import { Box3, Group, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Raycaster, Texture, Vector2, Vector3 } from 'three';
+import { Box3, Group, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Raycaster, ShaderLib, Texture, Vector2, Vector3,
+  type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
 import { cellWorld, worldCell, facingAngle, angleTo, CELL, boardFitDistance } from '../src/platform/three/coordinates';
 import { Timeline } from '../src/platform/three/Timeline';
 import { Assets } from '../src/platform/three/Assets';
@@ -39,6 +40,64 @@ describe('Three.js presentation contract', () => {
     first.play('idle'); first.pose(0);
     expect(first.model.scale.x).toBe(1);
     first.paint.dispose(); other.paint.dispose(); assets.dispose();
+  });
+  it('shifts focus after blinking without sharing a gaze or carrying it into combat or reduced motion', () => {
+    const assets = new Assets();
+    const figure = assets.figure('lancer');
+    const eyes = (actor: Miniature) => {
+      const shader = { ...ShaderLib.standard, uniforms: {} } as WebGLProgramParametersWithUniforms;
+      actor.paint.onBeforeCompile(shader, {} as WebGLRenderer);
+      return () => [shader.uniforms.lidFrame.value, shader.uniforms.irisShift.value];
+    };
+    const active = new Miniature(figure), still = new Miniature(figure);
+    const read = eyes(active), readStill = eyes(still);
+    still.pose(0, true);
+    const frames = Array.from({ length: 300 }, () => {
+      active.pose(1 / 60);
+      expect(readStill()).toEqual([0, 0]);
+      return read();
+    });
+    const closed = frames.findIndex(([lid]) => lid === 3);
+    expect(closed).toBeGreaterThan(0);
+    const open = frames.findIndex(([lid], i) => i > closed && lid === 0);
+    expect(open).toBeGreaterThan(closed);
+    expect(Math.abs(frames[open][1])).toBeGreaterThan(Math.abs(frames[open + 24][1]));
+    expect(frames[open + 90]).toEqual([0, 0]);
+    // Interrupt an active glance, not a neutral frame at the end of the cycle.
+    for (let i = 0; i < 300 && read()[1] === 0; i++) active.pose(1 / 60);
+    expect(read()[1]).not.toBe(0);
+    active.pose(active.play('hit') * .25);
+    expect(read()).toEqual([3, 0]);
+    active.pose(0, true);
+    expect(read()).toEqual([0, 0]);
+    active.play('idle');
+    for (let i = 0; i < 60; i++) {
+      active.pose(.1, true);
+      expect(read()).toEqual([0, 0]);
+    }
+    active.paint.dispose(); still.paint.dispose(); assets.dispose();
+  });
+  it('distinguishes the heroes by facial proportions without hair, colour or gear', () => {
+    const assets = new Assets();
+    const measure = (id: string) => {
+      const { position, finishType } = assets.figure(id).head.attributes;
+      let cheek = 0, jaw = 0, chin = 0;
+      for (let i = 0; i < position.count; i++) {
+        if (finishType.getY(i) <= 0) continue;
+        const halfWidth = Math.abs(position.getX(i)), depth = -position.getY(i);
+        if (depth >= .028 && depth <= .052) cheek = Math.max(cheek, halfWidth);
+        if (depth >= .09 && depth <= .105) jaw = Math.max(jaw, halfWidth);
+        chin = Math.max(chin, depth);
+      }
+      return { length: chin / cheek, taper: jaw / cheek };
+    };
+    const wind = measure('wind_mage'), fire = measure('fire_mage'), ice = measure('ice_mage');
+    const lancer = measure('lancer'), sword = measure('swordsman');
+    expect(fire.length).toBeGreaterThan(wind.length * 1.1);
+    expect(sword.length).toBeGreaterThan(ice.length * 1.08);
+    expect(lancer.taper).toBeGreaterThan(sword.taper * 1.05);
+    expect(wind.taper).toBeGreaterThan(ice.taper * 1.05);
+    assets.dispose();
   });
   it('keeps painted skin inside the correct face tile and off the back of the head', () => {
     const assets = new Assets();
