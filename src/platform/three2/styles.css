@@ -1,0 +1,5 @@
+@import '../three/styles.css';
+
+/* 3D v2：混元骨骼模型版 —— 在 v1 版式上只做与引擎标签相关的区分，其余 UI 与三版保持一致。 */
+.engine-tag--v2 { color: #d9c28d; }
+.engine-tag--v2 i { background: #e0bd73; box-shadow: 0 0 8px #e0bd7352; }

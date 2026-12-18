@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""Submit / poll Hunyuan 3D jobs for the 3D v2 presentation layer.
+
+Usage:
+  python3 gen.py submit [ids...] --token <ck_t_...>
+  python3 gen.py poll   [ids...] --token <ck_t_...>
+  python3 gen.py list
+"""
+import argparse
+import base64
+import json
+import os
+import subprocess
+import sys
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/skills/buddy-multimodal-generation/scripts/buddy-multimodal-generation.py"
+PY = os.path.join(HERE, ".venv", "bin", "python")
+RAW = os.path.join(HERE, "raw")
+JOBS_DIR = os.path.join(RAW, "jobs")
+os.makedirs(JOBS_DIR, exist_ok=True)
+
+T_POSE = "chibi anime game character, full body, T-pose"
+
+JOBS = {
+    # ---- protagonist bodies: T-pose, higher face count, PBR ----
+    "swordsman": dict(kind="image", image="concept/swordsman.jpg", model="3.1", face=80000, pbr=True,
+        prompt="Chibi boy swordsman in a strict T-pose, long black hair in a high ponytail with blue-gold hair crown, white and pale-blue hanfu robe with gold trim, wide sleeves, white boots, empty hands, game character model"),
+    "ice_mage": dict(kind="image", image="concept/ice_mage.jpg", model="3.1", face=80000, pbr=True,
+        prompt="Chibi girl ice mage in a strict T-pose, long silver-white hair with ice crystal ornament, pale-blue and white crystal gown with snowflake motifs, flowing translucent sleeves, white-blue boots, empty hands, game character model"),
+    "fire_mage": dict(kind="image", image="concept/fire_mage.jpg", model="3.1", face=64000, pbr=True,
+        prompt="Chibi boy fire mage in a strict T-pose, spiky crimson-red hair, ornate crimson and gold flame-patterned long coat with high collar, dark inner tunic, brown boots, empty hands, game character model"),
+    "wind_mage": dict(kind="image", image="concept/wind_mage.jpg", model="3.1", face=64000, pbr=True,
+        prompt="Chibi boy wind mage in a strict T-pose, dark teal spiky hair, teal-green robe with gold trim, teal scarf, white sash, baggy white trousers, teal boots, empty hands, game character model"),
+    "lancer": dict(kind="image", image="concept/lancer.jpg", model="3.1", face=64000, pbr=True,
+        prompt="Chibi boy lancer knight in a strict T-pose, spiky royal-blue hair, polished blue and silver plate armor with gold trim, layered pauldrons, blue scarf, armored boots, empty hands, game character model"),
+    # ---- enemy bodies: T-pose, lower face count ----
+    "enemy_soldier": dict(kind="image", image="concept/enemy_soldier.jpg", model="3.1", face=24000, pbr=True,
+        prompt="Chibi enemy foot soldier in a strict T-pose, dark iron full-face helmet with narrow eye slit and red eyes, gunmetal plate armor, crimson scarf and tabard, armored boots, empty hands, game character model"),
+    "enemy_heavy": dict(kind="image", image="concept/enemy_heavy.jpg", model="3.1", face=32000, pbr=True,
+        prompt="Chibi bulky enemy heavy juggernaut in a strict T-pose, massive blackened-iron horned helmet with glowing red eye slits, huge spiked pauldrons, thick dark steel armor, dark-red tabard, heavy armored legs, empty hands, game character model"),
+    "enemy_archer": dict(kind="image", image="concept/enemy_archer.jpg", model="3.1", face=20000, pbr=True,
+        prompt="Chibi enemy archer ranger in a strict T-pose, short silver-grey hair, deep forest-green hooded cloak and green ranger tunic with gold trim, leather belts, brown gloves and boots, empty hands, game character model"),
+    # ---- weapons: separate models, moderate face count ----
+    "sword_hero": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single elegant xianxia hero longsword, slender straight silver blade with a pale cyan glowing edge, ornate gold and white-jade crossguard shaped like cloud scrolls, blue gem pommel, sword displayed upright and isolated, game weapon asset, no hands, no person, plain background"),
+    "staff_fire": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ornate fire mage staff, dark wooden shaft with gold fittings, spiral gold head cradling a faceted glowing red-orange flame crystal, small golden flame ornaments, staff displayed upright and isolated, game weapon asset, no hands, no person, plain background"),
+    "staff_wind": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ornate wind mage staff, golden wood shaft, curved crescent gold head holding a glowing emerald-teal spiral gem with small jade leaves, staff displayed upright and isolated, game weapon asset, no hands, no person, plain background"),
+    "staff_ice": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ornate ice mage staff, slender silver-white shaft, head shaped like a snowflake with a glowing pale-blue ice crystal cluster and silver filigree, staff displayed upright and isolated, game weapon asset, no hands, no person, plain background"),
+    "spear_lancer": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single elegant knight spear lance, long dark-blue shaft with silver and gold fittings, large leaf-shaped gleaming silver spearhead with blue crystal inlay, small blue tassel below the head, displayed diagonally upright and isolated, game weapon asset, no hands, no person, plain background"),
+    "sword_enemy": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single menacing dark iron broadsword, wide notched blackened steel blade with jagged edges, bronze crossguard, dark red leather wrapped grip, displayed upright and isolated, game weapon asset, no hands, no person, plain background"),
+    "mace_heavy": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single brutal heavy spiked morning star mace, long dark iron shaft with leather grip, massive blackened steel spiked ball head with bronze bands, displayed upright and isolated, game weapon asset, no hands, no person, plain background"),
+    "bow_archer": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single elegant ranger recurve longbow, carved golden-brown wood with green wrapped grip and brass tip ornaments, bowstring, bow displayed upright and isolated, game weapon asset, no hands, no person, plain background"),
+    # ---- separated clothing / gear: rigged onto dedicated bones ----
+    "cape_lancer": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single flowing royal-blue knight cape with golden clasp brooch and gold embroidered hem, hanging naturally from the shoulders down the back, front view, isolated garment asset, no person, no body, plain background"),
+    "cape_fire": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single crimson-red shoulder cape with flame patterns in gold embroidery and a high gold-trimmed collar, hanging from the shoulders, front view, isolated garment asset, no person, no body, plain background"),
+    "ice_wings": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A symmetrical back ornament of six floating translucent pale-blue ice crystal shards arranged like wings, silver filigree frame, magical ice relic, front view, isolated accessory asset, plain background"),
+    "shield_heavy": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single large dark iron kite shield with spiked bronze rim and an embossed crimson demonic crest on the front, battered heavy metal, front view, isolated shield asset, plain background"),
+    "quiver_archer": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single brown leather quiver filled with green-feathered arrows with steel tips, leather strap and gold buckle, ranger equipment, upright, isolated accessory asset, plain background"),
+    # ---- low-poly props ----
+    "crate": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
+        prompt="A single stylized wooden supply crate with dark iron bands and corner brackets, hand-painted fantasy game prop, centered, facing forward, clean plain background"),
+    "wall_block": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
+        prompt="A single square weathered stone fortress wall block with grey brick masonry and crenellated battlements on top, hand-painted stylized fantasy game prop, centered, facing forward, clean plain background"),
+}
+
+# The crate test was submitted manually before this registry existed.
+PRESET = {"crate": {"jobId": "1525429387142422528", "status": "RUN", "submittedAt": "2026-12-18T17:13:00+08:00"}}
+
+
+def record_path(job_id):
+    return os.path.join(JOBS_DIR, job_id + ".json")
+
+
+def load_record(job_id):
+    if os.path.exists(record_path(job_id)):
+        with open(record_path(job_id)) as f:
+            return json.load(f)
+    return None
+
+
+def save_record(job_id, rec):
+    with open(record_path(job_id), "w") as f:
+        json.dump(rec, f, ensure_ascii=False, indent=2)
+
+
+def run_script(args):
+    proc = subprocess.run([PY, SCRIPT] + args, capture_output=True, text=True)
+    out = proc.stdout.strip()
+    try:
+        data = json.loads(out) if out else {}
+    except json.JSONDecodeError:
+        data = {"raw_stdout": out}
+    return proc.returncode, data, proc.stderr
+
+
+def cmd_list(_args):
+    for name, spec in JOBS.items():
+        rec = load_record(name) or {}
+        print(f"{name:15s} model={spec['model']} face={spec['face']:>6} {spec.get('gen','Normal'):9s} status={rec.get('status','-'):10s} job={rec.get('jobId','-')}")
+
+
+def cmd_submit(args):
+    names = args.ids or list(JOBS)
+    for name in names:
+        spec = JOBS[name]
+        if name in PRESET:
+            if not load_record(name):
+                save_record(name, {"name": name, "spec": spec, **PRESET[name]})
+            print(f"{name}: already submitted ({load_record(name)['jobId']})")
+            continue
+        cmd = ["3d"]
+        cmd += ["--model", spec["model"], "--no-poll", "--token", args.token]
+        if spec.get("image"):
+            # 混元接口不允许 prompt 与参考图同时提交：参考图本身就是生成依据。
+            with open(os.path.join(HERE, spec["image"]), "rb") as f:
+                raw = f.read()
+            cmd += ["--image-base64", base64.b64encode(raw).decode()]
+        elif spec.get("prompt"):
+            cmd.append(spec["prompt"])
+        if spec.get("face"):
+            cmd += ["--face-count", str(spec["face"])]
+        if spec.get("gen"):
+            cmd += ["--generate-type", spec["gen"]]
+        if spec.get("pbr"):
+            cmd += ["--enable-pbr"]
+        code, data, err = run_script(cmd)
+        if code != 0 or not data.get("job_id"):
+            print(f"{name}: SUBMIT FAILED code={code} {json.dumps(data, ensure_ascii=False)[:400]} {err[-200:] if err else ''}")
+            continue
+        rec = {"name": name, "spec": spec, "jobId": data["job_id"], "status": "SUBMITTED"}
+        save_record(name, rec)
+        print(f"{name}: submitted job {data['job_id']}")
+
+
+def download(url, dest):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=180) as resp, open(dest, "wb") as out:
+        while True:
+            chunk = resp.read(1 << 16)
+            if not chunk:
+                break
+            out.write(chunk)
+    return os.path.getsize(dest)
+
+
+def collect_files(data):
+    """Find downloadable model/preview URLs in a status response."""
+    files = []
+    def visit(value, key=""):
+        if isinstance(value, dict):
+            for k, v in value.items():
+                visit(v, k)
+        elif isinstance(value, list):
+            for item in value:
+                visit(item, key)
+        elif isinstance(value, str) and value.startswith("http"):
+            files.append((key, value))
+    visit(data)
+    return files
+
+
+def cmd_poll(args):
+    names = args.ids or list(JOBS)
+    if args.ids == ["all"]:
+        names = list(JOBS)
+    for name in names:
+        rec = load_record(name)
+        if not rec:
+            if name in PRESET:
+                rec = {"name": name, "spec": JOBS[name], **PRESET[name]}
+                save_record(name, rec)
+            else:
+                print(f"{name}: not submitted")
+                continue
+        if rec.get("status") == "DONE":
+            print(f"{name}: already DONE ({rec.get('files', [])})")
+            continue
+        code, data, err = run_script(["status", rec["jobId"], "--type", "3d", "--token", args.token])
+        status = data.get("status") or "UNKNOWN"
+        raw = data.get("raw_result") or data
+        if isinstance(raw, dict):
+            # Nested status codes sometimes arrive as numbers.
+            job_status = raw.get("Status") or raw.get("JobStatusCode")
+        else:
+            job_status = None
+        if code != 0:
+            print(f"{name}: poll error {json.dumps(data, ensure_ascii=False)[:300]}")
+            continue
+        if status in ("DONE", "FAIL") or job_status in ("DONE", "FAIL", 5, 4, "5", "4"):
+            if status == "FAIL" or job_status in ("FAIL", 4, "4"):
+                rec["status"] = "FAIL"
+                rec["error"] = data
+                save_record(name, rec)
+                print(f"{name}: FAILED {json.dumps(data, ensure_ascii=False)[:300]}")
+                continue
+            out_dir = os.path.join(RAW, name)
+            os.makedirs(out_dir, exist_ok=True)
+            saved = []
+            for key, url in collect_files(data):
+                ext = os.path.splitext(url.split("?")[0])[1].lower()
+                if ext not in (".glb", ".gltf", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".webp", ".fbx", ".stl", ".usdz", ".zip"):
+                    ext = ".bin"
+                base = key.lower().replace("url", "").replace("_", "") or "file"
+                dest = os.path.join(out_dir, f"{base}{ext}")
+                n = 1
+                while os.path.exists(dest) and os.path.getsize(dest) != 0:
+                    if "_" in base:
+                        root, num = base.rsplit("_", 1)
+                        if num.isdigit():
+                            base = f"{root}_{int(num)+1}"
+                            dest = os.path.join(out_dir, f"{base}{ext}")
+                            continue
+                    dest = os.path.join(out_dir, f"{base}_{n}{ext}")
+                    n += 1
+                size = download(url, dest)
+                saved.append({"key": key, "file": os.path.relpath(dest, HERE), "bytes": size})
+            rec["status"] = "DONE"
+            rec["files"] = saved
+            rec["result"] = data
+            save_record(name, rec)
+            print(f"{name}: DONE -> {saved}")
+        else:
+            rec["status"] = str(status)
+            rec["lastRaw"] = data
+            save_record(name, rec)
+            print(f"{name}: {status}")
+
+
+PRIORITY = [
+    "swordsman", "ice_mage", "fire_mage", "wind_mage", "lancer",
+    "enemy_soldier", "enemy_heavy", "enemy_archer",
+    "sword_hero", "staff_fire", "staff_wind", "staff_ice", "spear_lancer",
+    "sword_enemy", "mace_heavy", "bow_archer",
+    "cape_lancer", "shield_heavy", "ice_wings", "quiver_archer", "cape_fire",
+    "crate", "wall",
+]
+
+
+def cmd_tick(args):
+    """Poll active jobs; when a slot is free submit the next pending job (max 2 active)."""
+    active = []
+    for name in PRIORITY:
+        rec = load_record(name)
+        if rec and rec.get("status") == "DONE":
+            continue
+        if rec and rec.get("status") == "FAIL":
+            continue
+        if rec and rec.get("jobId"):
+            active.append(name)
+    if active:
+        cmd_poll(active + ["--token", args.token] if False else active, args) if False else None
+    # poll each active
+    ns = argparse.Namespace(ids=active, token=args.token)
+    if active:
+        cmd_poll(ns)
+    # recount active
+    running = 0
+    for name in PRIORITY:
+        rec = load_record(name)
+        if rec and rec.get("jobId") and rec.get("status") not in ("DONE", "FAIL"):
+            running += 1
+    for name in PRIORITY:
+        if running >= 2:
+            break
+        rec = load_record(name)
+        if rec and rec.get("status") in ("DONE", "FAIL"):
+            continue
+        if rec and rec.get("jobId"):
+            continue
+        ns = argparse.Namespace(ids=[name], token=args.token)
+        cmd_submit(ns)
+        rec = load_record(name)
+        if rec and rec.get("jobId"):
+            running += 1
+        else:
+            break
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("list", "submit", "poll", "tick"):
+        p = sub.add_parser(name)
+        p.add_argument("ids", nargs="*")
+        p.add_argument("--token", default=os.environ.get("GEN_TOKEN", ""))
+    args = ap.parse_args()
+    if args.cmd == "list":
+        cmd_list(args)
+    elif args.cmd == "submit":
+        cmd_submit(args)
+    elif args.cmd == "tick":
+        cmd_tick(args)
+    else:
+        cmd_poll(args)
+
+
+if __name__ == "__main__":
+    main()

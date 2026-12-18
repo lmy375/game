@@ -1,0 +1,19 @@
+{
+  "name": "ice_mage",
+  "spec": {
+    "kind": "image",
+    "image": "concept/prep_ice_mage.jpg",
+    "model": "3.1",
+    "face": 80000,
+    "pbr": true,
+    "prompt": "Chibi girl ice mage in a strict T-pose, long silver-white hair with ice crystal ornament, pale-blue and white crystal gown with snowflake motifs, flowing translucent sleeves, white-blue boots, empty hands, game character model"
+  },
+  "jobId": "1525432061095116800",
+  "status": "DONE",
+  "files": [
+    "raw/ice_mage/file.zip",
+    "raw/ice_mage/previewimage.png",
+    "raw/ice_mage/file.glb",
+    "raw/ice_mage/previewimage_1.png"
+  ]
+}

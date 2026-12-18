@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0b1216" />
     <meta
       name="description"
-      content="阵棋 · 烬土之役 — 同一套回合制战棋内核，提供 Three.js 立体战场与 PixiJS 像素战场两种表现。"
+      content="阵棋 · 烬土之役 — 同一套回合制战棋内核，提供混元 3D 骨骼战场、Three.js 立体战场与 PixiJS 像素战场三种表现。"
     />
     <title>阵棋 · 选择战场</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='4' fill='%23111b20' stroke='%23d9be86' stroke-width='3'/%3E%3Ctext x='20' y='30' text-anchor='middle' font-size='27' fill='%23e8ca8e'%3E阵%3C/text%3E%3C/svg%3E" />
@@ -20,6 +20,7 @@
         --line-strong: rgba(255, 255, 255, 0.16);
         --accent: #e8c07a;
         --accent-3d: #7fb5ff;
+        --accent-v2: #f0c878;
         --accent-2d: #e88fb0;
         --radius: 22px;
         --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI",
@@ -142,8 +143,8 @@
 
       .cards {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: clamp(16px, 2vw, 28px);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(16px, 2vw, 26px);
         width: 100%;
       }
 
@@ -199,6 +200,10 @@
         --glow: rgba(127, 181, 255, 0.2);
       }
 
+      .card--three2 {
+        --glow: rgba(240, 200, 120, 0.2);
+      }
+
       .card--pixi {
         --glow: rgba(232, 143, 176, 0.18);
       }
@@ -226,6 +231,10 @@
 
       .card--three .badge {
         background: linear-gradient(135deg, #a9cbff, #6f9fde);
+      }
+
+      .card--three2 .badge {
+        background: linear-gradient(135deg, #f6e0ae, #dba95c);
       }
 
       .card--pixi .badge {
@@ -295,6 +304,10 @@
         color: var(--accent-3d);
       }
 
+      .card--three2 .cta .arrow {
+        color: var(--accent-v2);
+      }
+
       .card--pixi .cta .arrow {
         color: var(--accent-2d);
       }
@@ -315,6 +328,12 @@
       footer .dot {
         color: var(--accent);
         margin: 0 8px;
+      }
+
+      @media (max-width: 1040px) {
+        .cards {
+          grid-template-columns: minmax(0, 1fr);
+        }
       }
 
       @media (max-width: 760px) {
@@ -357,12 +376,29 @@
         <p class="eyebrow">烬土之役 · THE EMBER CAMPAIGN</p>
         <h1>选择你的战场</h1>
         <p>
-          同一套回合制战棋内核，两种截然不同的表现形态。观察站位、聚拢敌军、以 AOE
+          同一套回合制战棋内核，三种截然不同的表现形态。观察站位、聚拢敌军、以 AOE
           一次收割——规则一致，观感自选。
         </p>
       </section>
 
       <section class="cards" aria-label="版本选择">
+        <a class="card card--three2" href="./three2/">
+          <div class="card-top">
+            <span class="badge">3D v2</span>
+            <span class="card-engine">Hunyuan 3D · 骨骼绑定</span>
+          </div>
+          <h2>骨骼战场</h2>
+          <p class="card-desc">
+            混元 3D 生成的 T-pose 角色、独立武器与分离服饰，运行时自动绑定骨骼并逐帧驱动动作。拉近镜头，看清每一次挥砍、格挡与施法。
+          </p>
+          <div class="tags">
+            <span class="tag">T-pose 自动绑定</span>
+            <span class="tag">分离武器服饰</span>
+            <span class="tag">高面数模型</span>
+          </div>
+          <span class="cta">进入骨骼战场 <span class="arrow" aria-hidden="true">→</span></span>
+        </a>
+
         <a class="card card--three" href="./three/">
           <div class="card-top">
             <span class="badge">3D</span>
@@ -401,7 +437,7 @@
 
     <footer>
       <span>阵棋 · 烬土之役<span class="dot">◆</span>回合制战棋</span>
-      <span>两种表现共用同一战斗存档，可随时切换</span>
+      <span>三种表现共用同一战斗存档，可随时切换</span>
     </footer>
   </body>
 </html>

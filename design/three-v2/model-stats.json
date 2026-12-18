@@ -1,0 +1,237 @@
+{
+  "updatedAt": "2026-12-19",
+  "summary": "10 个 GLB 全部由混元 3D 生成：8 具 T-pose 身体（主角 64k~80k 面，敌方 20k~32k 面）+ 1 把英雄剑 + 1 个 LowPoly 木箱。武器 7 把与服饰 5 件由 Forge.ts 程序化补全。",
+  "budgetNote": "混元 3D 每日 5 次：12-18 生成 swordsman/ice_mage/fire_mage/sword_hero/crate；12-19 生成 wind_mage/lancer/enemy_soldier/enemy_heavy/enemy_archer，替换掉 12-18 的同风格派生体。",
+  "body_swordsman": {
+    "file": "body_swordsman.glb",
+    "bytes": 2516148,
+    "tris": 79966,
+    "verts": 55653,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "swordsman",
+    "faceBudgetK": 80,
+    "generatedOn": "2026-12-18"
+  },
+  "body_ice_mage": {
+    "file": "body_ice_mage.glb",
+    "bytes": 2610192,
+    "tris": 79982,
+    "verts": 58570,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "ice_mage",
+    "faceBudgetK": 80,
+    "generatedOn": "2026-12-18"
+  },
+  "body_fire_mage": {
+    "file": "body_fire_mage.glb",
+    "bytes": 2117524,
+    "tris": 63974,
+    "verts": 47900,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "fire_mage",
+    "faceBudgetK": 64,
+    "generatedOn": "2026-12-18"
+  },
+  "body_wind_mage": {
+    "file": "body_wind_mage.glb",
+    "bytes": 2060020,
+    "tris": 64002,
+    "verts": 45714,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "wind_mage",
+    "faceBudgetK": 64,
+    "generatedOn": "2026-12-18"
+  },
+  "body_lancer": {
+    "file": "body_lancer.glb",
+    "bytes": 2239544,
+    "tris": 63980,
+    "verts": 48673,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "lancer",
+    "faceBudgetK": 64,
+    "generatedOn": "2026-12-18"
+  },
+  "body_enemy_soldier": {
+    "file": "body_enemy_soldier.glb",
+    "bytes": 869948,
+    "tris": 24000,
+    "verts": 19474,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "enemy_soldier",
+    "faceBudgetK": 24,
+    "generatedOn": "2026-12-18"
+  },
+  "body_enemy_heavy": {
+    "file": "body_enemy_heavy.glb",
+    "bytes": 1145296,
+    "tris": 32004,
+    "verts": 26338,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "enemy_heavy",
+    "faceBudgetK": 32,
+    "generatedOn": "2026-12-18"
+  },
+  "body_enemy_archer": {
+    "file": "body_enemy_archer.glb",
+    "bytes": 742884,
+    "tris": 20000,
+    "verts": 16232,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "enemy_archer",
+    "faceBudgetK": 20,
+    "generatedOn": "2026-12-18"
+  },
+  "weapon_sword_hero": {
+    "file": "weapon_sword_hero.glb",
+    "bytes": 547620,
+    "tris": 16000,
+    "verts": 11720,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "sword_hero",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-18"
+  },
+  "prop_crate": {
+    "file": "prop_crate.glb",
+    "bytes": 333956,
+    "tris": 8699,
+    "verts": 6987,
+    "images": [
+      [
+        "texture_20250901",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "crate",
+    "faceBudgetK": 10,
+    "generatedOn": "2026-12-18"
+  }
+}

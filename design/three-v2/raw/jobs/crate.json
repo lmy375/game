@@ -1,0 +1,19 @@
+{
+  "name": "crate",
+  "spec": {
+    "kind": "text",
+    "model": "3.0",
+    "gen": "LowPoly",
+    "face": 10000,
+    "prompt": "A single stylized wooden supply crate with dark iron bands and corner brackets, hand-painted fantasy game prop, centered, facing forward, clean plain background"
+  },
+  "jobId": "1525429387142422528",
+  "status": "DONE",
+  "submittedAt": "2026-12-18T17:13:00+08:00",
+  "files": [
+    "raw/crate/file.zip",
+    "raw/crate/previewimage.png",
+    "raw/crate/file.glb",
+    "raw/crate/previewimage_1.png"
+  ]
+}

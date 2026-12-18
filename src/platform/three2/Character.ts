@@ -1,0 +1,360 @@
+import * as THREE from 'three';
+import type { Unit } from '@core/index';
+import { BODIES, WEAPONS, type BodySpec, type GearSpec, type RoleId, type WeaponKind } from './models';
+import { instantiateRigid, type Assets } from './Assets';
+import { PoseAnimator, MOTION_DURATIONS, type Motion } from './Animator';
+import { createChainRig, type SkeletonBones } from './Rig';
+import { cellWorld, facingAngle, angleTo } from '../three/coordinates';
+
+const smooth = THREE.MathUtils.smoothstep;
+const UP = new THREE.Vector3(0, 1, 0);
+const qAlign = new THREE.Quaternion();
+const qRoll = new THREE.Quaternion();
+const qFig = new THREE.Quaternion();
+const qHand = new THREE.Quaternion();
+const aimDir = new THREE.Vector3();
+
+interface ChainGear {
+  spec: GearSpec;
+  bones: THREE.Bone[];
+  rest: number;
+}
+
+interface SwayGear {
+  spec: GearSpec;
+  pivot: THREE.Group;
+  base: THREE.Euler;
+}
+
+/**
+ * 3D v2 战场单位：混元模型 + 运行时自动骨骼绑定。
+ * 对外 API 与 v1 的 Character 保持一致（root / label / face / play / pose / flash / die / handPosition），
+ * BattleController 与 SkillEffects 可以直接驱动。
+ */
+export class Character {
+  readonly root = new THREE.Group();
+  readonly label = document.createElement('div');
+  readonly model = new THREE.Group();
+  readonly bones: SkeletonBones;
+  readonly animator: PoseAnimator;
+  private readonly stance = new THREE.Group();
+  private readonly figure = new THREE.Group();
+  private readonly spec: BodySpec;
+  private readonly materials: THREE.Material[] = [];
+  private readonly chains: ChainGear[] = [];
+  private readonly skeletons: THREE.Skeleton[] = [];
+  private readonly swayers: SwayGear[] = [];
+  private readonly palms: { R: THREE.Object3D; L: THREE.Object3D };
+  private grip?: THREE.Group;
+  private readonly gripRest = new THREE.Quaternion();
+  private aimHand: 'R' | 'L' = 'R';
+  private weaponKind: WeaponKind = 'blade';
+  private hpFill = document.createElement('i');
+  private hpText = document.createElement('small');
+  private selection: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+  private shadow: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
+  private direction: THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>;
+  private dead = false;
+  private maxHp: number;
+  private baseColor: number;
+  private motion: Motion = 'idle';
+  private elapsed = 0;
+  private clock = 0;
+
+  constructor(readonly unitId: string, readonly defId: string, unit: Unit, assets: Assets, labels: HTMLElement) {
+    const role = defId as RoleId;
+    const spec = BODIES[role];
+    if (!spec) throw new Error(`缺少 3D v2 角色定义：${defId}`);
+    this.spec = spec;
+    this.clock = unit.pos.x * 0.37 + unit.pos.y * 0.19;
+    this.maxHp = unit.maxHp;
+    this.baseColor = unit.faction === 'player' ? 0x68deff : 0xff6852;
+
+    // 骨架与蒙皮：每个单位独立的骨骼实例，共享归一化几何与权重。
+    const body = assets.body(role);
+    const rig = body.createInstance();
+    this.bones = rig.bones;
+    this.skeletons.push(rig.skeleton);
+    this.materials.push(...rig.materials);
+    this.figure.scale.setScalar(spec.height);
+    this.figure.add(rig.group);
+    this.model.add(this.figure);
+    this.stance.add(this.model);
+    this.root.add(this.stance);
+    this.animator = new PoseAnimator(this.bones, spec.style);
+
+    // 手掌挂点：技能发射点与武器握点共用（T-pose 手掌在手腕外侧 ~0.035 处）。
+    const palm = (hand: THREE.Object3D, side: -1 | 1, z: number): THREE.Group => {
+      const anchor = new THREE.Group();
+      anchor.position.set(0.036 * side, -0.012, z);
+      hand.add(anchor);
+      return anchor;
+    };
+    const palms = {
+      R: palm(this.bones.handR, -1, 0.012),
+      L: palm(this.bones.handL, 1, 0.012),
+    };
+
+    // 武器：独立网格挂在持械手上，随手腕骨骼一起运动（GLB 或 Forge 统一成多部件模板）。
+    if (spec.weapon) {
+      const weaponSpec = WEAPONS[spec.weapon];
+      const weapon = assets.weapon(spec.weapon);
+      const anchor = palms[weaponSpec.hand];
+      const grip = new THREE.Group();
+      grip.position.set(...(weaponSpec.pos ?? [0, 0, 0]));
+      grip.rotation.set(...weaponSpec.rot);
+      anchor.add(grip);
+      const instance = instantiateRigid(weapon);
+      // 模板空间里握点在原点、武器长度 = 1：缩放后即为相对身高的长度。
+      instance.group.scale.setScalar(weaponSpec.length);
+      grip.add(instance.group);
+      this.materials.push(...instance.materials);
+      this.grip = grip;
+      this.gripRest.setFromEuler(grip.rotation);
+      this.aimHand = weaponSpec.hand;
+      this.weaponKind = weaponSpec.kind;
+    }
+    this.palms = palms;
+
+    // 分离的服装 / 配饰：刚性的直接挂骨骼；披风用独立骨骼链做摆动（同一条挂载契约）。
+    for (const gearId of spec.gear ?? []) {
+      const gear = assets.gear(gearId);
+      const gearSpec = gear.spec;
+      const host = gearSpec.slot === 'foreArmL' ? this.bones.foreArmL
+        : gearSpec.slot === 'handL' ? this.bones.handL : this.bones.chest;
+      const pivot = new THREE.Group();
+      pivot.position.set(...gearSpec.pos);
+      pivot.rotation.set(...gearSpec.rot);
+      pivot.scale.setScalar(gearSpec.scale);
+      host.add(pivot);
+      if (gearSpec.chain) {
+        const rigChain = createChainRig(gearSpec.chain.segments, 1);
+        this.skeletons.push(rigChain.skeleton);
+        pivot.add(rigChain.root);
+        // 骨骼链根挂在 pivot 原点：模板空间里几何 y∈[-1,0]，权重已按高度烘焙在共享几何上。
+        for (const part of gear.asset.parts) {
+          const material = part.material.clone();
+          const mesh = new THREE.SkinnedMesh(part.geometry, material);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.frustumCulled = false;
+          pivot.add(mesh);
+          mesh.bind(rigChain.skeleton);
+          this.materials.push(material);
+        }
+        this.chains.push({ spec: gearSpec, bones: rigChain.bones, rest: gearSpec.rest?.[0] ?? 0 });
+      } else {
+        const instance = instantiateRigid(gear.asset);
+        pivot.add(instance.group);
+        this.materials.push(...instance.materials);
+        if (gearSpec.sway) this.swayers.push({ spec: gearSpec, pivot, base: pivot.rotation.clone() });
+      }
+    }
+
+    // 脚下阴影、选中环、朝向锥（与 v1 相同的手感）。
+    const radius = spec.ringRadius ?? 0.6;
+    const shade = new THREE.CircleGeometry(0.68, 36);
+    const colors = new Float32Array(shade.attributes.position.count * 4);
+    colors[3] = 0.86;
+    shade.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+    this.shadow = new THREE.Mesh(shade, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
+    this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.position.y = 0.087;
+    this.shadow.renderOrder = 12;
+    const paint = new THREE.MeshBasicMaterial({ color: this.baseColor });
+    this.selection = new THREE.Mesh(new THREE.RingGeometry(radius - 0.03, radius + 0.004, 64, 1, 0.17, Math.PI * 2 - 0.34), paint);
+    this.selection.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
+    this.selection.position.y = 0.09;
+    this.direction = new THREE.Mesh(new THREE.ConeGeometry(0.084, 0.163, 4), paint);
+    this.direction.rotation.x = Math.PI / 2;
+    this.direction.position.set(0, 0.116, 0.688);
+    this.root.add(this.shadow, this.selection, this.direction);
+
+    this.label.className = 'actor-label ' + unit.faction;
+    const name = document.createElement('span');
+    name.textContent = unit.name;
+    const bar = document.createElement('div');
+    bar.className = 'actor-health';
+    bar.append(this.hpFill);
+    this.label.append(name, this.hpText, bar);
+    labels.append(this.label);
+    this.sync(unit);
+    this.pose(0);
+  }
+
+  /** 技能发射点：left=true 取左手（施法手），否则取右手武器握点。 */
+  handPosition(left: boolean): THREE.Vector3 {
+    const anchor = left ? this.palms.L : this.palms.R;
+    anchor.updateWorldMatrix(true, false);
+    return anchor.getWorldPosition(new THREE.Vector3());
+  }
+
+  face(point: THREE.Vector3): void {
+    this.stance.rotation.y = 0;
+    this.root.rotation.y = angleTo(this.root.position, point);
+  }
+  setHp(hp: number): void {
+    this.hpFill.style.width = Math.max(0, hp / this.maxHp) * 100 + '%';
+    this.hpText.textContent = Math.max(0, hp) + ' / ' + this.maxHp;
+  }
+  selected(on: boolean): void {
+    this.label.classList.toggle('selected', on);
+    this.selection.material.color.set(on ? 0xffdb64 : this.baseColor);
+    this.selection.scale.setScalar(on ? 1.09 : 1);
+  }
+  sync(unit: Unit): void {
+    this.maxHp = unit.maxHp;
+    this.setHp(unit.hp);
+    this.root.position.copy(cellWorld(unit.pos));
+    this.root.rotation.y = facingAngle[unit.facing];
+    // 四分之三侧身站姿；朝向锥仍指向战斗正方向。
+    this.stance.rotation.y = -0.538 * Math.sin(this.root.rotation.y);
+    this.root.visible = unit.hp > 0;
+    this.label.hidden = unit.hp <= 0;
+    if (unit.hp > 0) { this.dead = false; this.play('idle'); }
+    this.label.dataset.status = unit.statuses.map((s) => ({ burn: '燃烧', stun: '眩晕', vulnerable: '破防' })[s.id]).join(' · ');
+  }
+  play(motion: Motion): number {
+    if (this.motion !== motion || motion !== 'idle') this.elapsed = 0;
+    this.motion = motion;
+    return MOTION_DURATIONS[motion];
+  }
+  pose(delta: number, reducedMotion = false): void {
+    this.clock += delta;
+    this.elapsed += delta;
+    const offset = this.animator.pose(this.motion, this.elapsed, this.clock, reducedMotion);
+    this.model.rotation.set(offset.rotation[0], offset.rotation[1], offset.rotation[2]);
+    this.model.position.set(offset.position[0], offset.position[1], offset.position[2]);
+    this.model.scale.setScalar(offset.scale);
+
+    this.aimWeapon();
+    // 次级运动：披风的骨骼链 / 冰翼的轻摆。节奏沿用 v1 的「步伐—旋风—重砸」摆动量。
+    const m = this.motion;
+    const t = Math.min(1, this.elapsed / MOTION_DURATIONS[m]);
+    const stride = m === 'walk' ? this.elapsed * Math.PI * 2 / MOTION_DURATIONS.walk : 0;
+    const step = Math.sin(stride) * (m === 'walk' ? 1 : 0);
+    const spin = m === 'spin' ? Math.sin(Math.PI * t) : 0;
+    const smash = m === 'smash' ? smooth(t, .3, .52) - smooth(t, .59, 1) : 0;
+    const thrust = m === 'thrust' ? (smooth(t, .3, .52) - smooth(t, .59, 1)) - .35 * (smooth(t, 0, .31) - smooth(t, .31, .51)) : 0;
+    const recoil = m === 'hit' ? Math.sin(Math.PI * Math.sqrt(t)) : 0;
+    const fall = m === 'death' ? smooth(t, .09, .89) : 0;
+    const still = reducedMotion ? 0 : 1;
+    for (const chain of this.chains) {
+      const sway = chain.spec.sway;
+      const amplitude = sway?.amplitude ?? 0.15, speed = sway?.speed ?? 1.3, phase = sway?.phase ?? 0;
+      const count = chain.bones.length;
+      for (let i = 0; i < count; i++) {
+        const k = count === 1 ? 1 : i / (count - 1);
+        const wave = Math.sin(this.clock * speed * (1 + 0.18 * i) + phase + i * 0.75) * amplitude * still;
+        const flutter = Math.sin(this.clock * speed * 2.3 + phase * 2 + i) * amplitude * 0.32 * still;
+        const trail = 0.36 * Math.abs(step) + 0.95 * spin + 0.62 * smash + 0.42 * thrust + 0.2 * Math.abs(recoil) + 0.7 * fall;
+        chain.bones[i].rotation.x = (i === 0 ? chain.rest : 0) + wave * (0.45 + 0.55 * k) + trail * (0.22 + 0.78 * k) * (i === 0 ? 0.35 : 1) + flutter * k;
+        chain.bones[i].rotation.z = Math.sin(this.clock * speed * 0.8 + phase + 0.4 + i) * amplitude * 0.28 * (0.4 + 0.6 * k) * still + 0.2 * step * k;
+      }
+    }
+    for (const swayer of this.swayers) {
+      const sway = swayer.spec.sway!;
+      const amplitude = sway.amplitude, speed = sway.speed, phase = sway.phase ?? 0;
+      swayer.pivot.rotation.set(
+        swayer.base.x + Math.sin(this.clock * speed + phase) * amplitude * still + 0.25 * spin,
+        swayer.base.y + Math.sin(this.clock * speed * 0.7 + phase + 1.1) * amplitude * 0.8 * still,
+        swayer.base.z + Math.sin(this.clock * speed * 1.15 + phase + 0.5) * amplitude * 0.6 * still,
+      );
+    }
+  }
+  /**
+   * 武器瞄准轨：独立武器挂在手掌骨骼上，但招式里需要「刀尖指哪打哪」——
+   * 这里按招式曲线在角色自身坐标系里给出武器轴向，再换算回手掌局部四元数。
+   * 剑/枪/杖的突刺、横扫、重砸、施法都因此有清晰的指向；受击/倒地交回 FK 自然甩动。
+   */
+  private aimWeapon(): void {
+    const grip = this.grip;
+    if (!grip) return;
+    const m = this.motion;
+    const t = Math.min(1, this.elapsed / MOTION_DURATIONS[m]);
+    const kind = this.weaponKind;
+    // 球面角：pitch 向 +Z（前）倾倒，yaw 向 +X（角色左）偏转；0 为竖直向上。
+    let pitch = kind === 'staff' ? 0.1 : 0.26;
+    let yaw = kind === 'blade' || kind === 'mace' ? -0.14 : 0.03;
+    let roll = 0;
+    let weight = 1;
+    if (kind === 'bow') { pitch = 0.02; yaw = 0.0; }
+    const windup = smooth(t, 0, .31) - smooth(t, .31, .51);
+    const strike = smooth(t, .3, .52) - smooth(t, .59, 1);
+    const lift = m === 'smash' ? windup : 0;
+    const smash = m === 'smash' ? strike : 0;
+    if (m === 'walk') { pitch += 0.05 * Math.sin(this.elapsed * Math.PI * 2 / MOTION_DURATIONS.walk); }
+    if (m === 'thrust') {
+      const thrust = strike - .35 * windup;
+      const k = smooth(t, .06, .32);
+      pitch = 0.26 + (1.5 - 0.26) * k - 0.1 * windup; yaw = -0.1 + 0.12 * k - 0.25 * thrust * 0;
+      weight = k;
+      weight = 1;
+    } else if (m === 'slash') {
+      const k = smooth(t, .27, .58) - 0.12 * smooth(t, .62, 1);
+      yaw = -1.25 + 2.5 * k; pitch = 0.34 - 0.22 * Math.sin(Math.PI * Math.min(1, k * 1.2));
+      weight = smooth(t, .04, .2);
+    } else if (m === 'smash') {
+      pitch = 0.26 - 1.15 * lift + 2.35 * smash; yaw = -0.14 + 0.1 * smash;
+      weight = smooth(t, .04, .2);
+    } else if (m === 'cast') {
+      const spell = strike + .53 * windup;
+      pitch = (kind === 'staff' ? 0.1 : 0.26) + 0.62 * spell; yaw = 0.03 - 0.1 * spell; roll = 0;
+      weight = smooth(t, .04, .2);
+    } else if (m === 'spin') {
+      pitch = 1.48; yaw = -1.35; weight = smooth(t, .04, .18);
+    } else if (m === 'shoot') {
+      const draw = smooth(t, 0, .4) - smooth(t, .47, .66);
+      pitch = 0.0 - 0.06 * draw; yaw = 0.05 * draw; roll = 0;
+    } else if (m === 'hit' || m === 'block' || m === 'death') {
+      if (m === 'block') { pitch = 0.78; yaw = -0.55; weight = smooth(t, 0, .18); }
+      else weight = 0;
+    }
+    if (weight <= 0.001) {
+      grip.quaternion.copy(this.gripRest);
+      return;
+    }
+    const cp = Math.cos(pitch);
+    aimDir.set(Math.sin(yaw) * cp, Math.cos(pitch), Math.sin(pitch) * cp).normalize();
+    qAlign.setFromUnitVectors(UP, aimDir);
+    qRoll.setFromAxisAngle(UP, roll);
+    qAlign.multiply(qRoll);
+    this.figure.updateWorldMatrix(true, true);
+    this.figure.getWorldQuaternion(qFig).invert();
+    const hand = this.aimHand === 'R' ? this.bones.handR : this.bones.handL;
+    hand.getWorldQuaternion(qHand);
+    // 手掌相对角色的旋转的逆 × 目标轴向
+    qHand.premultiply(qFig).invert().multiply(qAlign);
+    if (weight >= 0.999) grip.quaternion.copy(qHand);
+    else grip.quaternion.copy(this.gripRest).slerp(qHand, weight);
+  }
+
+  flash(t: number, heal = false): void {
+    for (const material of this.materials) {
+      const standard = material as THREE.MeshStandardMaterial;
+      if (!standard.emissive) continue;
+      standard.emissive.set(heal ? 0x3fa378 : 0xff5833);
+      standard.emissiveIntensity = Math.sin(Math.sqrt(t) * Math.PI) * 0.55;
+    }
+  }
+  die(): number { this.dead = true; return this.play('death'); }
+  updateLabel(camera: THREE.Camera, width: number, height: number): void {
+    if (!this.root.visible) { this.label.hidden = true; return; }
+    const p = this.root.position.clone();
+    p.y += this.spec.labelY;
+    // 沿相机上方向偏移，俯视时名牌也稳稳悬在头顶。
+    p.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), 0.35).project(camera);
+    this.label.hidden = this.dead || p.z > 1 || p.z < -1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1;
+    this.label.style.transform = 'translate(-50%, -100%) translate(' + (p.x * 0.5 + 0.5) * width + 'px,' + (-p.y * 0.5 + 0.5) * height + 'px)';
+  }
+  dispose(): void {
+    for (const material of this.materials) material.dispose();
+    this.materials.length = 0;
+    for (const skeleton of this.skeletons) skeleton.dispose();
+    this.skeletons.length = 0;
+    this.selection.geometry.dispose(); this.selection.material.dispose();
+    this.direction.geometry.dispose(); this.shadow.geometry.dispose(); this.shadow.material.dispose();
+    this.label.remove(); this.root.removeFromParent();
+  }
+}
+

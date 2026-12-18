@@ -1,0 +1,175 @@
+import type { RigProfile } from './Rig';
+import type { MotionStyle } from './Animator';
+
+/**
+ * 3D v2 模型清单：所有网格由混元 3D 生成（T-pose 角色 / 独立武器 / 分离服装 / 低面数道具），
+ * 经过 `design/three-v2/optimize.py` 压缩贴图后随包发布。
+ * 这里的数值都是「相对身高」的绑定与挂载参数（骨骼绑定在运行时由 Rig.ts 自动完成）。
+ */
+
+export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lancer' | 'enemy_soldier' | 'enemy_heavy' | 'enemy_archer';
+export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer';
+export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer';
+export type PropId = 'crate';
+export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
+
+export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
+
+export interface WeaponSpec {
+  /** 有 url 时加载混元武器 GLB；没有时由 Forge.ts 程序化生成（同挂载契约）。 */
+  url?: string;
+  hand: 'R' | 'L';
+  /** 武器类型：决定招式中的瞄准轨迹（剑横扫 / 杖前指 / 枪突刺 / 锤重砸 / 弓竖握）。 */
+  kind: WeaponKind;
+  /** 武器长度（相对角色身高 1.0）。 */
+  length: number;
+  /** 握点在武器长度上的位置（0 = 底端，1 = 顶端）。 */
+  grip: number;
+  /** 在手掌锚点上的旋转（T-pose 手掌局部空间，弧度）与偏移。 */
+  rot: [number, number, number];
+  pos?: [number, number, number];
+  /** 两次握持的附加偏转（长柄/重武器可让杆身略向前倾）。 */
+  tiltX?: number;
+}
+
+export interface GearSpec {
+  url?: string;
+  slot: GearSlot;
+  /** 挂件在绑定槽位局部空间里的位置 / 旋转 / 缩放（归一化身高单位）。 */
+  pos: [number, number, number];
+  rot: [number, number, number];
+  scale: number;
+  /** 可摆动服装（披风/冰翼）的独立骨骼链：节数与长度（归一化单位）。 */
+  chain?: { segments: number; length: number; axis?: 'x' | 'y' };
+  /** 挂件自身归一化方式：挂件高度归一到 1、水平居中、顶端在 y=0（cap 类）或底端在 y=0。 */
+  anchor: 'top' | 'center' | 'bottom';
+  sway?: { amplitude: number; speed: number; phase?: number };
+  /** 披风/翅膀在静止时的自然下垂角。 */
+  rest?: [number, number, number];
+}
+
+export interface BodySpec {
+  url: string;
+  /** 归一化身高（1.0 = 体高）在战场上的世界高度。 */
+  height: number;
+  /** GLB 正面的朝向修正（弧度），如果生成模型默认面向 -Z 则填 Math.PI。 */
+  yaw?: number;
+  weapon?: WeaponId;
+  gear?: GearId[];
+  profile: RigProfile;
+  style: MotionStyle;
+  /** 名牌在角色头顶的高度（世界单位）。 */
+  labelY: number;
+  ringRadius?: number;
+  /** 兜底标记：true 表示由已生成的混元身体重上色 / 改体型派生（额度不足时的退路）。当前 8 职均为混元原生，不置位。 */
+  variant?: boolean;
+}
+
+export interface PropSpec {
+  url: string;
+  /** 归一化到棋盘格宽（CELL = 1.65）时的目标宽度（格数）。 */
+  width: number;
+  yaw?: number;
+  /** 竖直方向的比例上限（保持模型原始纵横比，只按宽度缩放）。 */
+  maxHeight?: number;
+  lift?: number;
+}
+
+// 字面量 new URL：Vite 构建时把 GLB 作为静态资源指纹输出（模板字符串不会被分析）。
+const MODELS = {
+  body_swordsman: new URL('./models/body_swordsman.glb', import.meta.url).href,
+  body_ice_mage: new URL('./models/body_ice_mage.glb', import.meta.url).href,
+  body_fire_mage: new URL('./models/body_fire_mage.glb', import.meta.url).href,
+  body_wind_mage: new URL('./models/body_wind_mage.glb', import.meta.url).href,
+  body_lancer: new URL('./models/body_lancer.glb', import.meta.url).href,
+  body_enemy_soldier: new URL('./models/body_enemy_soldier.glb', import.meta.url).href,
+  body_enemy_heavy: new URL('./models/body_enemy_heavy.glb', import.meta.url).href,
+  body_enemy_archer: new URL('./models/body_enemy_archer.glb', import.meta.url).href,
+  weapon_sword_hero: new URL('./models/weapon_sword_hero.glb', import.meta.url).href,
+  prop_crate: new URL('./models/prop_crate.glb', import.meta.url).href,
+} as const;
+type ModelName = keyof typeof MODELS;
+const model = (name: ModelName): string => MODELS[name];
+
+const CHIBI = { chestGap: 0.055, waistGap: 0.105, hipGap: 0.175, neckGap: 0.064, headGap: 0.03, kneeY: 0.17, ankleY: 0.052, shoulderX: 0.108, hipX: 0.055, armBandUp: 0.056, armBandDown: 0.078 };
+const SLENDER = { chestGap: 0.054, waistGap: 0.104, hipGap: 0.176, neckGap: 0.066, headGap: 0.031, kneeY: 0.172, ankleY: 0.052, shoulderX: 0.104, hipX: 0.052, armBandUp: 0.052, armBandDown: 0.074 };
+const BULKY = { chestGap: 0.058, waistGap: 0.104, hipGap: 0.166, neckGap: 0.056, headGap: 0.028, kneeY: 0.162, ankleY: 0.052, shoulderX: 0.136, hipX: 0.07, armBandUp: 0.06, armBandDown: 0.082 };
+
+export const BODIES: Record<RoleId, BodySpec> = {
+  swordsman: {
+    url: model('body_swordsman'), height: 1.95, weapon: 'sword_hero',
+    profile: SLENDER, style: { heavy: false, mage: false, pole: false, ranged: false }, labelY: 2.42,
+  },
+  ice_mage: {
+    url: model('body_ice_mage'), height: 1.84, weapon: 'staff_ice', gear: ['ice_wings'],
+    profile: SLENDER, style: { heavy: false, mage: true, pole: true, ranged: false }, labelY: 2.34,
+  },
+  fire_mage: {
+    url: model('body_fire_mage'), height: 1.9, weapon: 'staff_fire', gear: ['cape_fire'],
+    profile: CHIBI, style: { heavy: false, mage: true, pole: true, ranged: false }, labelY: 2.38,
+  },
+  wind_mage: {
+    url: model('body_wind_mage'), height: 1.9, weapon: 'staff_wind',
+    profile: CHIBI, style: { heavy: false, mage: true, pole: true, ranged: false }, labelY: 2.38,
+  },
+  lancer: {
+    url: model('body_lancer'), height: 1.98, weapon: 'spear_lancer', gear: ['cape_lancer'],
+    profile: CHIBI, style: { heavy: false, mage: false, pole: true, ranged: false }, labelY: 2.46,
+  },
+  enemy_soldier: {
+    url: model('body_enemy_soldier'), height: 1.82, weapon: 'sword_enemy',
+    profile: CHIBI, style: { heavy: false, mage: false, pole: false, ranged: false }, labelY: 2.3,
+  },
+  enemy_heavy: {
+    url: model('body_enemy_heavy'), height: 2.14, weapon: 'mace_heavy', gear: ['shield_heavy'],
+    profile: BULKY, style: { heavy: true, mage: false, pole: false, ranged: false }, labelY: 2.62, ringRadius: 0.64,
+  },
+  enemy_archer: {
+    url: model('body_enemy_archer'), height: 1.84, weapon: 'bow_archer', gear: ['quiver_archer'],
+    profile: CHIBI, style: { heavy: false, mage: false, pole: false, ranged: true }, labelY: 2.32,
+  },
+};
+
+/** 武器挂载参数：rot 以 T-pose 手掌局部空间为准（右臂垂下时 z≈+1.08 抵消手臂下摆）。 */
+export const WEAPONS: Record<WeaponId, WeaponSpec> = {
+  sword_hero: { url: model('weapon_sword_hero'), hand: 'R', kind: 'blade', length: 0.76, grip: 0.135, rot: [-0.30, 0, -1.0] },
+  staff_ice: { hand: 'R', kind: 'staff', length: 0.98, grip: 0.27, rot: [-0.08, 0, -1.02] },
+  staff_fire: { hand: 'R', kind: 'staff', length: 0.98, grip: 0.28, rot: [-0.08, 0, -1.02] },
+  staff_wind: { hand: 'R', kind: 'staff', length: 0.98, grip: 0.28, rot: [-0.08, 0, -1.02] },
+  spear_lancer: { hand: 'R', kind: 'spear', length: 1.22, grip: 0.36, rot: [-0.12, 0, -1.02] },
+  sword_enemy: { hand: 'R', kind: 'blade', length: 0.72, grip: 0.15, rot: [-0.3, 0, -1.0] },
+  mace_heavy: { hand: 'R', kind: 'mace', length: 0.9, grip: 0.2, rot: [-0.24, 0, -1.0] },
+  bow_archer: { hand: 'L', kind: 'bow', length: 0.68, grip: 0.5, rot: [-1.55, 0, 0] },
+};
+
+/** 服装 / 配饰：从身体分离出来的独立网格，按槽位绑到不同骨骼或自己的摆骨链上。 */
+export const GEARS: Record<GearId, GearSpec> = {
+  cape_lancer: {
+    slot: 'chest', anchor: 'top',
+    pos: [0, 0.03, -0.09], rot: [0, 0, 0], scale: 0.6,
+    chain: { segments: 3, length: 1 }, sway: { amplitude: 0.16, speed: 1.35 }, rest: [-0.12, 0, 0],
+  },
+  cape_fire: {
+    slot: 'chest', anchor: 'top',
+    pos: [0, 0.035, -0.08], rot: [0, 0, 0], scale: 0.52,
+    chain: { segments: 3, length: 1 }, sway: { amplitude: 0.14, speed: 1.5, phase: 1.3 }, rest: [-0.1, 0, 0],
+  },
+  ice_wings: {
+    slot: 'back', anchor: 'center',
+    pos: [0, 0.02, -0.07], rot: [0, 0, 0], scale: 0.6,
+    chain: { segments: 2, length: 1, axis: 'x' }, sway: { amplitude: 0.06, speed: 1.1, phase: .6 },
+  },
+  shield_heavy: {
+    slot: 'foreArmL', anchor: 'center',
+    pos: [0.05, 0.02, 0.07], rot: [0.06, 0.32, 1.02], scale: 0.62,
+  },
+  quiver_archer: {
+    slot: 'back', anchor: 'center',
+    pos: [-0.06, 0.02, -0.1], rot: [0.18, 0, -0.42], scale: 0.44,
+  },
+};
+
+/** 低面数棋盘道具（混元 LowPoly 生成）。 */
+export const PROPS: Record<PropId, PropSpec> = {
+  crate: { url: model('prop_crate'), width: 0.8, yaw: 0 },
+};

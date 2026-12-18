@@ -6,3 +6,5 @@ cocos/
 .DS_Store
 .vite/
 .*
+design/three-v2/.venv/
+__pycache__/

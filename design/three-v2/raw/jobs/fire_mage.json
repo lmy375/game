@@ -1,0 +1,19 @@
+{
+  "name": "fire_mage",
+  "spec": {
+    "kind": "image",
+    "image": "concept/prep_fire_mage.jpg",
+    "model": "3.1",
+    "face": 64000,
+    "pbr": true,
+    "prompt": "Chibi boy fire mage in a strict T-pose, spiky crimson-red hair, ornate crimson and gold flame-patterned long coat with high collar, dark inner tunic, brown boots, empty hands, game character model"
+  },
+  "jobId": "1525433391377342464",
+  "status": "DONE",
+  "files": [
+    "raw/fire_mage/file.zip",
+    "raw/fire_mage/previewimage.png",
+    "raw/fire_mage/file.glb",
+    "raw/fire_mage/previewimage_1.png"
+  ]
+}

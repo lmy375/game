@@ -2,10 +2,13 @@ import * as THREE from 'three';
 import type { GridBoard, Position } from '@core/index';
 import { CELL, cellWorld } from './coordinates';
 import { Sculpt } from './Sculpt';
-import type { Assets } from './Assets';
+/** Minimal surface lookup shared by every Three.js presentation (v1 sculpt and v2 rigged models). */
+export interface SurfaceSource {
+  surface(id: 'faces' | 'paving' | 'relief' | 'oak'): THREE.Texture;
+}
 
 /** The first UV set follows the scenery; the stone and its normals stay locked to each slab. */
-export function pavingMaterial(assets: Assets, painting: THREE.Texture, ice: boolean) {
+export function pavingMaterial(assets: SurfaceSource, painting: THREE.Texture, ice: boolean) {
   const material = new THREE.MeshStandardMaterial({
     color: ice ? 0xb0d9ff : 0xf4eee8, vertexColors: true, map: painting,
     normalMap: assets.surface('relief'), normalScale: new THREE.Vector2(.68, .68),

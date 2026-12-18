@@ -1,0 +1,19 @@
+{
+  "name": "swordsman",
+  "spec": {
+    "kind": "image",
+    "image": "concept/prep_swordsman.jpg",
+    "model": "3.1",
+    "face": 80000,
+    "pbr": true,
+    "prompt": "Chibi boy swordsman in a strict T-pose, long black hair in a high ponytail with blue-gold hair crown, white and pale-blue hanfu robe with gold trim, wide sleeves, white boots, empty hands, game character model"
+  },
+  "jobId": "1525431918715273216",
+  "status": "DONE",
+  "files": [
+    "raw/swordsman/file.zip",
+    "raw/swordsman/previewimage.png",
+    "raw/swordsman/file.glb",
+    "raw/swordsman/previewimage_1.png"
+  ]
+}

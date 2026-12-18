@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>3D v2 Rig Lab</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1c2226; color: #eee; font: 13px sans-serif; overflow: hidden; }
+    #stage { position: fixed; inset: 0 0 56px 0; }
+    #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: #11171b; overflow-x: auto; }
+    button { background: #26343b; color: #e8e2d2; border: 1px solid #3c4f58; border-radius: 4px; padding: 6px 9px; cursor: pointer; white-space: nowrap; }
+    button.on { background: #c9a75f; color: #111; }
+    select { background: #26343b; color: #eee; border: 1px solid #3c4f58; padding: 5px; }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="bar">
+    <select id="role"></select>
+    <button data-motion="idle">idle</button>
+    <button data-motion="walk">walk</button>
+    <button data-motion="thrust">thrust</button>
+    <button data-motion="slash">slash</button>
+    <button data-motion="cast">cast</button>
+    <button data-motion="shoot">shoot</button>
+    <button data-motion="smash">smash</button>
+    <button data-motion="spin">spin</button>
+    <button data-motion="hit">hit</button>
+    <button data-motion="block">block</button>
+    <button data-motion="death">death</button>
+    <button id="freeze">暂停 pose</button>
+    <button id="skeleton">骨架</button>
+    <button id="tpose">T-pose</button>
+    <button id="front">正面</button>
+    <button id="side">侧面</button>
+    <button id="back">背面</button>
+    <button id="close">近景</button>
+  </div>
+  <script type="module" src="./lab.ts"></script>
+</body>
+</html>

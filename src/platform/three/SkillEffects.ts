@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { directionTo, resolvePattern, type ContentRegistry, type GridBoard, type Position } from '@core/index';
 import { angleTo, cellWorld, CELL } from './coordinates';
-import type { Assets, Effect } from './Assets';
-import type { Character, Motion } from './Character';
+import type { Effect } from './Assets';
+import type { Motion } from './Character';
 import type { Timeline } from './Timeline';
 
 const palette = {
@@ -31,7 +31,14 @@ export function planCast(registry: ContentRegistry, board: GridBoard, id: string
   const flight = skill.castRange.type === 'distance' && effect !== 'swap_portal';
   return { id, source, target, points, effect, motion, line, flight, color: palette[effect] };
 }
-type Cast = ReturnType<typeof planCast>;
+export type Cast = ReturnType<typeof planCast>;
+/** Anything that can cast a skill: the v1 sculpt and the v2 rigged actors both satisfy this. */
+export interface Caster {
+  face(point: THREE.Vector3): void;
+  play(motion: Motion): number;
+  handPosition(left: boolean): THREE.Vector3;
+}
+export interface SheetSource { sheet(key: Effect): THREE.Texture; }
 
 function softSpot() {
   const pixels = new Uint8Array(64 * 64 * 4);
@@ -102,7 +109,7 @@ export class SkillEffects {
   readonly light = new THREE.PointLight(0xffffff, 0, 4.5);
   private readonly glow = softSpot();
 
-  constructor(private fx: THREE.Group, private assets: Assets, private timeline: Timeline, private reduced: boolean) {}
+  constructor(private fx: THREE.Group, private assets: SheetSource, private timeline: Timeline, private reduced: boolean) {}
 
   private async phase(group: THREE.Group, seconds: number, update: (t: number) => void) {
     this.fx.add(group);
@@ -120,7 +127,7 @@ export class SkillEffects {
     return complete;
   }
 
-  async release(caster: Character, cast: Cast) {
+  async release(caster: Caster, cast: Cast) {
     const { source, target, color, motion, flight } = cast;
     if (!source.equals(target)) caster.face(target);
     const duration = caster.play(motion);

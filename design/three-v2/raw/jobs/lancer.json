@@ -1,0 +1,19 @@
+{
+  "name": "lancer",
+  "spec": {
+    "kind": "image",
+    "image": "concept/lancer.jpg",
+    "model": "3.1",
+    "face": 64000,
+    "pbr": true,
+    "prompt": "Chibi boy lancer knight in a strict T-pose, spiky royal-blue hair, polished blue and silver plate armor with gold trim, layered pauldrons, blue scarf, armored boots, empty hands, game character model"
+  },
+  "jobId": "1525564171546017792",
+  "status": "DONE",
+  "files": [
+    "raw/lancer/file.zip",
+    "raw/lancer/previewimage.png",
+    "raw/lancer/file.glb",
+    "raw/lancer/previewimage_1.png"
+  ]
+}

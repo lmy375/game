@@ -6,7 +6,7 @@
 
 > 架构分层：战斗逻辑为**纯 TypeScript**（`game-core`），不依赖任何引擎；
 > 玩家操作（`interaction`）、养成/剧情（`game-meta` + `campaign`）也都是引擎无关的纯逻辑；
-> 表现层（默认 **Three.js 3D**，另保留 **PixiJS 2D**；共用 DOM HUD）只消费 `BattleState` / `BattleEvent` 与各层的 ViewModel，因此可平滑移植到其它引擎或小游戏平台。
+> 表现层共三版：**3D v2 · 混元骨骼模型**（`three2`）、**3D · Three.js 立体战场**（默认，`three`）与 **PixiJS 2D 像素战场**（`pixi`），共用 DOM HUD，只消费 `BattleState` / `BattleEvent` 与各层的 ViewModel，因此可平滑移植到其它引擎或小游戏平台。
 
 ## 核心特点
 
@@ -24,16 +24,30 @@
 ```bash
 pnpm install
 pnpm dev          # 启动 Three.js 3D 表现层
+pnpm dev:three2   # 启动 3D v2（混元骨骼模型）表现层
 pnpm dev:pixi     # 启动保留的 PixiJS 2D 表现层
 pnpm test         # vitest 测试（内核 / 交互 / 道具 / 流程 / 数值验证）
 pnpm typecheck    # 严格模式类型检查
-pnpm build        # 类型检查 + 同时构建 3D 与 2D 两版 + 生成选版入口页
+pnpm build        # 类型检查 + 同时构建 3D v2 / 3D / 2D 三版 + 生成选版入口页
 ```
 
-> `pnpm build` 一次产出两版：3D 输出到 `dist/three/`、2D 输出到 `dist/pixi/`，并生成 `dist/index.html` 入口页，点链接即可在 3D / 2D 间切换。
-> 只构建单版可用 `pnpm build:three`（→ `dist/three/`）或 `pnpm build:pixi`（→ `dist/pixi/`）。
+> `pnpm build` 一次产出三版：3D v2 输出到 `dist/three2/`、3D 输出到 `dist/three/`、2D 输出到 `dist/pixi/`，并生成 `dist/index.html` 入口页，点卡片即可在「骨骼战场 / 立体战场 / 像素战场」间切换。
+> 只构建单版可用 `pnpm build:three2`（→ `dist/three2/`）、`pnpm build:three`（→ `dist/three/`）或 `pnpm build:pixi`（→ `dist/pixi/`）。
 > `game-core`/`interaction`/`game-meta`/`campaign` 为引擎无关纯逻辑，
 > 若要新增表现层只需实现 `SessionHost` 与 `CampaignHost`。
+
+## 三维表现层 v2（混元骨骼模型）
+
+`pnpm dev:three2` 启动，构建输出 `dist/three2/`，与 2D / 3D 共用同一套战役、存档与 HUD。八种角色棋子和木箱、英雄长剑由**混元 3D** 生成，运行时自动绑定骨骼并逐帧驱动：
+
+- **T-pose 自动绑定**：混元产出的是没有骨架的静态网格。`Rig.ts` 从 T-pose 网格里量出肩高与臂展（`|x| > 0.3` 的顶点高度中位数 / 99.5 分位），据此搭 17 根骨骼（胯-腰-胸-颈-头、双臂肩/肘/腕、双腿胯/膝/踝），再按「躯干竖向链 + 手臂横向链 + 腿部分左右竖向链」写平滑蒙皮权重（每顶点 ≤ 4 骨，肩/肘/腕/颈/胯/膝/踝都是过渡带；Q 版大手的张开手指超出肩高带，带子过了肘关节自动加宽）。同一角色的各单位共享烘焙好权重的几何，各自持有独立骨架。
+- **骨骼动画**：`Animator.ts` 用与 v1 相同的招式时长与节奏曲线（idle / walk / cast / shoot / spin / thrust / slash / smash / hit / block / death）直接旋转骨骼，重砸/旋风/施法都有蓄力—出手—收势；`reducedMotion` 下只保留站姿。
+- **分离的武器**：武器是独立模型，挂在手掌骨骼上，并叠加「武器瞄准轨」（`Character.aimWeapon`）在角色坐标系里指定刀尖/杖尖/枪尖的指向：突刺前指、横扫从右后扫到左前、重砸过顶下劈、施法抬杖、旋风横握、倒地交回 FK。`weapon_sword_hero` 为混元生成的 1.6 万面 PBR 长剑，其余 7 把武器由 `Forge.ts` 程序化补全（低面数）。
+- **分离的服饰**：披风 / 冰翼 / 铁盾 / 箭袋不烘在身体里。蓝金披风与赤红披风挂在胸骨下，顶点按高度烘焙 3 节骨骼链权重（`createChainRig`），随呼吸、步伐、旋风、重砸摆动拖尾；冰翼、铁盾、箭袋分别挂到背、左前臂，带独立轻摆。
+- **面数与资源分档**：主角 T-pose 身体 8 万（剑客 / 冰法师）与 6.4 万面（火法师 / 风术士 / 枪兵），贴图 1024；敌方走低面数档：重甲兵 3.2 万、近战兵 2.4 万、远程兵 2.0 万面，贴图 768；英雄长剑 1.6 万面，其余武器/服饰为程序化低面数，棋盘木箱用混元 LowPoly 8.7k 面。GLB 内 4K PNG 贴图经 `design/three-v2/optimize.py` 压成 JPEG（木箱 16.8MB → 0.33MB、主角 34MB → 2.5MB、敌方 30MB → 0.7~1.2MB），`models/` 10 个 GLB 共约 15.2MB。
+- **生成与额度**：混元 3D 每日限 5 次。12-18 生成剑客 / 冰法师 / 火法师三具 T-pose 身体 + 英雄长剑 + 木箱；12-19 额度重置后补齐枪兵 / 风术士 / 近战兵 / 重甲兵 / 远程弓手五具混元原生身体，替换掉前一天的派生体——`models/` 下 10 个 GLB 全部为混元原生生成（8 具身体 + 1 把武器 + 1 个道具）。其余 7 把武器与 5 件服饰仍由 `Forge.ts` 程序化补全，后续可继续按同样流程替换。生成规格、参考图与复现步骤见 [design/three-v2/README.md](design/three-v2/README.md)，面数/体积见 [model-stats.json](design/three-v2/model-stats.json)；覆盖 `src/platform/three2/models/` 下同名 GLB 即可无缝替换。
+- **画面**：ACES 色调映射 + 程序化环境贴图让 PBR 金属与法线贴图有反射层次；棋盘地面、石墙、火焰与技能特效直接复用 v1 的 `Terrain.ts` / `SkillEffects.ts` / `BattleController.ts` 线路（本次把 `Terrain` 的 `pavingMaterial` 与 `SkillEffects` 的施法者/贴图入参收窄成接口，两版共用）。
+- **代码位置**：`src/platform/three2/` — `Rig.ts`（骨架与权重）、`Animator.ts`（骨骼动画）、`Character.ts`（单位 + 武器瞄准 + 披风骨骼链）、`Assets.ts` / `models.ts`（清单与加载）、`Forge.ts`（程序化兜底武器/服饰）、`BattleScene.ts` / `BattleController.ts` / `main.ts`；`lab.html` 是调节绑定与招式的开发预览页（仅 dev 可访问，不进构建产物）。
 
 ## 三维表现层
 
@@ -47,7 +61,7 @@ pnpm build        # 类型检查 + 同时构建 3D 与 2D 两版 + 生成选版�
 
 在标题页开始新战役或继续存档。右上「选关」可跳转战役节点。开发验证可用 `/?level=level_004` 直接进入独立战斗（不结算战役奖励、不覆盖战役进度）。
 
-棋子和地形分别由 [Figure.ts](src/platform/three/Figure.ts) 和 [Terrain.ts](src/platform/three/Terrain.ts) 生成。两版共用的背景、头像、技能图标和特效见 [AssetManifest.ts](src/platform/pixi/AssetManifest.ts) 与 [HudAssets.ts](src/platform/shared/HudAssets.ts)。
+棋子和地形分别由 [Figure.ts](src/platform/three/Figure.ts) 和 [Terrain.ts](src/platform/three/Terrain.ts) 生成；3D v2 的混元骨骼模型见上文与 [design/three-v2/README.md](design/three-v2/README.md)。三版共用的背景、头像、技能图标和特效见 [AssetManifest.ts](src/platform/pixi/AssetManifest.ts) 与 [HudAssets.ts](src/platform/shared/HudAssets.ts)。
 
 ## 怎么玩
 

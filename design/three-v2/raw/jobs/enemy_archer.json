@@ -1,0 +1,19 @@
+{
+  "name": "enemy_archer",
+  "spec": {
+    "kind": "image",
+    "image": "concept/enemy_archer.jpg",
+    "model": "3.1",
+    "face": 20000,
+    "pbr": true,
+    "prompt": "Chibi enemy archer ranger in a strict T-pose, short silver-grey hair, deep forest-green hooded cloak and green ranger tunic with gold trim, leather belts, brown gloves and boots, empty hands, game character model"
+  },
+  "jobId": "1525565925230698496",
+  "status": "DONE",
+  "files": [
+    "raw/enemy_archer/file.zip",
+    "raw/enemy_archer/previewimage.png",
+    "raw/enemy_archer/file.glb",
+    "raw/enemy_archer/previewimage_1.png"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "sword_hero",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single elegant xianxia hero longsword, slender straight silver blade with a pale cyan glowing edge, ornate gold and white-jade crossguard shaped like cloud scrolls, blue gem pommel, sword displayed upright and isolated, game weapon asset, no hands, no person, plain background"
+  },
+  "jobId": "1525431267205636096",
+  "status": "DONE",
+  "files": [
+    "raw/sword_hero/previewimage.png",
+    "raw/sword_hero/file.zip",
+    "raw/sword_hero/file.glb",
+    "raw/sword_hero/previewimage_1.png"
+  ]
+}

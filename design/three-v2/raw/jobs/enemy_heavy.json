@@ -1,0 +1,19 @@
+{
+  "name": "enemy_heavy",
+  "spec": {
+    "kind": "image",
+    "image": "concept/enemy_heavy.jpg",
+    "model": "3.1",
+    "face": 32000,
+    "pbr": true,
+    "prompt": "Chibi bulky enemy heavy juggernaut in a strict T-pose, massive blackened-iron horned helmet with glowing red eye slits, huge spiked pauldrons, thick dark steel armor, dark-red tabard, heavy armored legs, empty hands, game character model"
+  },
+  "jobId": "1525565144188207104",
+  "status": "DONE",
+  "files": [
+    "raw/enemy_heavy/file.zip",
+    "raw/enemy_heavy/previewimage.png",
+    "raw/enemy_heavy/file.glb",
+    "raw/enemy_heavy/previewimage_1.png"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "wind_mage",
+  "spec": {
+    "kind": "image",
+    "image": "concept/wind_mage.jpg",
+    "model": "3.1",
+    "face": 64000,
+    "pbr": true,
+    "prompt": "Chibi boy wind mage in a strict T-pose, dark teal spiky hair, teal-green robe with gold trim, teal scarf, white sash, baggy white trousers, teal boots, empty hands, game character model"
+  },
+  "jobId": "1525564167292862464",
+  "status": "DONE",
+  "files": [
+    "raw/wind_mage/file.zip",
+    "raw/wind_mage/previewimage.png",
+    "raw/wind_mage/file.glb",
+    "raw/wind_mage/previewimage_1.png"
+  ]
+}

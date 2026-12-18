@@ -1,0 +1,19 @@
+{
+  "name": "enemy_soldier",
+  "spec": {
+    "kind": "image",
+    "image": "concept/enemy_soldier.jpg",
+    "model": "3.1",
+    "face": 24000,
+    "pbr": true,
+    "prompt": "Chibi enemy foot soldier in a strict T-pose, dark iron full-face helmet with narrow eye slit and red eyes, gunmetal plate armor, crimson scarf and tabard, armored boots, empty hands, game character model"
+  },
+  "jobId": "1525565049157992448",
+  "status": "DONE",
+  "files": [
+    "raw/enemy_soldier/file.zip",
+    "raw/enemy_soldier/previewimage.png",
+    "raw/enemy_soldier/file.glb",
+    "raw/enemy_soldier/previewimage_1.png"
+  ]
+}
