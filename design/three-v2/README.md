@@ -46,6 +46,24 @@
 > 目前 `models/` 下 15 个 GLB **全部为混元原生生成**（8 身体 + 6 武器 + 1 道具），共约 17.8MB；剩余 2 把武器（敌剑 / 弓）与 5 件服饰仍由 `Forge.ts` 程序化补全，后续额度可继续按同样流程替换为混元 GLB（在 `models.ts` 的 `WEAPONS`/`GEARS` 补 `url` 即可自动改走 GLB 加载）。
 > `variants.py` 保留为额度不足时的兜底工具。
 
+## 剩余模型与下一步（12-21 起，每天 5 次）
+
+12-20 的 5 次额度已用于五把武器（火/风/冰法杖、长枪、重锤）；当天再提交第 6 个（`bow_archer`）返回 `daily limit exceeded`。
+剩余待生成项已在 `gen.py` 的 `PRIORITY` 排好顺序，额度刷新后 `python3 gen.py tick` 即可自动按序提交：
+
+| 顺序 | job | 输出 | 说明 |
+| --- | --- | --- | --- |
+| 1 | `bow_archer` | `weapon_bow_archer.glb` | 弓手长弓（现为 Forge 兜底） |
+| 2 | `sword_enemy` | `weapon_sword_enemy.glb` | 近战兵黑铁宽剑（现为 Forge 兜底） |
+| 3-5 | `cape_lancer` / `cape_fire` / `shield_heavy` | `gear_*.glb` | 两件披风 + 重甲塔盾；披风是软布料，text-to-3D 形状有不确定性——效果不好就不在 `GEARS` 挂 `url`，继续用 Forge 版本，不浪费后续排期 |
+| 之后 | `ice_wings` / `quiver_archer` / `wall_block` | `gear_*.glb` / `prop_wall.glb` | 冰翼、箭袋、石墙（LowPoly 3.0） |
+
+### 把新 GLB 接进运行时
+
+1. `python3 build_models.py <job>`（武器/披风若斜躺先 `python3 straighten.py raw/<job>`；服饰按 `GearSpec.anchor` 归一：披风 `anchor:'top'` + `chain` 会按高度归一并烘焙 3 节骨骼链权重）。
+2. `models.ts`：`MODELS` 字面量映射加 `xxx: new URL('./models/xxx.glb', import.meta.url).href`；`WEAPONS` / `GEARS` 对应条目加 `url: model('xxx')`（`Assets.load` 自动改走 GLB 并跳过 Forge，Forge 函数保留可随时回退）。
+3. 在 `lab.html` 调 `grip/length/rot`（武器）或 `pos/rot/scale`（服饰），用 `shot.py` / `gallery.py` 看 `idle / thrust / slash / smash / shoot / block` 各姿态；确认后更新 `model-stats.json`、测试里的文件数/大小范围与 README。
+
 ## 生成时对骨骼绑定的考虑
 
 - **T-pose 参考图**：重绘参考图时明确要求双臂完全水平、手掌张开、不持武器、不穿披风，正对镜头、纯白底；
