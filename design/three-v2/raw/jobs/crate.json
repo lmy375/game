@@ -11,9 +11,9 @@
   "status": "DONE",
   "submittedAt": "2026-12-18T17:13:00+08:00",
   "files": [
-    "raw/crate/file.zip",
-    "raw/crate/previewimage.png",
-    "raw/crate/file.glb",
-    "raw/crate/previewimage_1.png"
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
   ]
 }

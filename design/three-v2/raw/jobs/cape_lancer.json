@@ -1,0 +1,18 @@
+{
+  "name": "cape_lancer",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single flowing royal-blue knight cape with golden clasp brooch and gold embroidered hem, hanging naturally from the shoulders down the back, front view, isolated garment asset, no person, no body, plain background"
+  },
+  "jobId": "1526259293640081408",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

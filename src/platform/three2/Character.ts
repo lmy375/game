@@ -49,6 +49,7 @@ export class Character {
   private readonly gripRest = new THREE.Quaternion();
   private aimHand: 'R' | 'L' = 'R';
   private weaponKind: WeaponKind = 'blade';
+  private aimRoll = 0;
   private hpFill = document.createElement('i');
   private hpText = document.createElement('small');
   private selection: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
@@ -113,6 +114,7 @@ export class Character {
       this.gripRest.setFromEuler(grip.rotation);
       this.aimHand = weaponSpec.hand;
       this.weaponKind = weaponSpec.kind;
+      this.aimRoll = weaponSpec.aimRoll ?? 0;
     }
     this.palms = palms;
 
@@ -276,7 +278,7 @@ export class Character {
     // 球面角：pitch 向 +Z（前）倾倒，yaw 向 +X（角色左）偏转；0 为竖直向上。
     let pitch = kind === 'staff' ? 0.1 : 0.26;
     let yaw = kind === 'blade' || kind === 'mace' ? -0.14 : 0.03;
-    let roll = 0;
+    let roll = this.aimRoll;
     let weight = 1;
     if (kind === 'bow') { pitch = 0.02; yaw = 0.0; }
     const windup = smooth(t, 0, .31) - smooth(t, .31, .51);
@@ -305,7 +307,7 @@ export class Character {
       pitch = 1.48; yaw = -1.35; weight = smooth(t, .04, .18);
     } else if (m === 'shoot') {
       const draw = smooth(t, 0, .4) - smooth(t, .47, .66);
-      pitch = 0.0 - 0.06 * draw; yaw = 0.05 * draw; roll = 0;
+      pitch = 0.0 - 0.06 * draw; yaw = 0.05 * draw; roll = this.aimRoll;
     } else if (m === 'hit' || m === 'block' || m === 'death') {
       if (m === 'block') { pitch = 0.78; yaw = -0.55; weight = smooth(t, 0, .18); }
       else weight = 0;

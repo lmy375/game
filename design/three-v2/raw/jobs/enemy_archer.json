@@ -11,9 +11,9 @@
   "jobId": "1525565925230698496",
   "status": "DONE",
   "files": [
-    "raw/enemy_archer/file.zip",
-    "raw/enemy_archer/previewimage.png",
-    "raw/enemy_archer/file.glb",
-    "raw/enemy_archer/previewimage_1.png"
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
   ]
 }

@@ -10,9 +10,9 @@
   "jobId": "1526062894793416704",
   "status": "DONE",
   "files": [
-    "raw/staff_wind/file.zip",
-    "raw/staff_wind/previewimage.png",
-    "raw/staff_wind/previewimage_1.png",
-    "raw/staff_wind/file.glb"
+    "file.zip",
+    "previewimage.png",
+    "previewimage_1.png",
+    "file.glb"
   ]
 }

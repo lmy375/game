@@ -10,9 +10,9 @@
   "jobId": "1525431267205636096",
   "status": "DONE",
   "files": [
-    "raw/sword_hero/previewimage.png",
-    "raw/sword_hero/file.zip",
-    "raw/sword_hero/file.glb",
-    "raw/sword_hero/previewimage_1.png"
+    "previewimage.png",
+    "file.zip",
+    "file.glb",
+    "previewimage_1.png"
   ]
 }

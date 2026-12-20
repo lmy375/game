@@ -11,9 +11,9 @@
   "jobId": "1525431918715273216",
   "status": "DONE",
   "files": [
-    "raw/swordsman/file.zip",
-    "raw/swordsman/previewimage.png",
-    "raw/swordsman/file.glb",
-    "raw/swordsman/previewimage_1.png"
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
   ]
 }

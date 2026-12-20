@@ -37,26 +37,32 @@
 | `weapon_spear_lancer` | 混元 text-to-3D（12-20，生成物斜置 → `straighten.py` 43°） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
 | `weapon_mace_heavy` | 混元 text-to-3D（12-20，生成物斜置 → `straighten.py` 35°） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
 | `prop_crate` | 混元 LowPoly（低面数道具，12-18） | 3.0 LowPoly · 10k · 512 | 8,699 | 512 |
-| 其余 2 把武器（敌剑 / 弓）+ 5 件服饰 | `Forge.ts` 程序化（握点/锚点契约与 GLB 相同） | 低面数 | 数百~数千 | 顶点色/纯色材质 |
+| `weapon_sword_enemy` | 混元 text-to-3D（12-21，生成物斜置 → `straighten.py` 46.4°） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `weapon_bow_archer` | 混元 text-to-3D（12-21，原生竖直；弓面按 +X 鼓出，运行时 `aimRoll=-π/2`） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `gear_cape_lancer` | 混元 text-to-3D（12-21，3 节骨骼链蒙皮，`anchor:'top'`） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `gear_cape_fire` | 混元 text-to-3D（12-21，高领披风，3 节骨骼链蒙皮） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `gear_shield_heavy` | 混元 text-to-3D（12-21，原生竖直，挂 `foreArmL`） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| 剩余 2 件配饰（箭袋 / 冰翼）+ 石墙 | `Forge.ts` 程序化（握点/锚点契约与 GLB 相同） | 低面数 | 数百~数千 | 顶点色/纯色材质 |
 
 > **额度说明**：混元 3D 接口每日限 5 次。
 > 12-18 用掉 5 次：3 具 T-pose 身体（剑客 / 冰法师 / 火法师）+ 英雄长剑 + LowPoly 木箱；当日其余 5 个角色用 `variants.py` 做同风格配色/体型派生兜底。
 > 12-19 额度重置后再用 5 次：生成枪兵 / 风术士 / 近战兵 / 重甲兵 / 远程弓手五具 **混元原生 T-pose 身体**并替换掉派生体（`models.ts` 已去除 `variant` 标记）。
 > 12-20 额度重置后再用 5 次：生成火法杖 / 风法杖 / 冰法杖 / 长枪 / 重锤五把武器 GLB 并替换 Forge 版本（其中火杖、长枪、重锤生成时是斜躺的，先经 `straighten.py` 沿主轴摆正再压缩）。
-> 目前 `models/` 下 15 个 GLB **全部为混元原生生成**（8 身体 + 6 武器 + 1 道具），共约 17.8MB；剩余 2 把武器（敌剑 / 弓）与 5 件服饰仍由 `Forge.ts` 程序化补全，后续额度可继续按同样流程替换为混元 GLB（在 `models.ts` 的 `WEAPONS`/`GEARS` 补 `url` 即可自动改走 GLB 加载）。
+> 12-21 额度重置后再用 5 次：生成敌剑 / 长弓 / 枪兵披风 / 火法披风 / 重甲塔盾并替换 Forge 版本（敌剑斜躺 46.4° 经 `straighten.py` 摆正；两件披风经 lab 验收后接入 `chain` 骨骼链，并分别微调挂载点）；当天第 6 个（`ice_wings`）返回 `daily limit exceeded`。
+> 目前 `models/` 下 20 个 GLB **全部为混元原生生成**（8 身体 + 8 武器 + 3 服饰 + 1 道具），共约 20.4MB；剩余 2 件配饰（冰翼 / 箭袋）与石墙仍由 `Forge.ts` / 程序化补全，后续额度可继续按同样流程替换为混元 GLB（在 `models.ts` 的 `WEAPONS`/`GEARS` 补 `url` 即可自动改走 GLB 加载）。
 > `variants.py` 保留为额度不足时的兜底工具。
 
-## 剩余模型与下一步（12-21 起，每天 5 次）
+## 剩余模型与下一步（12-22 起，每天 5 次）
 
-12-20 的 5 次额度已用于五把武器（火/风/冰法杖、长枪、重锤）；当天再提交第 6 个（`bow_archer`）返回 `daily limit exceeded`。
-剩余待生成项已在 `gen.py` 的 `PRIORITY` 排好顺序，额度刷新后 `python3 gen.py tick` 即可自动按序提交：
+12-21 的 5 次额度已用于敌剑 / 长弓 / 两件披风 / 塔盾；当天第 6 个（`ice_wings`）返回 `daily limit exceeded`。
+剩余 3 项已在 `gen.py` 的 `PRIORITY` 排好顺序，12-22 00:00 额度刷新后 `python3 gen.py tick` 会自动按序提交：
 
 | 顺序 | job | 输出 | 说明 |
 | --- | --- | --- | --- |
-| 1 | `bow_archer` | `weapon_bow_archer.glb` | 弓手长弓（现为 Forge 兜底） |
-| 2 | `sword_enemy` | `weapon_sword_enemy.glb` | 近战兵黑铁宽剑（现为 Forge 兜底） |
-| 3-5 | `cape_lancer` / `cape_fire` / `shield_heavy` | `gear_*.glb` | 两件披风 + 重甲塔盾；披风是软布料，text-to-3D 形状有不确定性——效果不好就不在 `GEARS` 挂 `url`，继续用 Forge 版本，不浪费后续排期 |
-| 之后 | `ice_wings` / `quiver_archer` / `wall_block` | `gear_*.glb` / `prop_wall.glb` | 冰翼、箭袋、石墙（LowPoly 3.0） |
+| 1 | `ice_wings` | `gear_ice_wings.glb` | 冰法师背部冰翼装饰（现为 Forge 兜底；`GEARS.ice_wings` 在 `back` 槽位，`anchor:'center'`，2 节 `axis:'x'` 骨骼链） |
+| 2 | `quiver_archer` | `gear_quiver_archer.glb` | 弓手箭袋（现为 Forge 兜底；`GEARS.quiver_archer` 在 `back` 槽位） |
+| 3 | `wall_block` | `prop_wall.glb` | 石墙块（LowPoly 3.0；`PLAN` 键已改成 `wall_block`，接入则需在 `models.ts` 加 `prop_wall` 与 `PROPS.wall`，并让 `BattleScene` 的石墙地形改用它） |
+| 之后 | 队列空 | — | 全部角色/武器/服饰/道具均为混元原生 GLB，`tick` 无需再提交 |
 
 ### 把新 GLB 接进运行时
 
@@ -69,7 +75,7 @@
 - **T-pose 参考图**：重绘参考图时明确要求双臂完全水平、手掌张开、不持武器、不穿披风，正对镜头、纯白底；
   这样肩高/臂展可以从网格直接量出来，手臂与躯干在肩部干净分离。
 - **分离武器**：所有角色参考图都要求空手，武器单独生成（`weapon_sword_hero` 等），运行时挂在手掌骨骼上，
-  并叠加一条「武器瞄准轨」控制刀尖指向（见 `Character.aimWeapon`）。
+  并叠加一条「武器瞄准轨」控制刀尖指向（见 `Character.aimWeapon`；长弓用 `WeaponSpec.aimRoll` 把弓腹转到正前方）。
 - **分离服饰**：披风 / 冰翼 / 盾 / 箭袋都是独立挂件，分别挂到胸骨（可摆动骨骼链）、前臂、背部；
   披风顶点按高度烘焙 3 节骨骼链权重，跑动、挥砍、旋风时自然拖尾。
 - **面数分配**：主角（80k / 64k）> 敌方与派生（64k~80k 但贴图降到 768 档）> 武器（16k 或程序化）> 道具（LowPoly 8.7k）。

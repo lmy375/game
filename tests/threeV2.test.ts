@@ -78,15 +78,17 @@ describe('3D v2 混元模型素材契约', () => {
     expect(tris.enemy_heavy).toBeLessThan(tris.wind_mage);
   });
 
-  it('武器：6 把混元 GLB（英雄剑 + 火/风/冰三法杖 + 长枪 + 重锤）均 16k 面、贴图已压缩', () => {
+  it('武器：8 把混元 GLB（英雄剑 + 敌剑 + 火/风/冰三法杖 + 长枪 + 重锤 + 长弓）均 16k 面、贴图已压缩', () => {
     const glbWeapons: { id: WeaponId; tris: number }[] = [
-      { id: 'sword_hero', tris: 16000 }, { id: 'staff_fire', tris: 16000 }, { id: 'staff_wind', tris: 16000 },
-      { id: 'staff_ice', tris: 16000 }, { id: 'spear_lancer', tris: 16000 }, { id: 'mace_heavy', tris: 16000 },
+      { id: 'sword_hero', tris: 16000 }, { id: 'sword_enemy', tris: 16000 }, { id: 'staff_fire', tris: 16000 },
+      { id: 'staff_wind', tris: 16000 }, { id: 'staff_ice', tris: 16000 }, { id: 'spear_lancer', tris: 16000 },
+      { id: 'mace_heavy', tris: 16000 }, { id: 'bow_archer', tris: 16000 },
     ];
     for (const { id, tris } of glbWeapons) {
       const spec = WEAPONS[id];
       expect(spec.url, `${id} 应指向混元 GLB`).toBeTruthy();
       const file = spec.url!.split('/').pop()!;
+      expect(file).toBe(`weapon_${id}.glb`);
       const info = glbInfo(file);
       expect(info.tris, `${id} 面数`).toBe(tris);
       expect(info.primitives, id).toBe(1);
@@ -94,9 +96,15 @@ describe('3D v2 混元模型素材契约', () => {
       expect(info.images.length, `${id} 应有 PBR 贴图`).toBe(3);
       expect(info.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp'), `${id} 不得内嵌 PNG`).toBe(true);
     }
-    // 剩余两把（近战兵短剑 / 弓手弓）仍由 Forge 程序化生成，共用同一模板空间契约。
-    expect(WEAPONS.sword_enemy.url).toBeUndefined();
-    expect(WEAPONS.bow_archer.url).toBeUndefined();
+    // 全部 8 把武器均已改用混元 GLB；Forge 函数保留作兜底（移除 url 即自动回退）。
+    expect(Object.keys(WEAPONS).sort()).toEqual([
+      'bow_archer', 'mace_heavy', 'spear_lancer', 'staff_fire', 'staff_ice', 'staff_wind', 'sword_enemy', 'sword_hero',
+    ]);
+    expect(Object.values(WEAPONS).every((spec) => !!spec.url)).toBe(true);
+    // 长弓的弓面滚转可配置：弓腹（模板 +X）绕纵轴转到朝前（-π/2）。
+    expect(WEAPONS.bow_archer.kind).toBe('bow');
+    expect(WEAPONS.bow_archer.hand).toBe('L');
+    expect(WEAPONS.bow_archer.aimRoll).toBeCloseTo(-Math.PI / 2, 5);
     for (const id of Object.keys(WEAPONS) as WeaponId[]) {
       const spec = WEAPONS[id];
       expect(spec.length, id).toBeGreaterThan(0.4);
@@ -110,6 +118,33 @@ describe('3D v2 混元模型素材契约', () => {
     }
   });
 
+  it('分离服饰：两件披风 + 重甲塔盾已是混元 GLB（16k 面、PBR 贴图压缩）；冰翼/箭袋仍走 Forge 兜底', () => {
+    const glbGears: { id: GearId; chain: boolean }[] = [
+      { id: 'cape_lancer', chain: true }, { id: 'cape_fire', chain: true }, { id: 'shield_heavy', chain: false },
+    ];
+    for (const { id, chain } of glbGears) {
+      const spec = GEARS[id];
+      expect(spec.url, `${id} 应指向混元 GLB`).toBeTruthy();
+      const file = spec.url!.split('/').pop()!;
+      expect(file).toBe(`gear_${id}.glb`);
+      const info = glbInfo(file);
+      expect(info.tris, `${id} 面数`).toBe(16000);
+      expect(info.primitives, id).toBe(1);
+      expect(info.bytes, `${id} 体积`).toBeLessThan(900 * 1024);
+      expect(info.images.length, `${id} 应有 PBR 贴图`).toBe(3);
+      expect(info.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp'), `${id} 不得内嵌 PNG`).toBe(true);
+      expect(!!spec.chain, `${id} 骨骼链标记`).toBe(chain);
+    }
+    // 披风按 top 锚点 + 高度归一（模板 y∈[-1,0]）供 3 节骨骼链蒙皮；披风槽位在 chest，盾在 foreArmL。
+    expect(GEARS.cape_lancer.anchor).toBe('top');
+    expect(GEARS.cape_fire.anchor).toBe('top');
+    expect(GEARS.cape_lancer.chain?.segments).toBe(3);
+    expect(GEARS.shield_heavy.slot).toBe('foreArmL');
+    // 尚未生成的冰翼 / 箭袋不挂 url，保持 Forge 版本。
+    expect(GEARS.ice_wings.url).toBeUndefined();
+    expect(GEARS.quiver_archer.url).toBeUndefined();
+  });
+
   it('低面数道具：混元 LowPoly 木箱 < 10k 面且贴图已压缩到 512', () => {
     const crate = glbInfo(PROPS.crate.url.split('/').pop()!);
     expect(crate.tris).toBeLessThan(10000);
@@ -118,12 +153,12 @@ describe('3D v2 混元模型素材契约', () => {
     expect(crate.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp')).toBe(true);
   });
 
-  it('模型目录：15 个 GLB（8 身体 + 6 武器 + 木箱），总大小保持在单版本可接受范围内（< 20MB）', () => {
+  it('模型目录：20 个 GLB（8 身体 + 8 武器 + 3 服饰 + 木箱），总大小保持在单版本可接受范围内（< 20MB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(15);
+    expect(files.length).toBe(20);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
     expect(total).toBeLessThan(20 * 1024 * 1024);
-    expect(total).toBeGreaterThan(14 * 1024 * 1024);
+    expect(total).toBeGreaterThan(18 * 1024 * 1024);
   });
 });
 
@@ -356,16 +391,16 @@ describe('3D v2 程序化兜底挂件（Forge）', () => {
     expect(size.x + size.y + size.z).toBeGreaterThan(0.05);
   };
 
-  it('Forge 兜底武器（现役 2 把 + 5 把备用函数）：握点在原点、长度 1、延伸范围与 grip 参数一致', () => {
-    // 备用 Forge 函数按各自的默认 grip（与已换成 GLB 的 manifest grip 独立）；现役两把跟 manifest 一致。
+  it('Forge 兜底武器（全部 8 把均已换 GLB，函数保留作无 url 回退）：握点在原点、长度 1、延伸范围与 grip 参数一致', () => {
+    // 备用 Forge 函数按各自的默认 grip（或现役 manifest 的 grip）：现役 8 把武器全走 GLB，此处验证兜底契约。
     const weapons: [string, number, ReturnType<typeof forgeStaffFire>][] = [
       ['staff_fire(备用)', 0.28, forgeStaffFire(0.28)],
       ['staff_wind(备用)', 0.28, forgeStaffWind(0.28)],
       ['staff_ice(备用)', 0.27, forgeStaffIce(0.27)],
       ['spear_lancer(备用)', 0.36, forgeSpearLancer(0.36)],
       ['mace_heavy(备用)', 0.2, forgeMaceHeavy(0.2)],
-      ['sword_enemy', WEAPONS.sword_enemy.grip, forgeSwordEnemy(WEAPONS.sword_enemy.grip)],
-      ['bow_archer', WEAPONS.bow_archer.grip, forgeBowArcher(WEAPONS.bow_archer.grip)],
+      ['sword_enemy(备用)', WEAPONS.sword_enemy.grip, forgeSwordEnemy(WEAPONS.sword_enemy.grip)],
+      ['bow_archer(备用)', WEAPONS.bow_archer.grip, forgeBowArcher(WEAPONS.bow_archer.grip)],
     ];
     for (const [name, grip, model] of weapons) {
       expect(model.parts.length, name).toBeGreaterThan(1);

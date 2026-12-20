@@ -132,6 +132,7 @@ const FORGE_WEAPONS: Partial<Record<WeaponId, (grip: number) => ForgeModel>> = {
   staff_fire: forgeStaffFire, staff_wind: forgeStaffWind, staff_ice: forgeStaffIce, spear_lancer: forgeSpearLancer,
   sword_enemy: forgeSwordEnemy, mace_heavy: forgeMaceHeavy, bow_archer: forgeBowArcher,
 };
+// 全部武器已有 GLB 后，此处保留全部 Forge 兜底函数（无 url 时自动回退）。
 const FORGE_GEARS: Partial<Record<GearId, () => ForgeModel>> = {
   cape_lancer: forgeCapeLancer, cape_fire: forgeCapeFire, ice_wings: forgeIceWings, shield_heavy: forgeShieldHeavy, quiver_archer: forgeQuiverArcher,
 };

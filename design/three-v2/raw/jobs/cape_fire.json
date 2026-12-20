@@ -1,0 +1,18 @@
+{
+  "name": "cape_fire",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single crimson-red shoulder cape with flame patterns in gold embroidery and a high gold-trimmed collar, hanging from the shoulders, front view, isolated garment asset, no person, no body, plain background"
+  },
+  "jobId": "1526259295791890432",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

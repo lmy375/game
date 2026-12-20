@@ -27,6 +27,8 @@ export interface WeaponSpec {
   grip: number;
   /** 在手掌锚点上的旋转（T-pose 手掌局部空间，弧度）与偏移。 */
   rot: [number, number, number];
+  /** 瞄准轨下绕武器自身纵轴（+Y）的滚转（弧度）：弓把弓腹（模板 +X）转到朝向正前方（+Z）。 */
+  aimRoll?: number;
   pos?: [number, number, number];
   /** 两次握持的附加偏转（长柄/重武器可让杆身略向前倾）。 */
   tiltX?: number;
@@ -91,6 +93,11 @@ const MODELS = {
   weapon_staff_ice: new URL('./models/weapon_staff_ice.glb', import.meta.url).href,
   weapon_spear_lancer: new URL('./models/weapon_spear_lancer.glb', import.meta.url).href,
   weapon_mace_heavy: new URL('./models/weapon_mace_heavy.glb', import.meta.url).href,
+  weapon_bow_archer: new URL('./models/weapon_bow_archer.glb', import.meta.url).href,
+  weapon_sword_enemy: new URL('./models/weapon_sword_enemy.glb', import.meta.url).href,
+  gear_cape_lancer: new URL('./models/gear_cape_lancer.glb', import.meta.url).href,
+  gear_cape_fire: new URL('./models/gear_cape_fire.glb', import.meta.url).href,
+  gear_shield_heavy: new URL('./models/gear_shield_heavy.glb', import.meta.url).href,
   prop_crate: new URL('./models/prop_crate.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
@@ -142,22 +149,24 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
   staff_fire: { url: model('weapon_staff_fire'), hand: 'R', kind: 'staff', length: 1.0, grip: 0.3, rot: [-0.08, 0, -1.02] },
   staff_wind: { url: model('weapon_staff_wind'), hand: 'R', kind: 'staff', length: 0.99, grip: 0.3, rot: [-0.08, 0, -1.02] },
   spear_lancer: { url: model('weapon_spear_lancer'), hand: 'R', kind: 'spear', length: 1.24, grip: 0.36, rot: [-0.12, 0, -1.02] },
-  sword_enemy: { hand: 'R', kind: 'blade', length: 0.72, grip: 0.15, rot: [-0.3, 0, -1.0] },
+  sword_enemy: { url: model('weapon_sword_enemy'), hand: 'R', kind: 'blade', length: 0.72, grip: 0.14, rot: [-0.3, 0, -1.0] },
   mace_heavy: { url: model('weapon_mace_heavy'), hand: 'R', kind: 'mace', length: 0.96, grip: 0.22, rot: [-0.24, 0, -1.0] },
-  bow_archer: { hand: 'L', kind: 'bow', length: 0.68, grip: 0.5, rot: [-1.55, 0, 0] },
+  bow_archer: { url: model('weapon_bow_archer'), hand: 'L', kind: 'bow', length: 0.68, grip: 0.5, rot: [-1.55, 0, 0], aimRoll: -Math.PI / 2 },
 };
 
 /** 服装 / 配饰：从身体分离出来的独立网格，按槽位绑到不同骨骼或自己的摆骨链上。 */
 export const GEARS: Record<GearId, GearSpec> = {
   cape_lancer: {
+    url: model('gear_cape_lancer'),
     slot: 'chest', anchor: 'top',
     pos: [0, 0.03, -0.09], rot: [0, 0, 0], scale: 0.6,
     chain: { segments: 3, length: 1 }, sway: { amplitude: 0.16, speed: 1.35 }, rest: [-0.12, 0, 0],
   },
   cape_fire: {
+    url: model('gear_cape_fire'),
     slot: 'chest', anchor: 'top',
-    pos: [0, 0.035, -0.08], rot: [0, 0, 0], scale: 0.52,
-    chain: { segments: 3, length: 1 }, sway: { amplitude: 0.14, speed: 1.5, phase: 1.3 }, rest: [-0.1, 0, 0],
+    pos: [0, 0.1, -0.03], rot: [0, 0, 0], scale: 0.56,
+    chain: { segments: 3, length: 1 }, sway: { amplitude: 0.14, speed: 1.5, phase: 1.3 }, rest: [-0.05, 0, 0],
   },
   ice_wings: {
     slot: 'back', anchor: 'center',
@@ -165,6 +174,7 @@ export const GEARS: Record<GearId, GearSpec> = {
     chain: { segments: 2, length: 1, axis: 'x' }, sway: { amplitude: 0.06, speed: 1.1, phase: .6 },
   },
   shield_heavy: {
+    url: model('gear_shield_heavy'),
     slot: 'foreArmL', anchor: 'center',
     pos: [0.05, 0.02, 0.07], rot: [0.06, 0.32, 1.02], scale: 0.62,
   },

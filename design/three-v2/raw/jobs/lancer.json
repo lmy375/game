@@ -11,9 +11,9 @@
   "jobId": "1525564171546017792",
   "status": "DONE",
   "files": [
-    "raw/lancer/file.zip",
-    "raw/lancer/previewimage.png",
-    "raw/lancer/file.glb",
-    "raw/lancer/previewimage_1.png"
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
   ]
 }

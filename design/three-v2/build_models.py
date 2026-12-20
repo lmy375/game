@@ -40,7 +40,7 @@ PLAN = {
     "quiver_archer": ("gear_quiver_archer", 512, 84),
     # 低面数道具
     "crate": ("prop_crate", 512, 84),
-    "wall": ("prop_wall", 512, 84),
+    "wall_block": ("prop_wall", 512, 84),
 }
 
 

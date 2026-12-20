@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-20",
-  "summary": "15 个 GLB 全部由混元 3D 生成：8 具 T-pose 身体（主角 64k~80k 面、敌方 20k~32k 面）+ 6 把武器（英雄剑 + 冰/火/风三法杖 + 长枪 + 重锤，各 16k 面）+ 1 个 LowPoly 木箱（8.7k 面）。剩余 2 把武器（敌剑/弓）与 5 件服饰由 Forge.ts 程序化补全。",
-  "budgetNote": "混元 3D 每日 5 次：12-18 生成 swordsman/ice_mage/fire_mage/sword_hero/crate；12-19 生成 wind_mage/lancer/enemy_soldier/enemy_heavy/enemy_archer；12-20 生成 staff_fire/staff_wind/staff_ice/spear_lancer/mace_heavy 五把武器并替换 Forge 版本。斜躺生成物（火杖/长枪/重锤）先经 straighten.py 沿主轴摆正再压缩。",
+  "updatedAt": "2026-12-21",
+  "summary": "20 个 GLB 全部由混元 3D 生成：8 具 T-pose 身体（主角 64k~80k 面、敌方 20k~32k 面）+ 8 把武器（英雄剑/敌剑 + 冰/火/风三法杖 + 长枪 + 重锤 + 长弓，各 16k 面）+ 3 件服饰（蓝披风/红焰披风各 3 节骨骼链蒙皮、重甲塔盾，各 16k 面）+ 1 个 LowPoly 木箱（8.7k 面）；仅剩冰翼/箭袋两件配饰与石墙仍由 Forge/程序化补全。",
+  "budgetNote": "混元 3D 每日 5 次：12-18 生成 swordsman/ice_mage/fire_mage/sword_hero/crate；12-19 生成 wind_mage/lancer/enemy_soldier/enemy_heavy/enemy_archer；12-20 生成 staff_fire/staff_wind/staff_ice/spear_lancer/mace_heavy 五把武器并替换 Forge 版本。斜躺生成物（火杖/长枪/重锤）先经 straighten.py 沿主轴摆正再压缩。 12-21 生成 bow_archer/sword_enemy/cape_lancer/cape_fire/shield_heavy 五个（敌剑斜躺 46.4° 经 straighten.py 摆正；第 6 个 ice_wings 返回 daily limit exceeded）。",
   "body_swordsman": {
     "file": "body_swordsman.glb",
     "bytes": 2516148,
@@ -351,6 +351,131 @@
     "kind": "weapon",
     "faceBudgetK": 16,
     "generatedOn": "2026-12-20"
+  },
+  "weapon_sword_enemy": {
+    "file": "weapon_sword_enemy.glb",
+    "bytes": 516748,
+    "tris": 16000,
+    "verts": 11096,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "sword_enemy",
+    "kind": "weapon",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-21"
+  },
+  "weapon_bow_archer": {
+    "file": "weapon_bow_archer.glb",
+    "bytes": 484272,
+    "tris": 16000,
+    "verts": 10232,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "bow_archer",
+    "kind": "weapon",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-21"
+  },
+  "gear_cape_lancer": {
+    "file": "gear_cape_lancer.glb",
+    "bytes": 499460,
+    "tris": 16000,
+    "verts": 10718,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "cape_lancer",
+    "kind": "gear",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-21"
+  },
+  "gear_cape_fire": {
+    "file": "gear_cape_fire.glb",
+    "bytes": 533052,
+    "tris": 16000,
+    "verts": 11573,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "cape_fire",
+    "kind": "gear",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-21"
+  },
+  "gear_shield_heavy": {
+    "file": "gear_shield_heavy.glb",
+    "bytes": 530856,
+    "tris": 16000,
+    "verts": 11415,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "shield_heavy",
+    "kind": "gear",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-21"
   },
   "prop_crate": {
     "file": "prop_crate.glb",

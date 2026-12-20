@@ -1,0 +1,18 @@
+{
+  "name": "sword_enemy",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single menacing dark iron broadsword, wide notched blackened steel blade with jagged edges, bronze crossguard, dark red leather wrapped grip, displayed upright and isolated, game weapon asset, no hands, no person, plain background"
+  },
+  "jobId": "1526258422059696128",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

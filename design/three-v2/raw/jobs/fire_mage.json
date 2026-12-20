@@ -11,9 +11,9 @@
   "jobId": "1525433391377342464",
   "status": "DONE",
   "files": [
-    "raw/fire_mage/file.zip",
-    "raw/fire_mage/previewimage.png",
-    "raw/fire_mage/file.glb",
-    "raw/fire_mage/previewimage_1.png"
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
   ]
 }
