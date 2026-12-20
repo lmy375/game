@@ -1,0 +1,18 @@
+{
+  "name": "staff_wind",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single ornate wind mage staff, golden wood shaft, curved crescent gold head holding a glowing emerald-teal spiral gem with small jade leaves, staff displayed upright and isolated, game weapon asset, no hands, no person, plain background"
+  },
+  "jobId": "1526062894793416704",
+  "status": "DONE",
+  "files": [
+    "raw/staff_wind/file.zip",
+    "raw/staff_wind/previewimage.png",
+    "raw/staff_wind/previewimage_1.png",
+    "raw/staff_wind/file.glb"
+  ]
+}

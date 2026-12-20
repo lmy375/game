@@ -86,6 +86,11 @@ const MODELS = {
   body_enemy_heavy: new URL('./models/body_enemy_heavy.glb', import.meta.url).href,
   body_enemy_archer: new URL('./models/body_enemy_archer.glb', import.meta.url).href,
   weapon_sword_hero: new URL('./models/weapon_sword_hero.glb', import.meta.url).href,
+  weapon_staff_fire: new URL('./models/weapon_staff_fire.glb', import.meta.url).href,
+  weapon_staff_wind: new URL('./models/weapon_staff_wind.glb', import.meta.url).href,
+  weapon_staff_ice: new URL('./models/weapon_staff_ice.glb', import.meta.url).href,
+  weapon_spear_lancer: new URL('./models/weapon_spear_lancer.glb', import.meta.url).href,
+  weapon_mace_heavy: new URL('./models/weapon_mace_heavy.glb', import.meta.url).href,
   prop_crate: new URL('./models/prop_crate.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
@@ -133,12 +138,12 @@ export const BODIES: Record<RoleId, BodySpec> = {
 /** 武器挂载参数：rot 以 T-pose 手掌局部空间为准（右臂垂下时 z≈+1.08 抵消手臂下摆）。 */
 export const WEAPONS: Record<WeaponId, WeaponSpec> = {
   sword_hero: { url: model('weapon_sword_hero'), hand: 'R', kind: 'blade', length: 0.76, grip: 0.135, rot: [-0.30, 0, -1.0] },
-  staff_ice: { hand: 'R', kind: 'staff', length: 0.98, grip: 0.27, rot: [-0.08, 0, -1.02] },
-  staff_fire: { hand: 'R', kind: 'staff', length: 0.98, grip: 0.28, rot: [-0.08, 0, -1.02] },
-  staff_wind: { hand: 'R', kind: 'staff', length: 0.98, grip: 0.28, rot: [-0.08, 0, -1.02] },
-  spear_lancer: { hand: 'R', kind: 'spear', length: 1.22, grip: 0.36, rot: [-0.12, 0, -1.02] },
+  staff_ice: { url: model('weapon_staff_ice'), hand: 'R', kind: 'staff', length: 1.0, grip: 0.27, rot: [-0.08, 0, -1.02] },
+  staff_fire: { url: model('weapon_staff_fire'), hand: 'R', kind: 'staff', length: 1.0, grip: 0.3, rot: [-0.08, 0, -1.02] },
+  staff_wind: { url: model('weapon_staff_wind'), hand: 'R', kind: 'staff', length: 0.99, grip: 0.3, rot: [-0.08, 0, -1.02] },
+  spear_lancer: { url: model('weapon_spear_lancer'), hand: 'R', kind: 'spear', length: 1.24, grip: 0.36, rot: [-0.12, 0, -1.02] },
   sword_enemy: { hand: 'R', kind: 'blade', length: 0.72, grip: 0.15, rot: [-0.3, 0, -1.0] },
-  mace_heavy: { hand: 'R', kind: 'mace', length: 0.9, grip: 0.2, rot: [-0.24, 0, -1.0] },
+  mace_heavy: { url: model('weapon_mace_heavy'), hand: 'R', kind: 'mace', length: 0.96, grip: 0.22, rot: [-0.24, 0, -1.0] },
   bow_archer: { hand: 'L', kind: 'bow', length: 0.68, grip: 0.5, rot: [-1.55, 0, 0] },
 };
 

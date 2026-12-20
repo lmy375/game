@@ -1,0 +1,18 @@
+{
+  "name": "staff_fire",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single ornate fire mage staff, dark wooden shaft with gold fittings, spiral gold head cradling a faceted glowing red-orange flame crystal, small golden flame ornaments, staff displayed upright and isolated, game weapon asset, no hands, no person, plain background"
+  },
+  "jobId": "1526062891593162752",
+  "status": "DONE",
+  "files": [
+    "raw/staff_fire/file.zip",
+    "raw/staff_fire/previewimage.png",
+    "raw/staff_fire/file.glb",
+    "raw/staff_fire/previewimage_1.png"
+  ]
+}

@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-19",
-  "summary": "10 个 GLB 全部由混元 3D 生成：8 具 T-pose 身体（主角 64k~80k 面，敌方 20k~32k 面）+ 1 把英雄剑 + 1 个 LowPoly 木箱。武器 7 把与服饰 5 件由 Forge.ts 程序化补全。",
-  "budgetNote": "混元 3D 每日 5 次：12-18 生成 swordsman/ice_mage/fire_mage/sword_hero/crate；12-19 生成 wind_mage/lancer/enemy_soldier/enemy_heavy/enemy_archer，替换掉 12-18 的同风格派生体。",
+  "updatedAt": "2026-12-20",
+  "summary": "15 个 GLB 全部由混元 3D 生成：8 具 T-pose 身体（主角 64k~80k 面、敌方 20k~32k 面）+ 6 把武器（英雄剑 + 冰/火/风三法杖 + 长枪 + 重锤，各 16k 面）+ 1 个 LowPoly 木箱（8.7k 面）。剩余 2 把武器（敌剑/弓）与 5 件服饰由 Forge.ts 程序化补全。",
+  "budgetNote": "混元 3D 每日 5 次：12-18 生成 swordsman/ice_mage/fire_mage/sword_hero/crate；12-19 生成 wind_mage/lancer/enemy_soldier/enemy_heavy/enemy_archer；12-20 生成 staff_fire/staff_wind/staff_ice/spear_lancer/mace_heavy 五把武器并替换 Forge 版本。斜躺生成物（火杖/长枪/重锤）先经 straighten.py 沿主轴摆正再压缩。",
   "body_swordsman": {
     "file": "body_swordsman.glb",
     "bytes": 2516148,
@@ -23,6 +23,7 @@
     ],
     "source": "hunyuan",
     "job": "swordsman",
+    "kind": "body",
     "faceBudgetK": 80,
     "generatedOn": "2026-12-18"
   },
@@ -47,6 +48,7 @@
     ],
     "source": "hunyuan",
     "job": "ice_mage",
+    "kind": "body",
     "faceBudgetK": 80,
     "generatedOn": "2026-12-18"
   },
@@ -71,6 +73,7 @@
     ],
     "source": "hunyuan",
     "job": "fire_mage",
+    "kind": "body",
     "faceBudgetK": 64,
     "generatedOn": "2026-12-18"
   },
@@ -95,8 +98,9 @@
     ],
     "source": "hunyuan",
     "job": "wind_mage",
+    "kind": "body",
     "faceBudgetK": 64,
-    "generatedOn": "2026-12-18"
+    "generatedOn": "2026-12-19"
   },
   "body_lancer": {
     "file": "body_lancer.glb",
@@ -119,8 +123,9 @@
     ],
     "source": "hunyuan",
     "job": "lancer",
+    "kind": "body",
     "faceBudgetK": 64,
-    "generatedOn": "2026-12-18"
+    "generatedOn": "2026-12-19"
   },
   "body_enemy_soldier": {
     "file": "body_enemy_soldier.glb",
@@ -143,8 +148,9 @@
     ],
     "source": "hunyuan",
     "job": "enemy_soldier",
+    "kind": "body",
     "faceBudgetK": 24,
-    "generatedOn": "2026-12-18"
+    "generatedOn": "2026-12-19"
   },
   "body_enemy_heavy": {
     "file": "body_enemy_heavy.glb",
@@ -167,8 +173,9 @@
     ],
     "source": "hunyuan",
     "job": "enemy_heavy",
+    "kind": "body",
     "faceBudgetK": 32,
-    "generatedOn": "2026-12-18"
+    "generatedOn": "2026-12-19"
   },
   "body_enemy_archer": {
     "file": "body_enemy_archer.glb",
@@ -191,8 +198,9 @@
     ],
     "source": "hunyuan",
     "job": "enemy_archer",
+    "kind": "body",
     "faceBudgetK": 20,
-    "generatedOn": "2026-12-18"
+    "generatedOn": "2026-12-19"
   },
   "weapon_sword_hero": {
     "file": "weapon_sword_hero.glb",
@@ -215,8 +223,134 @@
     ],
     "source": "hunyuan",
     "job": "sword_hero",
+    "kind": "weapon",
     "faceBudgetK": 16,
     "generatedOn": "2026-12-18"
+  },
+  "weapon_staff_fire": {
+    "file": "weapon_staff_fire.glb",
+    "bytes": 521812,
+    "tris": 16000,
+    "verts": 11070,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "staff_fire",
+    "kind": "weapon",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-20"
+  },
+  "weapon_staff_wind": {
+    "file": "weapon_staff_wind.glb",
+    "bytes": 507740,
+    "tris": 16000,
+    "verts": 10761,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "staff_wind",
+    "kind": "weapon",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-20"
+  },
+  "weapon_staff_ice": {
+    "file": "weapon_staff_ice.glb",
+    "bytes": 553272,
+    "tris": 16000,
+    "verts": 11747,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "staff_ice",
+    "kind": "weapon",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-20"
+  },
+  "weapon_spear_lancer": {
+    "file": "weapon_spear_lancer.glb",
+    "bytes": 526360,
+    "tris": 16000,
+    "verts": 11514,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "spear_lancer",
+    "kind": "weapon",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-20"
+  },
+  "weapon_mace_heavy": {
+    "file": "weapon_mace_heavy.glb",
+    "bytes": 525284,
+    "tris": 16000,
+    "verts": 11097,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "mace_heavy",
+    "kind": "weapon",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-20"
   },
   "prop_crate": {
     "file": "prop_crate.glb",
@@ -231,6 +365,7 @@
     ],
     "source": "hunyuan",
     "job": "crate",
+    "kind": "prop",
     "faceBudgetK": 10,
     "generatedOn": "2026-12-18"
   }

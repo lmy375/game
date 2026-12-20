@@ -60,14 +60,7 @@ def main():
         print(f"{name:15s} -> {out_name}.glb  {info['src_bytes']/1e6:5.1f}MB => {info['dst_bytes']/1e6:4.2f}MB  tris={info['tris']:6d} verts={info['verts']:6d} prims={info['primitives']} mats={info['materials']}")
     total = sum(i["dst_bytes"] for _, i in rows)
     print(f"total {len(rows)} models, {total/1e6:.2f} MB")
-    # 统计落盘，供 README / 测试引用
-    stats_path = os.path.join(HERE, "model-stats.json")
-    old = {}
-    if os.path.exists(stats_path):
-        old = json.load(open(stats_path))
-    for name, info in rows:
-        old[name] = {"out": PLAN[name][0], **info}
-    json.dump(old, open(stats_path, "w"), ensure_ascii=False, indent=2)
+    # 统计汇总由人工/审计脚本维护在 model-stats.json（保留固定字段：tris/bytes/images/budget），此处不再覆盖。
 
 
 if __name__ == "__main__":

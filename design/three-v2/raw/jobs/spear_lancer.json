@@ -1,0 +1,18 @@
+{
+  "name": "spear_lancer",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single elegant knight spear lance, long dark-blue shaft with silver and gold fittings, large leaf-shaped gleaming silver spearhead with blue crystal inlay, small blue tassel below the head, displayed diagonally upright and isolated, game weapon asset, no hands, no person, plain background"
+  },
+  "jobId": "1526063661998686208",
+  "status": "DONE",
+  "files": [
+    "raw/spear_lancer/file.zip",
+    "raw/spear_lancer/previewimage.png",
+    "raw/spear_lancer/file.glb",
+    "raw/spear_lancer/previewimage_1.png"
+  ]
+}

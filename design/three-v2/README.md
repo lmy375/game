@@ -12,6 +12,7 @@
 | `raw/jobs/<job>.json` | 生成规格 + 任务号 + 状态 |
 | `gen.py` | 提交 / 轮询任务（`submit` / `poll` / `tick`，记录在 `JOBS`） |
 | `optimize.py` | GLB 瘦身：4K PNG 贴图 → 512/768/1024 JPEG，可选像素级重上色与顶点缩放 |
+| `straighten.py` | 把混元生成的「斜躺」武器沿 3D 主轴（PCA）摆正到 +Y 竖直（位置+法线一起旋转，写回后自检） |
 | `build_models.py` | 批量把 `raw/<job>/file.glb` 瘦身输出到 `src/platform/three2/models/` |
 | `variants.py` | 额度不足时的兜底：用已生成的 T-pose 身体重上色 / 改体型派生其余角色（12-18 曾用，12-19 已换回混元原生） |
 | `model-stats.json` | 每个成品模型的面数、体积、贴图张数、来源 |
@@ -30,13 +31,19 @@
 | `body_enemy_heavy` | 混元 image-to-3D（12-19，敌方低面数档） | 3.1 · PBR · 32k | 32,004 | 768 + 384 |
 | `body_enemy_archer` | 混元 image-to-3D（12-19，敌方低面数档） | 3.1 · PBR · 20k | 20,000 | 768 + 384 |
 | `weapon_sword_hero` | 混元 text-to-3D（独立武器，12-18） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `weapon_staff_fire` | 混元 text-to-3D（12-20，生成物斜置 → `straighten.py` 61°） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `weapon_staff_wind` | 混元 text-to-3D（12-20，原生竖直） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `weapon_staff_ice` | 混元 text-to-3D（12-20，原生竖直） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `weapon_spear_lancer` | 混元 text-to-3D（12-20，生成物斜置 → `straighten.py` 43°） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `weapon_mace_heavy` | 混元 text-to-3D（12-20，生成物斜置 → `straighten.py` 35°） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
 | `prop_crate` | 混元 LowPoly（低面数道具，12-18） | 3.0 LowPoly · 10k · 512 | 8,699 | 512 |
-| 其余 7 把武器 + 5 件服饰 | `Forge.ts` 程序化（握点/锚点契约与 GLB 相同） | 低面数 | 数百~数千 | 顶点色/纯色材质 |
+| 其余 2 把武器（敌剑 / 弓）+ 5 件服饰 | `Forge.ts` 程序化（握点/锚点契约与 GLB 相同） | 低面数 | 数百~数千 | 顶点色/纯色材质 |
 
 > **额度说明**：混元 3D 接口每日限 5 次。
 > 12-18 用掉 5 次：3 具 T-pose 身体（剑客 / 冰法师 / 火法师）+ 英雄长剑 + LowPoly 木箱；当日其余 5 个角色用 `variants.py` 做同风格配色/体型派生兜底。
 > 12-19 额度重置后再用 5 次：生成枪兵 / 风术士 / 近战兵 / 重甲兵 / 远程弓手五具 **混元原生 T-pose 身体**并替换掉派生体（`models.ts` 已去除 `variant` 标记）。
-> 目前 `models/` 下 10 个 GLB **全部为混元原生生成**（8 身体 + 1 武器 + 1 道具），共约 15.2MB；7 把武器与 5 件服饰仍由 `Forge.ts` 程序化补全，后续额度可继续按同样流程替换为混元 GLB（在 `models.ts` 的 `WEAPONS`/`GEARS` 补 `url` 即可自动改走 GLB 加载）。
+> 12-20 额度重置后再用 5 次：生成火法杖 / 风法杖 / 冰法杖 / 长枪 / 重锤五把武器 GLB 并替换 Forge 版本（其中火杖、长枪、重锤生成时是斜躺的，先经 `straighten.py` 沿主轴摆正再压缩）。
+> 目前 `models/` 下 15 个 GLB **全部为混元原生生成**（8 身体 + 6 武器 + 1 道具），共约 17.8MB；剩余 2 把武器（敌剑 / 弓）与 5 件服饰仍由 `Forge.ts` 程序化补全，后续额度可继续按同样流程替换为混元 GLB（在 `models.ts` 的 `WEAPONS`/`GEARS` 补 `url` 即可自动改走 GLB 加载）。
 > `variants.py` 保留为额度不足时的兜底工具。
 
 ## 生成时对骨骼绑定的考虑
@@ -52,14 +59,15 @@
 ## 复现步骤（示例）
 
 ```bash
-# 1) 提交 image-to-3D（参考图已去掉透明底并裁成 1024 方图，接口不接受 prompt 与参考图同时提交）
-python3 gen.py submit swordsman --token "$GEN_TOKEN"
-# 2) 轮询并下载（同时自动补交队列里的下一个任务，并发上限 2）
+# 1) 提交任务（角色用 image-to-3D 参考图，接口不接受 prompt 与参考图同时提交；武器/道具用 text 规格）
+python3 gen.py submit staff_fire --token "$GEN_TOKEN"
+# 2) 轮询并下载（tick 会按 PRIORITY 自动补交下一个，并发上限 2）
 python3 gen.py tick --token "$GEN_TOKEN"
-# 3) 瘦身输出到运行时目录
-python3 build_models.py swordsman
-# 4) 生成派生角色
-python3 variants.py wind_mage lancer enemy_archer enemy_soldier enemy_heavy
+# 3) 武器若斜躺（预览图/包围盒可见），先摆正再瘦身输出到运行时目录
+python3 straighten.py raw/staff_fire          # 可选：--flip 若头冠朝下
+python3 build_models.py staff_fire
+# 4) 角色：瘦身后在 models.ts 的 BODIES 指向新文件（额度不足时可临时用 variants.py 派生兜底）
+python3 build_models.py wind_mage
 ```
 
 `optimize.py` 会把 GLB 里 4096×4096 的内嵌 PNG 压成 JPEG（baseColor 1024/768、normal 与 ORM 减半），

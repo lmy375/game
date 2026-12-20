@@ -241,12 +241,13 @@ def cmd_poll(args):
 
 
 PRIORITY = [
+    # 12-20：优先补完 5 个主角 / 重甲兵的标志性武器（每日 5 次额度）
+    "staff_fire", "staff_wind", "staff_ice", "spear_lancer", "mace_heavy",
+    # 余下低优先级：后续额度再补
+    "bow_archer", "sword_enemy",
+    "cape_lancer", "cape_fire", "ice_wings", "shield_heavy", "quiver_archer", "wall_block",
     "swordsman", "ice_mage", "fire_mage", "wind_mage", "lancer",
-    "enemy_soldier", "enemy_heavy", "enemy_archer",
-    "sword_hero", "staff_fire", "staff_wind", "staff_ice", "spear_lancer",
-    "sword_enemy", "mace_heavy", "bow_archer",
-    "cape_lancer", "shield_heavy", "ice_wings", "quiver_archer", "cape_fire",
-    "crate", "wall",
+    "enemy_soldier", "enemy_heavy", "enemy_archer", "sword_hero", "crate",
 ]
 
 

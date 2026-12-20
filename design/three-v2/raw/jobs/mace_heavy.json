@@ -1,0 +1,18 @@
+{
+  "name": "mace_heavy",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single brutal heavy spiked morning star mace, long dark iron shaft with leather grip, massive blackened steel spiked ball head with bronze bands, displayed upright and isolated, game weapon asset, no hands, no person, plain background"
+  },
+  "jobId": "1526064474968088576",
+  "status": "DONE",
+  "files": [
+    "raw/mace_heavy/file.zip",
+    "raw/mace_heavy/previewimage.png",
+    "raw/mace_heavy/file.glb",
+    "raw/mace_heavy/previewimage_1.png"
+  ]
+}
