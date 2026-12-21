@@ -118,47 +118,60 @@ describe('3D v2 混元模型素材契约', () => {
     }
   });
 
-  it('分离服饰：两件披风 + 重甲塔盾已是混元 GLB（16k 面、PBR 贴图压缩）；冰翼/箭袋仍走 Forge 兜底', () => {
-    const glbGears: { id: GearId; chain: boolean }[] = [
-      { id: 'cape_lancer', chain: true }, { id: 'cape_fire', chain: true }, { id: 'shield_heavy', chain: false },
+  it('分离服饰：两件披风 + 重甲塔盾 + 冰翼 + 箭袋全部为混元 GLB（约 16k 面、PBR 贴图压缩）', () => {
+    const glbGears: { id: GearId; chain: boolean; tris: number }[] = [
+      { id: 'cape_lancer', chain: true, tris: 16000 }, { id: 'cape_fire', chain: true, tris: 16000 },
+      { id: 'shield_heavy', chain: false, tris: 16000 }, { id: 'ice_wings', chain: true, tris: 16004 },
+      { id: 'quiver_archer', chain: false, tris: 16000 },
     ];
-    for (const { id, chain } of glbGears) {
+    for (const { id, chain, tris } of glbGears) {
       const spec = GEARS[id];
       expect(spec.url, `${id} 应指向混元 GLB`).toBeTruthy();
       const file = spec.url!.split('/').pop()!;
       expect(file).toBe(`gear_${id}.glb`);
       const info = glbInfo(file);
-      expect(info.tris, `${id} 面数`).toBe(16000);
+      expect(info.tris, `${id} 面数`).toBe(tris);
       expect(info.primitives, id).toBe(1);
       expect(info.bytes, `${id} 体积`).toBeLessThan(900 * 1024);
       expect(info.images.length, `${id} 应有 PBR 贴图`).toBe(3);
       expect(info.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp'), `${id} 不得内嵌 PNG`).toBe(true);
       expect(!!spec.chain, `${id} 骨骼链标记`).toBe(chain);
     }
-    // 披风按 top 锚点 + 高度归一（模板 y∈[-1,0]）供 3 节骨骼链蒙皮；披风槽位在 chest，盾在 foreArmL。
+    // 全部 5 件服饰均已改用混元 GLB；Forge 函数保留作无 url 回退。
+    expect(Object.keys(GEARS).sort()).toEqual(['cape_fire', 'cape_lancer', 'ice_wings', 'quiver_archer', 'shield_heavy']);
+    expect(Object.values(GEARS).every((spec) => !!spec.url)).toBe(true);
+    // 披风按 top 锚点 + 高度归一（模板 y∈[-1,0]）供 3 节骨骼链蒙皮；冰翼为 2 节横向链；盾在 foreArmL。
     expect(GEARS.cape_lancer.anchor).toBe('top');
     expect(GEARS.cape_fire.anchor).toBe('top');
     expect(GEARS.cape_lancer.chain?.segments).toBe(3);
+    expect(GEARS.ice_wings.anchor).toBe('center');
+    expect(GEARS.ice_wings.chain?.segments).toBe(2);
+    expect(GEARS.ice_wings.chain?.axis).toBe('x');
+    expect(GEARS.ice_wings.slot).toBe('back');
+    expect(GEARS.quiver_archer.slot).toBe('back');
     expect(GEARS.shield_heavy.slot).toBe('foreArmL');
-    // 尚未生成的冰翼 / 箭袋不挂 url，保持 Forge 版本。
-    expect(GEARS.ice_wings.url).toBeUndefined();
-    expect(GEARS.quiver_archer.url).toBeUndefined();
   });
 
-  it('低面数道具：混元 LowPoly 木箱 < 10k 面且贴图已压缩到 512', () => {
-    const crate = glbInfo(PROPS.crate.url.split('/').pop()!);
-    expect(crate.tris).toBeLessThan(10000);
-    expect(crate.tris).toBeGreaterThan(1000);
-    expect(crate.bytes).toBeLessThan(500 * 1024);
-    expect(crate.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp')).toBe(true);
+  it('低面数道具：混元 LowPoly 木箱与石墙均 < 10k 面且贴图压缩到 512', () => {
+    for (const [id, minTris, bytes] of [['crate', 1000, 500], ['wall', 5000, 500]] as const) {
+      const prop = glbInfo(PROPS[id].url.split('/').pop()!);
+      expect(prop.tris, `${id} 面数上限`).toBeLessThan(10000);
+      expect(prop.tris, `${id} 面数下限`).toBeGreaterThan(minTris);
+      expect(prop.bytes, `${id} 体积`).toBeLessThan(bytes * 1024);
+      expect(prop.images.length, id).toBe(1);
+      expect(prop.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp')).toBe(true);
+    }
+    expect(Object.keys(PROPS).sort()).toEqual(['crate', 'wall']);
+    expect(PROPS.wall.width).toBeGreaterThan(0.8);
+    expect(PROPS.wall.width).toBeLessThanOrEqual(1);
   });
 
-  it('模型目录：20 个 GLB（8 身体 + 8 武器 + 3 服饰 + 木箱），总大小保持在单版本可接受范围内（< 20MB）', () => {
+  it('模型目录：23 个 GLB（8 身体 + 8 武器 + 5 服饰 + 木箱/石墙），总大小保持在单版本可接受范围内（< 24MB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(20);
+    expect(files.length).toBe(23);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(total).toBeLessThan(20 * 1024 * 1024);
-    expect(total).toBeGreaterThan(18 * 1024 * 1024);
+    expect(total).toBeLessThan(24 * 1024 * 1024);
+    expect(total).toBeGreaterThan(20 * 1024 * 1024);
   });
 });
 

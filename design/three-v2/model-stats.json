@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-21",
-  "summary": "20 个 GLB 全部由混元 3D 生成：8 具 T-pose 身体（主角 64k~80k 面、敌方 20k~32k 面）+ 8 把武器（英雄剑/敌剑 + 冰/火/风三法杖 + 长枪 + 重锤 + 长弓，各 16k 面）+ 3 件服饰（蓝披风/红焰披风各 3 节骨骼链蒙皮、重甲塔盾，各 16k 面）+ 1 个 LowPoly 木箱（8.7k 面）；仅剩冰翼/箭袋两件配饰与石墙仍由 Forge/程序化补全。",
-  "budgetNote": "混元 3D 每日 5 次：12-18 生成 swordsman/ice_mage/fire_mage/sword_hero/crate；12-19 生成 wind_mage/lancer/enemy_soldier/enemy_heavy/enemy_archer；12-20 生成 staff_fire/staff_wind/staff_ice/spear_lancer/mace_heavy 五把武器并替换 Forge 版本。斜躺生成物（火杖/长枪/重锤）先经 straighten.py 沿主轴摆正再压缩。 12-21 生成 bow_archer/sword_enemy/cape_lancer/cape_fire/shield_heavy 五个（敌剑斜躺 46.4° 经 straighten.py 摆正；第 6 个 ice_wings 返回 daily limit exceeded）。",
+  "updatedAt": "2026-12-22",
+  "summary": "23 个 GLB 全部由混元 3D 生成：8 具 T-pose 身体（主角 64k~80k 面、敌方 20k~32k 面）+ 8 把武器（英雄剑/敌剑 + 冰/火/风三法杖 + 长枪 + 重锤 + 长弓，各 16k 面）+ 5 件服饰（蓝披风/红焰披风各 3 节骨骼链蒙皮、冰翼 2 节横向链、重甲塔盾、箭袋，约 16k 面）+ 2 个 LowPoly 道具（木箱 8.7k 面、石墙 8.4k 面）；全部角色/武器/服饰/道具均为混元原生 GLB。",
+  "budgetNote": "混元 3D 每日 5 次：12-18 生成 swordsman/ice_mage/fire_mage/sword_hero/crate；12-19 生成 wind_mage/lancer/enemy_soldier/enemy_heavy/enemy_archer；12-20 生成 staff_fire/staff_wind/staff_ice/spear_lancer/mace_heavy 五把武器并替换 Forge 版本（斜躺生成物先经 straighten.py 摆正再压缩）。12-21 生成 bow_archer/sword_enemy/cape_lancer/cape_fire/shield_heavy 五个（敌剑斜躺 46.4° 经 straighten.py 摆正；第 6 个 ice_wings 返回 daily limit exceeded）。12-22 生成 ice_wings/quiver_archer/wall_block 三个补齐队列（原生竖直免摆正；剩余额度未再提交，队列已空）。",
   "body_swordsman": {
     "file": "body_swordsman.glb",
     "bytes": 2516148,
@@ -477,6 +477,56 @@
     "faceBudgetK": 16,
     "generatedOn": "2026-12-21"
   },
+  "gear_ice_wings": {
+    "file": "gear_ice_wings.glb",
+    "bytes": 528272,
+    "tris": 16004,
+    "verts": 11604,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "ice_wings",
+    "kind": "gear",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-22"
+  },
+  "gear_quiver_archer": {
+    "file": "gear_quiver_archer.glb",
+    "bytes": 560604,
+    "tris": 16000,
+    "verts": 12814,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "quiver_archer",
+    "kind": "gear",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-22"
+  },
   "prop_crate": {
     "file": "prop_crate.glb",
     "bytes": 333956,
@@ -493,5 +543,22 @@
     "kind": "prop",
     "faceBudgetK": 10,
     "generatedOn": "2026-12-18"
+  },
+  "prop_wall": {
+    "file": "prop_wall.glb",
+    "bytes": 303044,
+    "tris": 8419,
+    "verts": 6432,
+    "images": [
+      [
+        "texture_20250901",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "wall_block",
+    "kind": "prop",
+    "faceBudgetK": 10,
+    "generatedOn": "2026-12-22"
   }
 }

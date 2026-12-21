@@ -42,27 +42,31 @@
 | `gear_cape_lancer` | 混元 text-to-3D（12-21，3 节骨骼链蒙皮，`anchor:'top'`） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
 | `gear_cape_fire` | 混元 text-to-3D（12-21，高领披风，3 节骨骼链蒙皮） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
 | `gear_shield_heavy` | 混元 text-to-3D（12-21，原生竖直，挂 `foreArmL`） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
-| 剩余 2 件配饰（箭袋 / 冰翼）+ 石墙 | `Forge.ts` 程序化（握点/锚点契约与 GLB 相同） | 低面数 | 数百~数千 | 顶点色/纯色材质 |
+| `gear_ice_wings` | 混元 text-to-3D（12-22，原生竖直，2 节横向骨骼链蒙皮，挂 `back`） | 3.1 · PBR · 16k | 16,004 | 512 + 256 |
+| `gear_quiver_archer` | 混元 text-to-3D（12-22，原生竖直，挂 `back`） | 3.1 · PBR · 16k | 16,000 | 512 + 256 |
+| `prop_wall` | 混元 LowPoly（低面数道具，12-22） | 3.0 LowPoly · 10k · 512 | 8,419 | 512 |
 
 > **额度说明**：混元 3D 接口每日限 5 次。
 > 12-18 用掉 5 次：3 具 T-pose 身体（剑客 / 冰法师 / 火法师）+ 英雄长剑 + LowPoly 木箱；当日其余 5 个角色用 `variants.py` 做同风格配色/体型派生兜底。
 > 12-19 额度重置后再用 5 次：生成枪兵 / 风术士 / 近战兵 / 重甲兵 / 远程弓手五具 **混元原生 T-pose 身体**并替换掉派生体（`models.ts` 已去除 `variant` 标记）。
 > 12-20 额度重置后再用 5 次：生成火法杖 / 风法杖 / 冰法杖 / 长枪 / 重锤五把武器 GLB 并替换 Forge 版本（其中火杖、长枪、重锤生成时是斜躺的，先经 `straighten.py` 沿主轴摆正再压缩）。
 > 12-21 额度重置后再用 5 次：生成敌剑 / 长弓 / 枪兵披风 / 火法披风 / 重甲塔盾并替换 Forge 版本（敌剑斜躺 46.4° 经 `straighten.py` 摆正；两件披风经 lab 验收后接入 `chain` 骨骼链，并分别微调挂载点）；当天第 6 个（`ice_wings`）返回 `daily limit exceeded`。
-> 目前 `models/` 下 20 个 GLB **全部为混元原生生成**（8 身体 + 8 武器 + 3 服饰 + 1 道具），共约 20.4MB；剩余 2 件配饰（冰翼 / 箭袋）与石墙仍由 `Forge.ts` / 程序化补全，后续额度可继续按同样流程替换为混元 GLB（在 `models.ts` 的 `WEAPONS`/`GEARS` 补 `url` 即可自动改走 GLB 加载）。
+> 12-22 额度重置后生成剩余 3 项：冰翼 / 箭袋 / 石墙块（均原生竖直，免摆正；当天只提交 3 个，剩余 2 次额度未使用）。
+> 目前 `models/` 下 23 个 GLB **全部为混元原生生成**（8 身体 + 8 武器 + 5 服饰 + 2 道具），共约 21.8MB（20.8MiB）；`Forge.ts` 的程序化武器/服饰与 `Terrain.makeProp` 的石墙几何保留作无 GLB 兜底。
 > `variants.py` 保留为额度不足时的兜底工具。
 
-## 剩余模型与下一步（12-22 起，每天 5 次）
+## 剩余模型与下一步
 
-12-21 的 5 次额度已用于敌剑 / 长弓 / 两件披风 / 塔盾；当天第 6 个（`ice_wings`）返回 `daily limit exceeded`。
-剩余 3 项已在 `gen.py` 的 `PRIORITY` 排好顺序，12-22 00:00 额度刷新后 `python3 gen.py tick` 会自动按序提交：
+12-22 已补齐最后 3 项：`ice_wings`（`gear_ice_wings.glb`）、`quiver_archer`（`gear_quiver_archer.glb`）、`wall_block`（`prop_wall.glb`）。
+`gen.py` 的 `PRIORITY` 所列资产全部为 DONE，**生成队列已清空**；`python3 gen.py tick` 不会再提交任何任务。
 
-| 顺序 | job | 输出 | 说明 |
+| 顺序 | job | 输出 | 现状 |
 | --- | --- | --- | --- |
-| 1 | `ice_wings` | `gear_ice_wings.glb` | 冰法师背部冰翼装饰（现为 Forge 兜底；`GEARS.ice_wings` 在 `back` 槽位，`anchor:'center'`，2 节 `axis:'x'` 骨骼链） |
-| 2 | `quiver_archer` | `gear_quiver_archer.glb` | 弓手箭袋（现为 Forge 兜底；`GEARS.quiver_archer` 在 `back` 槽位） |
-| 3 | `wall_block` | `prop_wall.glb` | 石墙块（LowPoly 3.0；`PLAN` 键已改成 `wall_block`，接入则需在 `models.ts` 加 `prop_wall` 与 `PROPS.wall`，并让 `BattleScene` 的石墙地形改用它） |
-| 之后 | 队列空 | — | 全部角色/武器/服饰/道具均为混元原生 GLB，`tick` 无需再提交 |
+| 1 | `ice_wings` | `gear_ice_wings.glb` | 已接入 `GEARS.ice_wings`（`slot:'back'`、`anchor:'center'`、2 节 `axis:'x'` 骨骼链，lab 调参 `scale:0.72`、`pos:[0,0.04,-0.1]`） |
+| 2 | `quiver_archer` | `gear_quiver_archer.glb` | 已接入 `GEARS.quiver_archer`（`slot:'back'`、`anchor:'center'`，沿用原挂载参数） |
+| 3 | `wall_block` | `prop_wall.glb` | 已接入 `MODELS.prop_wall` / `PROPS.wall`（`width:0.93`），`BattleScene` 石墙地形改用它，保留 `makeProp('wall', frozen)` 程序化兜底与冰封关蓝染 |
+
+如后续要新增资产，在 `JOBS` 加规格、`PRIORITY` 加键、`PLAN` 加输出映射即可，`tick` 会自动跳过已有 DONE 记录。
 
 ### 把新 GLB 接进运行时
 

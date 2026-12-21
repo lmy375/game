@@ -346,6 +346,7 @@ export class Assets {
     if (!asset) throw new Error(`缺少 3D v2 道具模型：${id}`);
     return asset;
   }
+  hasProp(id: PropId): boolean { return this.props.has(id); }
   get ready(): boolean { return this.loaded; }
   get missingCount(): number { return this.missing; }
   isForged(key: string): boolean { return this.forged.has(key); }

@@ -10,7 +10,7 @@ import type { MotionStyle } from './Animator';
 export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lancer' | 'enemy_soldier' | 'enemy_heavy' | 'enemy_archer';
 export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer';
 export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer';
-export type PropId = 'crate';
+export type PropId = 'crate' | 'wall';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -98,7 +98,10 @@ const MODELS = {
   gear_cape_lancer: new URL('./models/gear_cape_lancer.glb', import.meta.url).href,
   gear_cape_fire: new URL('./models/gear_cape_fire.glb', import.meta.url).href,
   gear_shield_heavy: new URL('./models/gear_shield_heavy.glb', import.meta.url).href,
+  gear_ice_wings: new URL('./models/gear_ice_wings.glb', import.meta.url).href,
+  gear_quiver_archer: new URL('./models/gear_quiver_archer.glb', import.meta.url).href,
   prop_crate: new URL('./models/prop_crate.glb', import.meta.url).href,
+  prop_wall: new URL('./models/prop_wall.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -169,8 +172,9 @@ export const GEARS: Record<GearId, GearSpec> = {
     chain: { segments: 3, length: 1 }, sway: { amplitude: 0.14, speed: 1.5, phase: 1.3 }, rest: [-0.05, 0, 0],
   },
   ice_wings: {
+    url: model('gear_ice_wings'),
     slot: 'back', anchor: 'center',
-    pos: [0, 0.02, -0.07], rot: [0, 0, 0], scale: 0.6,
+    pos: [0, 0.04, -0.1], rot: [0, 0, 0], scale: 0.72,
     chain: { segments: 2, length: 1, axis: 'x' }, sway: { amplitude: 0.06, speed: 1.1, phase: .6 },
   },
   shield_heavy: {
@@ -179,6 +183,7 @@ export const GEARS: Record<GearId, GearSpec> = {
     pos: [0.05, 0.02, 0.07], rot: [0.06, 0.32, 1.02], scale: 0.62,
   },
   quiver_archer: {
+    url: model('gear_quiver_archer'),
     slot: 'back', anchor: 'center',
     pos: [-0.06, 0.02, -0.1], rot: [0.18, 0, -0.42], scale: 0.44,
   },
@@ -187,4 +192,5 @@ export const GEARS: Record<GearId, GearSpec> = {
 /** 低面数棋盘道具（混元 LowPoly 生成）。 */
 export const PROPS: Record<PropId, PropSpec> = {
   crate: { url: model('prop_crate'), width: 0.8, yaw: 0 },
+  wall: { url: model('prop_wall'), width: 0.93, yaw: 0 },
 };

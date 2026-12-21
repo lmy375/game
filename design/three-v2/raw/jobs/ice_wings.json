@@ -1,0 +1,18 @@
+{
+  "name": "ice_wings",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A symmetrical back ornament of six floating translucent pale-blue ice crystal shards arranged like wings, silver filigree frame, magical ice relic, front view, isolated accessory asset, plain background"
+  },
+  "jobId": "1526620718573305856",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

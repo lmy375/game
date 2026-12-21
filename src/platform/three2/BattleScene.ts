@@ -6,6 +6,7 @@ import { SkillEffects } from '../three/SkillEffects';
 import type { BattleState, LevelDef, Position } from '@core/index';
 import type { OverlayVM } from '../../interaction';
 import { Assets } from './Assets';
+import { PROPS } from './models';
 import { Character } from './Character';
 import { CELL, cellWorld, worldCell, boardFitDistance } from '../three/coordinates';
 import { Timeline } from '../three/Timeline';
@@ -266,18 +267,26 @@ export class BattleScene {
     this.ownedMaterials.add(line); this.ownedGeometries.add(this.land.grid);
     this.world.add(floor, rim, new THREE.LineSegments(this.land.grid, line));
 
-    // 道具：石墙复用 v1 的棋盘石材（与地面同贴图），木箱用混元 LowPoly 生成的 GLB（8.7k 三角面）。
-    const wallGeometry = makeProp('wall', frozen);
-    this.ownedGeometries.add(wallGeometry);
-    const stoneMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, map: this.assets.surface('paving'),
-      normalMap: this.assets.surface('relief'), roughness: .89 });
-    this.ownedMaterials.add(stoneMaterial);
+    // 道具：石墙与木箱均为混元 LowPoly 生成的 GLB（石墙 8.4k 面、木箱 8.7k 面）。
+    // 石墙保留 v1 程序化几何兜底：GLB 未加载（容错模式缺失）时退回原石材方块。
+    const wallAsset = this.assets.hasProp('wall') ? this.assets.prop('wall') : null;
+    const wallFallback = wallAsset ? null : makeProp('wall', frozen);
+    if (wallFallback) this.ownedGeometries.add(wallFallback);
+    const wallFallbackMaterial = wallFallback ? new THREE.MeshStandardMaterial({ vertexColors: true,
+      map: this.assets.surface('paving'), normalMap: this.assets.surface('relief'), roughness: .89 }) : null;
+    if (wallFallbackMaterial) this.ownedMaterials.add(wallFallbackMaterial);
+    const iceWallMaterial = wallAsset && frozen ? (wallAsset.material.clone() as THREE.MeshStandardMaterial) : null;
+    if (iceWallMaterial) { iceWallMaterial.color.set(0xbfe0ff); this.ownedMaterials.add(iceWallMaterial); }
+    const wallMaterial = iceWallMaterial ?? wallAsset?.material ?? wallFallbackMaterial;
+    const wallGeometry = wallAsset?.geometry ?? wallFallback;
+    const wallScale = CELL * PROPS.wall.width;
     const fireOrigins: THREE.Vector3[] = [];
     for (const p of this.land.cells) {
       const terrain = state.board.terrainAt(p);
       if (terrain === 'wall') {
-        const prop = new THREE.Mesh(wallGeometry, stoneMaterial);
+        const prop = new THREE.Mesh(wallGeometry!, wallMaterial!);
         prop.castShadow = true; prop.receiveShadow = true;
+        if (wallAsset) prop.scale.setScalar(wallScale);
         prop.position.copy(cellWorld(p));
         prop.rotation.y = (p.x + 3 * p.y) * Math.PI / 2;
         this.world.add(prop); this.props.set(key(p), prop);
@@ -285,7 +294,7 @@ export class BattleScene {
         const asset = this.assets.prop('crate');
         const prop = new THREE.Mesh(asset.geometry, asset.material);
         prop.castShadow = true; prop.receiveShadow = true;
-        prop.scale.setScalar(CELL * 0.8);
+        prop.scale.setScalar(CELL * PROPS.crate.width);
         prop.position.copy(cellWorld(p));
         prop.rotation.y = ((p.x * 3 + p.y * 5) % 4) * Math.PI / 2 + 0.32;
         this.world.add(prop); this.props.set(key(p), prop);
