@@ -126,7 +126,7 @@ export class CampaignDirector {
     const start = nodeById(this.deps.tables.story, this.deps.tables.story.startId);
     this.profile = this.deps.newSave().profile;
     this.nodeId = this.deps.tables.story.startId;
-    this.deps.host.showTitle(this.titleVM(start.kind === "title" ? start.title : "阵棋", !!saved, start));
+    this.deps.host.showTitle(this.titleVM(start.kind === "title" ? start.title : "星罗之弈", !!saved, start));
   }
 
   newGame(): void {

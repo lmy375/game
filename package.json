@@ -2,7 +2,7 @@
   "name": "project-formation",
   "version": "0.1.0",
   "private": true,
-  "description": "阵形之术 — 回合制战棋策略游戏 (MVP)",
+  "description": "星罗之弈 — 回合制战棋策略游戏",
   "type": "module",
   "packageManager": "pnpm@10.13.1",
   "engines": {

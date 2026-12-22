@@ -74,7 +74,7 @@ export class DomScreens {
     this.open(
       `<div class="title-shell">` +
         `<div class="title-copy">` +
-          `<div class="title-kicker">ZHENQI · 阵棋</div>` +
+          `<div class="title-kicker">XINGLUO · 星罗之弈</div>` +
           `<h1>${vm.title}</h1>` +
           `${sub}` +
           `<p class="title-flavor">焦土为局，一子未倒。</p>` +
