@@ -41,6 +41,9 @@ PLAN = {
     # 低面数道具
     "crate": ("prop_crate", 512, 84),
     "wall_block": ("prop_wall", 512, 84),
+    # 3D 背景地标（第一关「烽火独战」）：体积大、离镜头近，贴图给到 768
+    "scenery_stele": ("scenery_stele", 768, 84),
+    "scenery_banner": ("scenery_banner", 768, 84),
 }
 
 

@@ -7,8 +7,11 @@ export interface SurfaceSource {
   surface(id: 'faces' | 'paving' | 'relief' | 'oak'): THREE.Texture;
 }
 
-/** The first UV set follows the scenery; the stone and its normals stay locked to each slab. */
-export function pavingMaterial(assets: SurfaceSource, painting: THREE.Texture, ice: boolean) {
+/**
+ * The first UV set follows the scenery; the stone and its normals stay locked to each slab.
+ * `painting` 为 null 时（3D 背景关卡）不投射 2D 背景画，石板直接乘以 `uv` 上的焦土贴图（由调用方写入世界平面 UV）。
+ */
+export function pavingMaterial(assets: SurfaceSource, painting: THREE.Texture | null, ice: boolean) {
   const material = new THREE.MeshStandardMaterial({
     color: ice ? 0xb0d9ff : 0xf4eee8, vertexColors: true, map: painting,
     normalMap: assets.surface('relief'), normalScale: new THREE.Vector2(.68, .68),
@@ -16,10 +19,13 @@ export function pavingMaterial(assets: SurfaceSource, painting: THREE.Texture, i
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.paving = { value: assets.surface('paving') };
+    const ground = painting
+      ? `vec3 scenery = texture2D(map, vMapUv, 1.5).rgb;
+      diffuseColor.rgb *= stone * (.16 + 1.04 * sqrt(scenery)) + scenery * .18;`
+      : `diffuseColor.rgb *= stone;`;
     shader.fragmentShader = 'uniform sampler2D paving;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
       vec3 stone = texture2D(paving, vNormalMapUv).rgb;
-      vec3 scenery = texture2D(map, vMapUv, 1.5).rgb;
-      diffuseColor.rgb *= stone * (.16 + 1.04 * sqrt(scenery)) + scenery * .18;
+      ${ground}
     `);
   };
   return material;

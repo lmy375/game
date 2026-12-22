@@ -1,0 +1,18 @@
+{
+  "name": "scenery_stele",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single ancient rune-carved stone stele monolith standing upright, tall weathered dark-grey granite slab with a large circular carved rune emblem near its top and eroded rune bands down the face, deep cracks, chipped edges, scorched soot marks, half-buried in a small jagged pile of broken rocks and rubble at its base, dark fantasy battlefield landmark prop, centered, facing forward, plain background"
+  },
+  "jobId": "1526783610094411776",
+  "status": "DONE",
+  "files": [
+    "previewimage.png",
+    "file.zip",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

@@ -11,6 +11,7 @@ export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lan
 export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer';
 export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer';
 export type PropId = 'crate' | 'wall';
+export type SceneryId = 'stele' | 'banner';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -77,6 +78,14 @@ export interface PropSpec {
   lift?: number;
 }
 
+/** 3D 背景地标：摆在棋盘外的焦土 / 废墟上的混元 PBR 模型（高度归一到 1，运行时按 height 缩放）。 */
+export interface ScenerySpec {
+  url: string;
+  /** 战场世界单位下的目标高度（角色身高约 1.9）。 */
+  height: number;
+  yaw?: number;
+}
+
 // 字面量 new URL：Vite 构建时把 GLB 作为静态资源指纹输出（模板字符串不会被分析）。
 const MODELS = {
   body_swordsman: new URL('./models/body_swordsman.glb', import.meta.url).href,
@@ -102,6 +111,8 @@ const MODELS = {
   gear_quiver_archer: new URL('./models/gear_quiver_archer.glb', import.meta.url).href,
   prop_crate: new URL('./models/prop_crate.glb', import.meta.url).href,
   prop_wall: new URL('./models/prop_wall.glb', import.meta.url).href,
+  scenery_stele: new URL('./models/scenery_stele.glb', import.meta.url).href,
+  scenery_banner: new URL('./models/scenery_banner.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -193,4 +204,10 @@ export const GEARS: Record<GearId, GearSpec> = {
 export const PROPS: Record<PropId, PropSpec> = {
   crate: { url: model('prop_crate'), width: 0.8, yaw: 0 },
   wall: { url: model('prop_wall'), width: 0.93, yaw: 0 },
+};
+
+/** 3D 背景地标（混元 PBR 生成）：第一关「烽火独战」焦土战场上的符文石碑与残破战旗。 */
+export const SCENERY: Record<SceneryId, ScenerySpec> = {
+  stele: { url: model('scenery_stele'), height: 3.4, yaw: 0 },
+  banner: { url: model('scenery_banner'), height: 4.3, yaw: 0 },
 };

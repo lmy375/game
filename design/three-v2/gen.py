@@ -10,12 +10,14 @@ import argparse
 import base64
 import json
 import os
+import ssl
 import subprocess
 import sys
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/resources/plugins/workbuddy-builtin/skills/buddy-multimodal-generation/scripts/buddy-multimodal-generation.py"
+GEN_CLIENT = os.path.join(HERE, "gen_client.py")
 PY = os.path.join(HERE, ".venv", "bin", "python")
 RAW = os.path.join(HERE, "raw")
 JOBS_DIR = os.path.join(RAW, "jobs")
@@ -75,6 +77,11 @@ JOBS = {
         prompt="A single stylized wooden supply crate with dark iron bands and corner brackets, hand-painted fantasy game prop, centered, facing forward, clean plain background"),
     "wall_block": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
         prompt="A single square weathered stone fortress wall block with grey brick masonry and crenellated battlements on top, hand-painted stylized fantasy game prop, centered, facing forward, clean plain background"),
+    # ---- 3D backdrop landmarks (level_001 scorched frontier) ----
+    "scenery_stele": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ancient rune-carved stone stele monolith standing upright, tall weathered dark-grey granite slab with a large circular carved rune emblem near its top and eroded rune bands down the face, deep cracks, chipped edges, scorched soot marks, half-buried in a small jagged pile of broken rocks and rubble at its base, dark fantasy battlefield landmark prop, centered, facing forward, plain background"),
+    "scenery_banner": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single tattered crimson-red war banner hanging from a leaning iron spear pole planted in a pile of scorched rubble and jagged rocks, torn ragged cloth strips with a faded gold emblem, burnt frayed edges, crooked crossbar, dark fantasy battlefield standard, standing upright, isolated game environment prop, centered, plain background"),
 }
 
 # The crate test was submitted manually before this registry existed.
@@ -98,7 +105,8 @@ def save_record(job_id, rec):
 
 
 def run_script(args):
-    proc = subprocess.run([PY, SCRIPT] + args, capture_output=True, text=True)
+    # 经 gen_client.py 启动官方脚本：在部分网络下为 requests 固定 TLS 1.2，避免握手被重置。
+    proc = subprocess.run([PY, GEN_CLIENT, SCRIPT] + args, capture_output=True, text=True)
     out = proc.stdout.strip()
     try:
         data = json.loads(out) if out else {}
@@ -146,9 +154,15 @@ def cmd_submit(args):
         print(f"{name}: submitted job {data['job_id']}")
 
 
+def _download_context():
+    context = ssl.create_default_context()
+    context.maximum_version = ssl.TLSVersion.TLSv1_2
+    return context
+
+
 def download(url, dest):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=180) as resp, open(dest, "wb") as out:
+    with urllib.request.urlopen(req, timeout=180, context=_download_context()) as resp, open(dest, "wb") as out:
         while True:
             chunk = resp.read(1 << 16)
             if not chunk:
@@ -241,7 +255,9 @@ def cmd_poll(args):
 
 
 PRIORITY = [
-    # 12-21 起待生成：先补两把武器（弓 / 敌剑），再按可见度补服饰（两披风、塔盾、冰翼、箭袋、石墙）
+    # 12-22 起待生成：第一关 3D 背景地标（符文石碑、残破战旗）
+    "scenery_stele", "scenery_banner",
+    # 12-21 补充的武器与服饰（已完成）
     "bow_archer", "sword_enemy",
     "cape_lancer", "cape_fire", "shield_heavy", "ice_wings", "quiver_archer", "wall_block",
     # 已完成（tick 会自动跳过）

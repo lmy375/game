@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { generatedEffectSheetUrls, unitPortraitUrls } from '../pixi/AssetManifest';
-import { BODIES, GEARS, PROPS, WEAPONS, type BodySpec, type GearId, type GearSpec, type PropId, type PropSpec, type RoleId, type WeaponId, type WeaponSpec } from './models';
+import { BODIES, GEARS, PROPS, SCENERY, WEAPONS, type BodySpec, type GearId, type GearSpec, type PropId, type PropSpec, type RoleId, type SceneryId, type ScenerySpec, type WeaponId, type WeaponSpec } from './models';
 import { calibrateLayout, normalizeParts, skinGeometry, buildSkeleton, createChainRig, type Bounds, type MeshPart, type RigProfile, type SkeletonBones, type SkeletonLayout } from './Rig';
 import { forgeBowArcher, forgeCapeFire, forgeCapeLancer, forgeIceWings, forgeQuiverArcher, forgeShieldHeavy, forgeSpearLancer, forgeStaffFire, forgeStaffIce, forgeStaffWind, forgeSwordEnemy, forgeMaceHeavy, type ForgeModel } from './Forge';
 
@@ -146,6 +146,7 @@ export class Assets {
   private weapons = new Map<WeaponId, RenderAsset>();
   private gears = new Map<GearId, GearAsset>();
   private props = new Map<PropId, { geometry: THREE.BufferGeometry; material: THREE.Material }>();
+  private scenery = new Map<SceneryId, { geometry: THREE.BufferGeometry; material: THREE.Material }>();
   private forged = new Set<string>();
   private ownedTextures: THREE.Texture[] = [];
   private ownedGeometries: THREE.BufferGeometry[] = [];
@@ -165,7 +166,8 @@ export class Assets {
     const weaponEntries = (Object.entries(WEAPONS) as [WeaponId, WeaponSpec][]).filter(([, spec]) => spec.url);
     const gearEntries = (Object.entries(GEARS) as [GearId, GearSpec][]).filter(([, spec]) => spec.url);
     const propEntries = Object.entries(PROPS) as [PropId, PropSpec][];
-    const total = surfaceKeys.length + sheetKeys.length + portraitEntries.length + bodyEntries.length + weaponEntries.length + gearEntries.length + propEntries.length;
+    const sceneryEntries = Object.entries(SCENERY) as [SceneryId, ScenerySpec][];
+    const total = surfaceKeys.length + sheetKeys.length + portraitEntries.length + bodyEntries.length + weaponEntries.length + gearEntries.length + propEntries.length + sceneryEntries.length;
     let done = 0;
     const tick = (): void => { done++; progress(done / total); };
 
@@ -209,6 +211,11 @@ export class Assets {
     for (const [id, spec] of propEntries) tasks.push((async () => {
       const gltf = await gltfLoader.loadAsync(spec.url);
       this.props.set(id, this.prepareProp(spec, gltf.scene));
+      tick();
+    })());
+    for (const [id, spec] of sceneryEntries) tasks.push((async () => {
+      const gltf = await gltfLoader.loadAsync(spec.url);
+      this.scenery.set(id, this.prepareScenery(spec, gltf.scene));
       tick();
     })());
     const settled = await Promise.allSettled(tasks);
@@ -323,6 +330,21 @@ export class Assets {
     return { geometry, material };
   }
 
+  /** 背景地标：按高度归一（y∈[0,1]）的原始 PBR 几何与材质，缩放交给摆放方。 */
+  private prepareScenery(spec: ScenerySpec, scene: THREE.Object3D): { geometry: THREE.BufferGeometry; material: THREE.Material } {
+    const raw = meshPartsFromGltf(scene);
+    if (!raw.length) throw new Error('背景地标模型没有网格');
+    const geometry = raw[0].geometry;
+    canonicalize(geometry, { upright: false, anchor: 'bottom', unit: 'height', yaw: spec.yaw });
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    const material = raw[0].material as THREE.MeshStandardMaterial;
+    material.side = THREE.FrontSide;
+    for (let i = 1; i < raw.length; i++) raw[i].geometry.dispose();
+    this.ownedGeometries.push(geometry);
+    return { geometry, material };
+  }
+
   sheet(key: Effect): THREE.Texture { return this.sheets.get(key)!.clone(); }
   portrait(id: string): THREE.Texture | null { return this.portraits.get(id) ?? null; }
   surface(id: Surface): THREE.Texture { return this.surfaces.get(id)!; }
@@ -347,6 +369,12 @@ export class Assets {
     return asset;
   }
   hasProp(id: PropId): boolean { return this.props.has(id); }
+  sceneryAsset(id: SceneryId): { geometry: THREE.BufferGeometry; material: THREE.Material } {
+    const asset = this.scenery.get(id);
+    if (!asset) throw new Error(`缺少 3D v2 背景地标模型：${id}`);
+    return asset;
+  }
+  hasScenery(id: SceneryId): boolean { return this.scenery.has(id); }
   get ready(): boolean { return this.loaded; }
   get missingCount(): number { return this.missing; }
   isForged(key: string): boolean { return this.forged.has(key); }
@@ -372,6 +400,7 @@ export class Assets {
     }
     this.weapons.clear(); this.gears.clear();
     this.props.forEach((p) => { p.geometry.dispose(); p.material.dispose(); }); this.props.clear();
+    this.scenery.forEach((p) => { p.geometry.dispose(); p.material.dispose(); }); this.scenery.clear();
     this.ownedMaterials.forEach((m) => m.dispose()); this.ownedMaterials = [];
   }
 }

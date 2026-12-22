@@ -3,7 +3,9 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import * as THREE from 'three';
-import { BODIES, WEAPONS, GEARS, PROPS, type RoleId, type WeaponId, type GearId } from '../src/platform/three2/models';
+import { BODIES, WEAPONS, GEARS, PROPS, SCENERY, type RoleId, type WeaponId, type GearId, type SceneryId } from '../src/platform/three2/models';
+import { BACKDROPS, BACKDROP_GROUND_Y, backdropFor, distanceOutsideRect, resolvePlacements } from '../src/platform/three2/Backdrop';
+import { CELL } from '../src/platform/three/coordinates';
 import { calibrateLayout, humanoidWeights, dominantBone, buildSkeleton, normalizeParts, createChainRig, boneRestPositions, BONE_NAMES, SLENDER_PROFILE, CHIBI_PROFILE, BULKY_PROFILE } from '../src/platform/three2/Rig';
 import { PoseAnimator, MOTION_DURATIONS } from '../src/platform/three2/Animator';
 import {
@@ -166,12 +168,82 @@ describe('3D v2 混元模型素材契约', () => {
     expect(PROPS.wall.width).toBeLessThanOrEqual(1);
   });
 
-  it('模型目录：23 个 GLB（8 身体 + 8 武器 + 5 服饰 + 木箱/石墙），总大小保持在单版本可接受范围内（< 24MB）', () => {
+  it('3D 背景地标：第一关的石碑与战旗为混元 16k 面 PBR GLB，贴图已压缩、单文件 < 900KB', () => {
+    expect(Object.keys(SCENERY).sort()).toEqual(['banner', 'stele']);
+    for (const id of Object.keys(SCENERY) as SceneryId[]) {
+      const spec = SCENERY[id];
+      const file = spec.url.split('/').pop()!;
+      expect(file).toBe(`scenery_${id}.glb`);
+      const info = glbInfo(file);
+      expect(info.tris, `${id} 面数`).toBe(16000);
+      expect(info.primitives, id).toBe(1);
+      expect(info.images.length, `${id} 应有 PBR 贴图`).toBe(3);
+      expect(info.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp'), `${id} 不得内嵌未压缩 PNG`).toBe(true);
+      expect(info.bytes, `${id} 体积`).toBeLessThan(900 * 1024);
+      expect(spec.height, `${id} 世界高度`).toBeGreaterThan(2.4);
+      expect(spec.height, `${id} 世界高度`).toBeLessThan(6);
+    }
+  });
+
+  it('模型目录：25 个 GLB（8 身体 + 8 武器 + 5 服饰 + 木箱/石墙 + 2 背景地标），总大小保持在单版本可接受范围内（< 24MiB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(23);
+    expect(files.length).toBe(25);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
     expect(total).toBeLessThan(24 * 1024 * 1024);
     expect(total).toBeGreaterThan(20 * 1024 * 1024);
+  });
+});
+
+describe('3D 背景舞台（3D 背景地图）', () => {
+  const spec = BACKDROPS.level_001;
+
+  it('第一关登记了 3D 背景；其余关卡回退到 2D 背景画', () => {
+    expect(backdropFor('level_001')).toBe(spec);
+    for (const id of ['level_002', 'level_003', 'level_004', 'level_005', 'level_010', 'default']) expect(backdropFor(id), id).toBeUndefined();
+    expect(Object.keys(BACKDROPS)).toEqual(['level_001']);
+  });
+
+  it('地标摆放全部落在棋盘矩形之外并留出净空，沉入焦土地表且不超出地表范围', () => {
+    const boardWidth = 14, boardHeight = 10;
+    const footprint = { halfWidth: boardWidth * CELL / 2, halfDepth: boardHeight * CELL / 2 };
+    const center = { x: (boardWidth - 1) * CELL / 2, z: -(boardHeight - 1) * CELL / 2 };
+    const resolved = resolvePlacements(spec, center);
+    expect(resolved.length).toBe(spec.placements.length);
+    for (const p of resolved) {
+      const dx = p.x - center.x, dz = p.z - center.z;
+      expect(distanceOutsideRect(dx, dz, footprint), `${p.kind} @ (${dx.toFixed(2)}, ${dz.toFixed(2)})`).toBeGreaterThanOrEqual(2.2);
+      expect(Math.hypot(dx, dz), `${p.kind} 距中心`).toBeLessThan(42);
+      expect(p.y, `${p.kind} 应略沉入地表`).toBeLessThan(BACKDROP_GROUND_Y);
+      expect(Number.isFinite(p.yaw) && Number.isFinite(p.tilt) && p.height > 0).toBe(true);
+    }
+    // 确定性：同一份规格重复求解结果一致（画面每次加载完全一样）
+    expect(resolvePlacements(spec, center)).toEqual(resolved);
+  });
+
+  it('初始镜头可见的主景环至少 6 个地标，且三种地标（石碑 / 战旗 / 废墟墙）都参与构图', () => {
+    const kinds = new Set(spec.placements.map((p) => p.kind));
+    expect(kinds).toEqual(new Set(['stele', 'banner', 'wall']));
+    // 主景环：半径 ≤ 16.5（初始视距 30 时位于画框内的那一圈）
+    expect(spec.placements.filter((p) => p.radius <= 16.5).length).toBeGreaterThanOrEqual(6);
+    // 废墟墙只放在外圈远景，不挤占主景环
+    expect(spec.placements.filter((p) => p.kind === 'wall').every((p) => p.radius >= 26)).toBe(true);
+    // 正对镜头的背景带（远侧 180°~330°）必须有主景地标
+    const farMain = spec.placements.filter((p) => p.radius <= 16.5 && p.az >= 180 && p.az <= 330);
+    expect(farMain.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('远山、散石、火星与雾气的参数都在合理范围内', () => {
+    expect(spec.sky.zenith).not.toBe(spec.sky.horizon);
+    expect(Math.hypot(...spec.sky.sunDir)).toBeGreaterThan(0.5);
+    expect(spec.fog.near).toBeGreaterThan(30);
+    expect(spec.fog.far).toBeGreaterThan(spec.fog.near);
+    // 雾的起点要晚于棋盘最远角到初始镜头的距离（14×10 棋盘约 39.3），否则棋盘远端会被雾染白
+    expect(spec.fog.near).toBeGreaterThanOrEqual(38);
+    expect(spec.ridges.length).toBeGreaterThanOrEqual(2);
+    expect(spec.ridges[1].radius).toBeGreaterThan(spec.ridges[0].radius);
+    expect(spec.rocks.count).toBeGreaterThanOrEqual(20);
+    expect(spec.embers.count).toBeGreaterThanOrEqual(50);
+    expect(spec.light.sunIntensity).toBeGreaterThan(1);
   });
 });
 

@@ -6,6 +6,7 @@ import { SkillEffects } from '../three/SkillEffects';
 import type { BattleState, LevelDef, Position } from '@core/index';
 import type { OverlayVM } from '../../interaction';
 import { Assets } from './Assets';
+import { Backdrop, backdropFor, planarGroundUv } from './Backdrop';
 import { PROPS } from './models';
 import { Character } from './Character';
 import { CELL, cellWorld, worldCell, boardFitDistance } from '../three/coordinates';
@@ -65,6 +66,7 @@ export class BattleScene {
   private props = new Map<string, THREE.Mesh>();
   private state?: BattleState;
   private land?: ReturnType<typeof makeBoard>;
+  private backdrop?: Backdrop;
   private painting?: THREE.Texture;
   private decals = new Map<string, THREE.Texture>();
   private observer: ResizeObserver;
@@ -170,6 +172,7 @@ export class BattleScene {
       this.alignPainting();
       this.controls.update();
     }
+    this.backdrop?.resize(this.height * this.renderer.getPixelRatio());
   }
   private draw = (time: number): void => {
     if (this.disposed) return;
@@ -179,6 +182,7 @@ export class BattleScene {
     if (document.hidden || this.contextLost || !this.state || document.body.classList.contains('screen-active')) return;
     this.controls.update();
     this.camera.updateMatrixWorld();
+    this.backdrop?.update(time, this.reducedMotion);
     for (const actor of this.actors.values()) if (actor.root.visible) actor.pose(delta, this.reducedMotion);
     this.timeline.tick(delta);
     for (const actor of this.actors.values()) actor.updateLabel(this.camera, this.width, this.height);
@@ -216,6 +220,8 @@ export class BattleScene {
     for (const actor of this.actors.values()) actor.dispose();
     this.actors.clear();
     this.world.clear(); this.fx.clear(); this.clearOverlay(); this.props.clear();
+    if (this.backdrop) { this.scene.remove(this.backdrop.group); this.backdrop.dispose(); this.backdrop = undefined; }
+    this.scene.fog = null;
     this.ownedGeometries.forEach((g) => g.dispose()); this.ownedGeometries.clear();
     this.ownedMaterials.forEach((m) => m.dispose()); this.ownedMaterials.clear();
     this.painting?.dispose(); this.painting = undefined; this.land = undefined;
@@ -246,21 +252,44 @@ export class BattleScene {
     this.resetCamera();
     this.sun.position.copy(this.center).add(new THREE.Vector3(-16, 20, 13));
     this.sun.target.position.copy(this.center);
-    const shadow = this.sun.shadow.camera;
-    shadow.left = shadow.bottom = -span * 0.8; shadow.right = shadow.top = span * 0.8;
-    shadow.updateProjectionMatrix();
-    this.sun.color.set(frozen ? 0xcde8ff : 0xffe7c6);
-    this.sun.intensity = 2.5;
     const id = (level.backgroundId ?? level.id) as keyof typeof battleBackgroundUrls;
-    const url = battleBackgroundUrls[id] ?? battleBackgroundUrls.default;
-    this.container.style.backgroundImage = 'radial-gradient(ellipse, transparent 33%, #04091888), url("' + url + '")';
+    const backdropSpec = backdropFor(id);
+    const shadow = this.sun.shadow.camera;
+    const shadowExtent = backdropSpec ? Math.max(span * 0.8, 25) : span * 0.8;
+    shadow.left = shadow.bottom = -shadowExtent; shadow.right = shadow.top = shadowExtent;
+    shadow.updateProjectionMatrix();
     const loader = new THREE.TextureLoader();
-    this.painting = loader.load(url, (texture) => {
-      if (this.painting === texture) this.alignPainting();
-    });
-    this.painting.colorSpace = THREE.SRGBColorSpace;
-    this.painting.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
-    const floor = this.ownMesh(this.land.floor, pavingMaterial(this.assets, this.painting, frozen));
+    if (backdropSpec) {
+      // 3D 背景关卡：天空 / 焦土地表 / 远山 / 混元地标全部由 Backdrop 搭建，不再使用 2D 背景画。
+      this.container.style.backgroundImage = 'none';
+      this.backdrop = new Backdrop(backdropSpec, this.assets, { x: this.center.x, z: this.center.z }, {
+        halfWidth: state.board.width * CELL / 2, halfDepth: state.board.height * CELL / 2,
+      }, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
+      this.scene.add(this.backdrop.group);
+      this.scene.fog = new THREE.Fog(new THREE.Color(backdropSpec.fog.color), backdropSpec.fog.near, backdropSpec.fog.far);
+      this.backdrop.resize(this.height * this.renderer.getPixelRatio());
+      // 棋盘台面用世界平面 UV 采样同一张焦土贴图，与周边地表无缝衔接。
+      planarGroundUv(this.land.floor);
+      const light = backdropSpec.light;
+      this.sun.color.set(light.sun); this.sun.intensity = light.sunIntensity;
+      this.hemi.color.set(light.hemiSky); this.hemi.groundColor.set(light.hemiGround); this.hemi.intensity = light.hemiIntensity;
+      this.rim.color.set(light.rim); this.rim.intensity = light.rimIntensity;
+    } else {
+      this.sun.color.set(frozen ? 0xcde8ff : 0xffe7c6);
+      this.sun.intensity = 2.5;
+      this.hemi.color.set(0xe4edff); this.hemi.groundColor.set(0x99848a); this.hemi.intensity = 1.12;
+      this.rim.color.set(0xb0d8ff); this.rim.intensity = 1.35;
+      const url = battleBackgroundUrls[id] ?? battleBackgroundUrls.default;
+      this.container.style.backgroundImage = 'radial-gradient(ellipse, transparent 33%, #04091888), url("' + url + '")';
+      this.painting = loader.load(url, (texture) => {
+        if (this.painting === texture) this.alignPainting();
+      });
+      this.painting.colorSpace = THREE.SRGBColorSpace;
+      this.painting.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    }
+    const floorMaterial = pavingMaterial(this.assets, backdropSpec ? this.backdrop!.ground.map : this.painting ?? null, frozen);
+    if (backdropSpec) floorMaterial.color.multiply(new THREE.Color(backdropSpec.floorTint));
+    const floor = this.ownMesh(this.land.floor, floorMaterial);
     floor.castShadow = false;
     const rim = this.ownMesh(this.land.rim, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .38, roughness: .52 }));
     const line = new THREE.LineBasicMaterial({ color: 0xffefcb, transparent: true, opacity: 0.11, depthWrite: false });
