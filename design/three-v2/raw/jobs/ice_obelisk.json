@@ -1,0 +1,18 @@
+{
+  "name": "ice_obelisk",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single ancient rune-carved stone pillar frozen in thick blue ice, tall broken dark stone obelisk wrapped in jagged translucent ice crystals and icicles, snow dusting, faint pale cyan frost runes carved on the stone, frozen wasteland ruin, standing upright, isolated dark fantasy environment prop, plain background"
+  },
+  "jobId": "1527197302149677056",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

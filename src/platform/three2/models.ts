@@ -11,7 +11,7 @@ export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lan
 export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer';
 export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer';
 export type PropId = 'crate' | 'wall';
-export type SceneryId = 'stele' | 'banner';
+export type SceneryId = 'stele' | 'banner' | 'prayer_pole' | 'brazier' | 'gate_tower' | 'ice_obelisk' | 'war_tent';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -113,6 +113,11 @@ const MODELS = {
   prop_wall: new URL('./models/prop_wall.glb', import.meta.url).href,
   scenery_stele: new URL('./models/scenery_stele.glb', import.meta.url).href,
   scenery_banner: new URL('./models/scenery_banner.glb', import.meta.url).href,
+  scenery_prayer_pole: new URL('./models/scenery_prayer_pole.glb', import.meta.url).href,
+  scenery_brazier: new URL('./models/scenery_brazier.glb', import.meta.url).href,
+  scenery_gate_tower: new URL('./models/scenery_gate_tower.glb', import.meta.url).href,
+  scenery_ice_obelisk: new URL('./models/scenery_ice_obelisk.glb', import.meta.url).href,
+  scenery_war_tent: new URL('./models/scenery_war_tent.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -206,8 +211,13 @@ export const PROPS: Record<PropId, PropSpec> = {
   wall: { url: model('prop_wall'), width: 0.93, yaw: 0 },
 };
 
-/** 3D 背景地标（混元 PBR 生成）：第一关「烽火独战」焦土战场上的符文石碑与残破战旗。 */
+/** 3D 背景地标（混元 PBR 生成）：各关 3D 背景舞台上的主景物件（高度为世界单位，角色约 1.9）。 */
 export const SCENERY: Record<SceneryId, ScenerySpec> = {
   stele: { url: model('scenery_stele'), height: 3.4, yaw: 0 },
   banner: { url: model('scenery_banner'), height: 4.3, yaw: 0 },
+  prayer_pole: { url: model('scenery_prayer_pole'), height: 5.2, yaw: 0 },
+  brazier: { url: model('scenery_brazier'), height: 2.3, yaw: 0 },
+  gate_tower: { url: model('scenery_gate_tower'), height: 6.4, yaw: 0 },
+  ice_obelisk: { url: model('scenery_ice_obelisk'), height: 3.6, yaw: 0 },
+  war_tent: { url: model('scenery_war_tent'), height: 4.0, yaw: 0 },
 };

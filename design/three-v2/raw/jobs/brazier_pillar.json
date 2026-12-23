@@ -1,0 +1,18 @@
+{
+  "name": "brazier_pillar",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single ancient stone fire brazier pillar, sturdy carved granite pedestal with a wide round iron fire bowl on top, stylized orange flames and glowing embers burning inside the bowl, weathered cracks and bronze bands, scorch marks, dark fantasy battlefield torch beacon, centered, upright, isolated environment prop, plain background"
+  },
+  "jobId": "1527196098795290624",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

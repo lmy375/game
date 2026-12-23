@@ -1,0 +1,18 @@
+{
+  "name": "war_tent",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single weathered military war tent of tan canvas, peaked ridge roof stretched over dark wooden poles with rope guy lines, tattered dark red pennant on the center pole, open entrance flap with warm lantern glow inside, a couple of wooden supply crates beside it, dark fantasy battlefield encampment prop, centered, isolated, plain background"
+  },
+  "jobId": "1527198700190711808",
+  "status": "DONE",
+  "files": [
+    "previewimage.png",
+    "file.zip",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

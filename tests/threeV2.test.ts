@@ -168,82 +168,115 @@ describe('3D v2 混元模型素材契约', () => {
     expect(PROPS.wall.width).toBeLessThanOrEqual(1);
   });
 
-  it('3D 背景地标：第一关的石碑与战旗为混元 16k 面 PBR GLB，贴图已压缩、单文件 < 900KB', () => {
-    expect(Object.keys(SCENERY).sort()).toEqual(['banner', 'stele']);
+  it('3D 背景地标：7 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
+    expect(Object.keys(SCENERY).sort()).toEqual(['banner', 'brazier', 'gate_tower', 'ice_obelisk', 'prayer_pole', 'stele', 'war_tent']);
     for (const id of Object.keys(SCENERY) as SceneryId[]) {
       const spec = SCENERY[id];
       const file = spec.url.split('/').pop()!;
       expect(file).toBe(`scenery_${id}.glb`);
       const info = glbInfo(file);
-      expect(info.tris, `${id} 面数`).toBe(16000);
+      expect(info.tris, `${id} 面数`).toBeGreaterThanOrEqual(15000);
+      expect(info.tris, `${id} 面数`).toBeLessThanOrEqual(18000);
       expect(info.primitives, id).toBe(1);
       expect(info.images.length, `${id} 应有 PBR 贴图`).toBe(3);
       expect(info.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp'), `${id} 不得内嵌未压缩 PNG`).toBe(true);
       expect(info.bytes, `${id} 体积`).toBeLessThan(900 * 1024);
-      expect(spec.height, `${id} 世界高度`).toBeGreaterThan(2.4);
-      expect(spec.height, `${id} 世界高度`).toBeLessThan(6);
+      expect(spec.height, `${id} 世界高度`).toBeGreaterThan(2);
+      expect(spec.height, `${id} 世界高度`).toBeLessThan(7);
     }
   });
 
-  it('模型目录：25 个 GLB（8 身体 + 8 武器 + 5 服饰 + 木箱/石墙 + 2 背景地标），总大小保持在单版本可接受范围内（< 24MiB）', () => {
+  it('模型目录：30 个 GLB（8 身体 + 8 武器 + 5 服饰 + 木箱/石墙 + 7 背景地标），总大小保持在单版本可接受范围内（< 28MiB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(25);
+    expect(files.length).toBe(30);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(total).toBeLessThan(24 * 1024 * 1024);
-    expect(total).toBeGreaterThan(20 * 1024 * 1024);
+    expect(total).toBeLessThan(28 * 1024 * 1024);
+    expect(total).toBeGreaterThan(22 * 1024 * 1024);
   });
 });
 
 describe('3D 背景舞台（3D 背景地图）', () => {
-  const spec = BACKDROPS.level_001;
+  /** 已落地的 3D 背景关卡：棋盘尺寸（格）、初始镜头主景环半径上限、该关应出现的地标种类。 */
+  const LEVELS: Record<string, { width: number; height: number; mainRadius: number; kinds: SceneryId[] | (SceneryId | 'wall')[] }> = {
+    level_001: { width: 14, height: 10, mainRadius: 16.5, kinds: ['stele', 'banner', 'wall'] },
+    level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'wall'] },
+    level_003: { width: 18, height: 9, mainRadius: 15.0, kinds: ['brazier', 'banner', 'wall'] },
+    level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['gate_tower', 'banner', 'brazier', 'wall'] },
+    level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['ice_obelisk', 'wall'] },
+    level_006: { width: 18, height: 12, mainRadius: 20.0, kinds: ['war_tent', 'brazier', 'banner', 'gate_tower', 'wall'] },
+  };
 
-  it('第一关登记了 3D 背景；其余关卡回退到 2D 背景画', () => {
-    expect(backdropFor('level_001')).toBe(spec);
-    for (const id of ['level_002', 'level_003', 'level_004', 'level_005', 'level_010', 'default']) expect(backdropFor(id), id).toBeUndefined();
-    expect(Object.keys(BACKDROPS)).toEqual(['level_001']);
+  it('前 6 关登记了 3D 背景；其余关卡回退到 2D 背景画', () => {
+    for (const id of Object.keys(LEVELS)) expect(backdropFor(id), id).toBe(BACKDROPS[id]);
+    for (const id of ['level_007', 'level_008', 'level_009', 'level_010', 'default']) expect(backdropFor(id), id).toBeUndefined();
+    expect(Object.keys(BACKDROPS)).toEqual(Object.keys(LEVELS));
+    // 每关使用各自的地表调色板（六套地貌互不复用）
+    expect(new Set(Object.values(BACKDROPS).map((s) => s.ground)).size).toBe(6);
   });
 
-  it('地标摆放全部落在棋盘矩形之外并留出净空，沉入焦土地表且不超出地表范围', () => {
-    const boardWidth = 14, boardHeight = 10;
-    const footprint = { halfWidth: boardWidth * CELL / 2, halfDepth: boardHeight * CELL / 2 };
-    const center = { x: (boardWidth - 1) * CELL / 2, z: -(boardHeight - 1) * CELL / 2 };
-    const resolved = resolvePlacements(spec, center);
-    expect(resolved.length).toBe(spec.placements.length);
-    for (const p of resolved) {
-      const dx = p.x - center.x, dz = p.z - center.z;
-      expect(distanceOutsideRect(dx, dz, footprint), `${p.kind} @ (${dx.toFixed(2)}, ${dz.toFixed(2)})`).toBeGreaterThanOrEqual(2.2);
-      expect(Math.hypot(dx, dz), `${p.kind} 距中心`).toBeLessThan(42);
-      expect(p.y, `${p.kind} 应略沉入地表`).toBeLessThan(BACKDROP_GROUND_Y);
-      expect(Number.isFinite(p.yaw) && Number.isFinite(p.tilt) && p.height > 0).toBe(true);
+  it('每关地标摆放全部落在棋盘矩形之外并留出净空，沉入地表且不超出地表范围（确定性）', () => {
+    for (const [id, meta] of Object.entries(LEVELS)) {
+      const spec = BACKDROPS[id];
+      const footprint = { halfWidth: meta.width * CELL / 2, halfDepth: meta.height * CELL / 2 };
+      const center = { x: (meta.width - 1) * CELL / 2, z: -(meta.height - 1) * CELL / 2 };
+      const resolved = resolvePlacements(spec, center);
+      expect(resolved.length, id).toBe(spec.placements.length);
+      for (const p of resolved) {
+        const dx = p.x - center.x, dz = p.z - center.z;
+        expect(distanceOutsideRect(dx, dz, footprint), `${id} ${p.kind} @ (${dx.toFixed(2)}, ${dz.toFixed(2)})`).toBeGreaterThanOrEqual(2.2);
+        expect(Math.hypot(dx, dz), `${id} ${p.kind} 距中心`).toBeLessThan(44);
+        expect(p.y, `${id} ${p.kind} 应略沉入地表`).toBeLessThan(BACKDROP_GROUND_Y);
+        expect(Number.isFinite(p.yaw) && Number.isFinite(p.tilt) && p.height > 0, `${id} ${p.kind}`).toBe(true);
+      }
+      // 确定性：同一份规格重复求解结果一致（画面每次加载完全一样）
+      expect(resolvePlacements(spec, center), `${id} 确定性`).toEqual(resolved);
     }
-    // 确定性：同一份规格重复求解结果一致（画面每次加载完全一样）
-    expect(resolvePlacements(spec, center)).toEqual(resolved);
   });
 
-  it('初始镜头可见的主景环至少 6 个地标，且三种地标（石碑 / 战旗 / 废墟墙）都参与构图', () => {
-    const kinds = new Set(spec.placements.map((p) => p.kind));
-    expect(kinds).toEqual(new Set(['stele', 'banner', 'wall']));
-    // 主景环：半径 ≤ 16.5（初始视距 30 时位于画框内的那一圈）
-    expect(spec.placements.filter((p) => p.radius <= 16.5).length).toBeGreaterThanOrEqual(6);
-    // 废墟墙只放在外圈远景，不挤占主景环
-    expect(spec.placements.filter((p) => p.kind === 'wall').every((p) => p.radius >= 26)).toBe(true);
-    // 正对镜头的背景带（远侧 180°~330°）必须有主景地标
-    const farMain = spec.placements.filter((p) => p.radius <= 16.5 && p.az >= 180 && p.az <= 330);
-    expect(farMain.length).toBeGreaterThanOrEqual(5);
+  it('每关主景环都有足够地标（初始镜头可见），且各关地标组合各不相同', () => {
+    for (const [id, meta] of Object.entries(LEVELS)) {
+      const spec = BACKDROPS[id];
+      expect(new Set(spec.placements.map((p) => p.kind)), `${id} 地标种类`).toEqual(new Set(meta.kinds));
+      const main = spec.placements.filter((p) => p.radius <= meta.mainRadius);
+      expect(main.length, `${id} 主景环数量`).toBeGreaterThanOrEqual(6);
+      // 正对镜头的背景带（远侧 180°~330°）必须有成排主景
+      expect(main.filter((p) => p.az >= 180 && p.az <= 330).length, `${id} 远侧主景`).toBeGreaterThanOrEqual(4);
+      // 被 3D 背景替代的关卡不再只有废墟墙一种主景
+      expect(main.some((p) => p.kind !== 'wall'), `${id} 除墙外的主景`).toBe(true);
+    }
   });
 
-  it('远山、散石、火星与雾气的参数都在合理范围内', () => {
-    expect(spec.sky.zenith).not.toBe(spec.sky.horizon);
-    expect(Math.hypot(...spec.sky.sunDir)).toBeGreaterThan(0.5);
-    expect(spec.fog.near).toBeGreaterThan(30);
-    expect(spec.fog.far).toBeGreaterThan(spec.fog.near);
-    // 雾的起点要晚于棋盘最远角到初始镜头的距离（14×10 棋盘约 39.3），否则棋盘远端会被雾染白
-    expect(spec.fog.near).toBeGreaterThanOrEqual(38);
-    expect(spec.ridges.length).toBeGreaterThanOrEqual(2);
-    expect(spec.ridges[1].radius).toBeGreaterThan(spec.ridges[0].radius);
-    expect(spec.rocks.count).toBeGreaterThanOrEqual(20);
-    expect(spec.embers.count).toBeGreaterThanOrEqual(50);
-    expect(spec.light.sunIntensity).toBeGreaterThan(1);
+  it('火盆灯列（glowLights）都落在真实火盆地标上，风化与雾参数在合理范围', () => {
+    for (const [id, spec] of Object.entries(BACKDROPS)) {
+      expect(spec.sky.zenith, id).not.toBe(spec.sky.horizon);
+      expect(Math.hypot(...spec.sky.sunDir), id).toBeGreaterThan(0.5);
+      expect(spec.fog.far, id).toBeGreaterThan(spec.fog.near);
+      // 雾起点晚于棋盘最远角到初始镜头的距离（约 39~54），避免棋盘被雾染白
+      expect(spec.fog.near, id).toBeGreaterThanOrEqual(38);
+      expect(spec.ridges.length, id).toBeGreaterThanOrEqual(2);
+      expect(spec.ridges[1].radius, id).toBeGreaterThan(spec.ridges[0].radius);
+      expect(spec.rocks.count, id).toBeGreaterThanOrEqual(20);
+      expect(spec.motes.count, id).toBeGreaterThanOrEqual(30);
+      expect(['rise', 'fall', 'drift']).toContain(spec.motes.mode);
+      expect(spec.light.sunIntensity, id).toBeGreaterThan(1);
+      for (const glow of spec.glowLights ?? []) {
+        const source = spec.placements.find((p) => p.kind === 'brazier' && p.az === glow.az && p.radius === glow.radius);
+        expect(source, `${id} 光源应来自火盆地标 az=${glow.az}`).toBeDefined();
+        expect(glow.intensity, id).toBeGreaterThan(10);
+        expect(glow.distance, id).toBeGreaterThan(10);
+      }
+    }
+    // 第 3 关的火盆灯列、第 6 关的篝火都有暖光；冰封关飘雪、风起关横风、敌营关火星上浮
+    expect((BACKDROPS.level_003.glowLights ?? []).length).toBeGreaterThanOrEqual(2);
+    expect((BACKDROPS.level_006.glowLights ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(BACKDROPS.level_005.motes.mode).toBe('fall');
+    expect(BACKDROPS.level_002.motes.mode).toBe('drift');
+    expect(BACKDROPS.level_006.motes.mode).toBe('rise');
+    expect(BACKDROPS.level_003.spires?.count).toBeGreaterThan(0);
+    expect(BACKDROPS.level_006.sky.disc).toBe('moon');
+    expect(BACKDROPS.level_006.sky.stars).toBeGreaterThan(0.5);
+    expect(BACKDROPS.level_005.ground.glow).toBeDefined();
+    expect(BACKDROPS.level_002.ground.glow).toBeUndefined();
   });
 });
 

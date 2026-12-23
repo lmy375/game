@@ -1,0 +1,18 @@
+{
+  "name": "prayer_pole",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single tall weathered wooden prayer flag pole planted in a base of mossy rocks, colorful faded prayer flags in yellow red blue and white streaming from cords and a wooden crossbar, tattered cloth strips fluttering in the wind, ancient mountain shrine offering pole, standing upright, isolated dark fantasy environment prop, centered, plain background"
+  },
+  "jobId": "1527196096593281024",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "previewimage_1.png",
+    "file.glb"
+  ]
+}

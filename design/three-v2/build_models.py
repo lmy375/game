@@ -44,6 +44,12 @@ PLAN = {
     # 3D 背景地标（第一关「烽火独战」）：体积大、离镜头近，贴图给到 768
     "scenery_stele": ("scenery_stele", 768, 84),
     "scenery_banner": ("scenery_banner", 768, 84),
+    # 第 2~6 关 3D 背景地标（经幡柱 / 火盆柱 / 城楼 / 冰封碑 / 军帐）
+    "prayer_pole": ("scenery_prayer_pole", 768, 84),
+    "brazier_pillar": ("scenery_brazier", 768, 84),
+    "gate_tower": ("scenery_gate_tower", 768, 84),
+    "ice_obelisk": ("scenery_ice_obelisk", 768, 84),
+    "war_tent": ("scenery_war_tent", 768, 84),
 }
 
 

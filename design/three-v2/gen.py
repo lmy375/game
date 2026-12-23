@@ -82,6 +82,17 @@ JOBS = {
         prompt="A single ancient rune-carved stone stele monolith standing upright, tall weathered dark-grey granite slab with a large circular carved rune emblem near its top and eroded rune bands down the face, deep cracks, chipped edges, scorched soot marks, half-buried in a small jagged pile of broken rocks and rubble at its base, dark fantasy battlefield landmark prop, centered, facing forward, plain background"),
     "scenery_banner": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single tattered crimson-red war banner hanging from a leaning iron spear pole planted in a pile of scorched rubble and jagged rocks, torn ragged cloth strips with a faded gold emblem, burnt frayed edges, crooked crossbar, dark fantasy battlefield standard, standing upright, isolated game environment prop, centered, plain background"),
+    # ---- 3D backdrop landmarks for levels 002-006 ----
+    "prayer_pole": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single tall weathered wooden prayer flag pole planted in a base of mossy rocks, colorful faded prayer flags in yellow red blue and white streaming from cords and a wooden crossbar, tattered cloth strips fluttering in the wind, ancient mountain shrine offering pole, standing upright, isolated dark fantasy environment prop, centered, plain background"),
+    "brazier_pillar": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ancient stone fire brazier pillar, sturdy carved granite pedestal with a wide round iron fire bowl on top, stylized orange flames and glowing embers burning inside the bowl, weathered cracks and bronze bands, scorch marks, dark fantasy battlefield torch beacon, centered, upright, isolated environment prop, plain background"),
+    "gate_tower": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ancient Chinese fortress gate tower, square weathered grey stone watchtower with crenellated battlements, an arched dark wooden gate at the base, upturned tiled pavilion roof on top, tattered crimson banners hanging on the masonry walls, moss and battle scars, dark fantasy fortress landmark, centered, facing forward, plain background"),
+    "ice_obelisk": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ancient rune-carved stone pillar frozen in thick blue ice, tall broken dark stone obelisk wrapped in jagged translucent ice crystals and icicles, snow dusting, faint pale cyan frost runes carved on the stone, frozen wasteland ruin, standing upright, isolated dark fantasy environment prop, plain background"),
+    "war_tent": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single weathered military war tent of tan canvas, peaked ridge roof stretched over dark wooden poles with rope guy lines, tattered dark red pennant on the center pole, open entrance flap with warm lantern glow inside, a couple of wooden supply crates beside it, dark fantasy battlefield encampment prop, centered, isolated, plain background"),
 }
 
 # The crate test was submitted manually before this registry existed.
@@ -255,7 +266,9 @@ def cmd_poll(args):
 
 
 PRIORITY = [
-    # 12-22 起待生成：第一关 3D 背景地标（符文石碑、残破战旗）
+    # 12-23 待生成：第 2~6 关 3D 背景地标（经幡柱、火盆柱、城楼、冰封碑、军帐）
+    "prayer_pole", "brazier_pillar", "gate_tower", "ice_obelisk", "war_tent",
+    # 12-22 生成的第一关 3D 背景地标（已完成）
     "scenery_stele", "scenery_banner",
     # 12-21 补充的武器与服饰（已完成）
     "bow_archer", "sword_enemy",
