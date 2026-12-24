@@ -251,6 +251,50 @@ export const NIGHT_SOIL_GROUND: GroundPalette = {
   flecks: ['#5f5446', '#12100d'], glintChance: 0.22,
 };
 
+/** 第七关：峡道伏击（赤红丹霞岩土 + 火油裂隙余烬）。 */
+export const RED_CANYON_GROUND: GroundPalette = {
+  seed: 0x7a3301,
+  base: '#6a3024',
+  patches: ['#7d3a2a', '#58261c', '#914632', '#4a1f17', '#78372a', '#a5523a', '#3d1a14'],
+  streakLight: '#c97b52', streakDark: '#2a120d',
+  vein: '#1c0a07', cracks: 115,
+  glow: { line: '#ff6a24', hot: '#ffb050', accent: '#c9421c', emissive: '#ff7a30', intensity: 0.9 },
+  flecks: ['#e0a070', '#3a1e16'], glintChance: 0.24,
+};
+
+/** 第八关：城门血战（烟熏血渍石地 + 战火余烬）。 */
+export const WAR_STONE_GROUND: GroundPalette = {
+  seed: 0x8ba771,
+  base: '#453a36',
+  patches: ['#56463f', '#352c29', '#665149', '#2c2523', '#4d3f39', '#735c50', '#241e1c'],
+  streakLight: '#96796a', streakDark: '#1a1412',
+  vein: '#0f0b0a', cracks: 110,
+  glow: { line: '#ff6a2c', hot: '#ffb055', accent: '#b8472a', emissive: '#ff8038', intensity: 0.95 },
+  flecks: ['#b09a88', '#2c2420'], glintChance: 0.3,
+};
+
+/** 第九关：内城合围（夜色青石宫砖 + 灯火反光零星暖斑）。 */
+export const NIGHT_CITY_GROUND: GroundPalette = {
+  seed: 0x9c17e1,
+  base: '#2b2e3a',
+  patches: ['#343846', '#22242f', '#3f4250', '#1b1d27', '#30333f', '#474a58', '#171922'],
+  streakLight: '#5c6173', streakDark: '#0d0e14',
+  vein: '#08090d', cracks: 95,
+  glow: { line: '#ffaa55', hot: '#ffd08a', accent: '#c98a4a', emissive: '#ffb060', intensity: 0.55 },
+  flecks: ['#8a8fa3', '#1a1c25'], glintChance: 0.16,
+};
+
+/** 第十关：决战统帅（黑曜王座石地 + 熔火岩缝）。 */
+export const CRIMSON_HALL_GROUND: GroundPalette = {
+  seed: 0x1a3f0d,
+  base: '#2a1a1b',
+  patches: ['#3a2224', '#1e1214', '#4a2828', '#150d0f', '#33201f', '#5a2e28', '#120b0c'],
+  streakLight: '#7a4a42', streakDark: '#0d0708',
+  vein: '#080404', cracks: 112,
+  glow: { line: '#ff4a1a', hot: '#ff9a3a', accent: '#d2421e', emissive: '#ff5e28', intensity: 1.15 },
+  flecks: ['#b07868', '#201214'], glintChance: 0.24,
+};
+
 /** 3D 背景关卡规格表（键为 `level.backgroundId ?? level.id`）。 */
 export const BACKDROPS: Record<string, BackdropSpec> = {
   // -------------------------------------------------------------------------
@@ -651,6 +695,371 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'wall', az: 296, radius: 32.0, scale: 3.6, yaw: 24, sink: 0.2 },
       { kind: 'wall', az: 324, radius: 30.0, scale: 3.4, yaw: -22, sink: 0.2 },
       { kind: 'wall', az: 200, radius: 30.0, scale: 3.2, yaw: 12, sink: 0.2 },
+    ],
+  },
+
+  // -------------------------------------------------------------------------
+  // 第 7 关 · 峡道伏击 —— 丹霞赤壁：灼热赤岩峡谷、峰林石柱、尖木拒马、火油洼与残旗。
+  // -------------------------------------------------------------------------
+  level_007: {
+    sky: {
+      zenith: '#3a2230', mid: '#7a4030', horizon: '#d98a4e', glow: '#ffc070',
+      sunDir: [-0.3, 0.28, -0.9], cloudDark: '#5a3328', cloudLit: '#f0a565',
+      cloudCover: 0.3, glowStrength: 1.0,
+    },
+    fog: { color: '#b06a45', near: 54, far: 155 },
+    ground: RED_CANYON_GROUND,
+    groundTint: '#ecdcd3',
+    floorTint: '#f1e3da',
+    light: {
+      sun: '#ffcf9a', sunIntensity: 2.5,
+      hemiSky: '#f2c9a8', hemiGround: '#6a3526', hemiIntensity: 1.0,
+      rim: '#ff9a5e', rimIntensity: 1.1,
+    },
+    ridges: [
+      { radius: 50, base: 2.0, peaks: 8.0, color: '#5a2a20', seed: 6, jagged: 1.9, warm: '#e08048', warmMix: 0.5, warmth: 0.6 },
+      { radius: 72, base: 4.0, peaks: 13.0, color: '#8a4a34', seed: 11, jagged: 1.6, warm: '#f0a064', warmMix: 0.45, warmth: 0.6 },
+    ],
+    rocks: { count: 34, innerRadius: 17, outerRadius: 46, seed: 31, tones: ['#6b3226', '#57271e', '#7d3e2d'] },
+    // 赤岩峰林：细高丹霞石柱环列峡谷两侧
+    spires: {
+      count: 10, innerRadius: 22, outerRadius: 50, seed: 21, minHeight: 8, maxHeight: 17,
+      minWidth: 0.09, maxWidth: 0.17, tones: ['#6a2f22', '#55231a', '#7c3a28'],
+    },
+    motes: { mode: 'drift', count: 60, innerRadius: 13, outerRadius: 36, span: 13, speed: 0.06, seed: 11, color: '#ffc080', size: 0.85, direction: 15, additive: true, opacity: 0.65 },
+    glowLights: [
+      { az: 250, radius: 14.8, height: 1.4, color: '#ff9a4a', intensity: 44, distance: 20 },
+      { az: 270, radius: 13.9, height: 1.4, color: '#ff9a4a', intensity: 44, distance: 20 },
+      { az: 290, radius: 14.8, height: 1.4, color: '#ff9a4a', intensity: 44, distance: 20 },
+    ],
+    wallTint: '#b0705a',
+    placements: [
+      // 主景环：横在峡道上的尖木拒马 + 火油火盆 + 赤旗 + 岩块残垣
+      { kind: 'spike_barricade', az: 202, radius: 17.7, scale: 0.95, yaw: 6, tilt: 2 },
+      { kind: 'spike_barricade', az: 236, radius: 16.8, scale: 1.0, yaw: 4, tilt: -2 },
+      { kind: 'spike_barricade', az: 262, radius: 14.0, scale: 0.9, yaw: 0, tilt: 2 },
+      { kind: 'spike_barricade', az: 280, radius: 14.1, scale: 1.0, yaw: 0, tilt: -2 },
+      { kind: 'spike_barricade', az: 300, radius: 16.0, scale: 0.95, yaw: -4, tilt: 2 },
+      { kind: 'spike_barricade', az: 322, radius: 20.5, scale: 0.95, yaw: -8, tilt: 3 },
+      { kind: 'brazier', az: 222, radius: 20.4, scale: 0.9, yaw: 0 },
+      { kind: 'brazier', az: 250, radius: 14.8, scale: 0.95, yaw: 0 },
+      { kind: 'brazier', az: 270, radius: 13.9, scale: 0.95, yaw: 0 },
+      { kind: 'brazier', az: 290, radius: 14.8, scale: 0.95, yaw: 0 },
+      { kind: 'brazier', az: 310, radius: 18.1, scale: 0.9, yaw: 0 },
+      { kind: 'banner', az: 186, radius: 16.5, scale: 0.9, yaw: 8, tilt: 5 },
+      { kind: 'banner', az: 208, radius: 18.5, scale: 0.9, yaw: 4, tilt: -4 },
+      { kind: 'banner', az: 244, radius: 15.5, scale: 0.85, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 276, radius: 14.0, scale: 0.85, yaw: 0, tilt: -3 },
+      { kind: 'banner', az: 306, radius: 17.2, scale: 0.88, yaw: -4, tilt: 4 },
+      { kind: 'banner', az: 334, radius: 18.2, scale: 0.9, yaw: -8, tilt: 5 },
+      { kind: 'wall', az: 230, radius: 18.1, scale: 2.2, yaw: 16, sink: 0.22 },
+      { kind: 'wall', az: 296, radius: 15.5, scale: 2.2, yaw: -12, sink: 0.22 },
+      // 中远景：第二道拒马线与残旗（拉远 / 压低时补纵深）
+      { kind: 'spike_barricade', az: 220, radius: 21.0, scale: 1.1, yaw: 6, tilt: 2 },
+      { kind: 'spike_barricade', az: 256, radius: 20.0, scale: 1.05, yaw: 0, tilt: -2 },
+      { kind: 'spike_barricade', az: 284, radius: 20.0, scale: 1.05, yaw: 0, tilt: 2 },
+      { kind: 'spike_barricade', az: 318, radius: 21.0, scale: 1.1, yaw: -6, tilt: 3 },
+      { kind: 'spike_barricade', az: 190, radius: 22.0, scale: 1.0, yaw: 8, tilt: 3 },
+      { kind: 'spike_barricade', az: 150, radius: 24.0, scale: 1.0, yaw: 0, tilt: -2 },
+      { kind: 'spike_barricade', az: 110, radius: 23.0, scale: 1.0, yaw: 0, tilt: 2 },
+      { kind: 'spike_barricade', az: 70, radius: 24.0, scale: 1.0, yaw: 0, tilt: -2 },
+      { kind: 'spike_barricade', az: 34, radius: 25.0, scale: 1.0, yaw: 0, tilt: 2 },
+      { kind: 'brazier', az: 238, radius: 19.5, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 266, radius: 19.2, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 300, radius: 19.8, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 204, radius: 22.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 168, radius: 24.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 128, radius: 23.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 90, radius: 23.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 52, radius: 24.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 20, radius: 24.5, scale: 1.0, yaw: 0 },
+      { kind: 'banner', az: 200, radius: 23.0, scale: 1.05, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 232, radius: 22.0, scale: 1.05, yaw: 0, tilt: -3 },
+      { kind: 'banner', az: 280, radius: 22.0, scale: 1.05, yaw: 0, tilt: 3 },
+      { kind: 'banner', az: 320, radius: 23.0, scale: 1.05, yaw: 0, tilt: -4 },
+      { kind: 'banner', az: 176, radius: 23.0, scale: 1.0, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 140, radius: 24.0, scale: 1.0, yaw: 0, tilt: -4 },
+      { kind: 'banner', az: 100, radius: 23.0, scale: 1.0, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 62, radius: 24.0, scale: 1.0, yaw: 0, tilt: -4 },
+      { kind: 'banner', az: 28, radius: 24.5, scale: 1.0, yaw: 0, tilt: 4 },
+      // 外圈岩山残垣（远景剪影）
+      { kind: 'wall', az: 240, radius: 32.0, scale: 3.2, yaw: 16, sink: 0.24 },
+      { kind: 'wall', az: 270, radius: 36.0, scale: 4.2, yaw: 0, sink: 0.26 },
+      { kind: 'wall', az: 300, radius: 33.0, scale: 3.6, yaw: -18, sink: 0.24 },
+      { kind: 'wall', az: 330, radius: 31.0, scale: 3.2, yaw: 24, sink: 0.24 },
+      { kind: 'wall', az: 210, radius: 33.0, scale: 3.0, yaw: 10, sink: 0.24 },
+    ],
+  },
+
+  // -------------------------------------------------------------------------
+  // 第 8 关 · 城门血战 —— 镇关城门：烟熏血渍石地、重门洞开、城楼夹峙与成排赤旗火盆。
+  // -------------------------------------------------------------------------
+  level_008: {
+    sky: {
+      zenith: '#1e2430', mid: '#3a4452', horizon: '#8b6a55', glow: '#d98a55',
+      sunDir: [0.1, 0.22, -0.95], cloudDark: '#262d38', cloudLit: '#b07a58',
+      cloudCover: 0.2, disc: 'none', glowStrength: 0.85,
+    },
+    fog: { color: '#6f5a52', near: 54, far: 150 },
+    ground: WAR_STONE_GROUND,
+    groundTint: '#f3ece8',
+    floorTint: '#f0eae7',
+    light: {
+      sun: '#ffd0a8', sunIntensity: 2.35,
+      hemiSky: '#c9c2c4', hemiGround: '#4a3a34', hemiIntensity: 1.02,
+      rim: '#ff9a60', rimIntensity: 1.05,
+    },
+    ridges: [
+      { radius: 52, base: 1.6, peaks: 6.5, color: '#2c252c', seed: 3, jagged: 1.3, warm: '#8a5a40', warmMix: 0.4, warmth: 0.5 },
+      { radius: 74, base: 3.0, peaks: 9.5, color: '#4a3c40', seed: 9, jagged: 1.2, warm: '#b07850', warmMix: 0.4, warmth: 0.5 },
+    ],
+    rocks: { count: 28, innerRadius: 18, outerRadius: 46, seed: 37, tones: ['#4f4340', '#3e3432', '#5f504b'] },
+    motes: { mode: 'rise', count: 96, innerRadius: 14, outerRadius: 36, span: 8, speed: 0.075, seed: 13, color: '#ffb066', size: 0.9 },
+    glowLights: [
+      { az: 240, radius: 15.0, height: 1.4, color: '#ff9a52', intensity: 42, distance: 20 },
+      { az: 258, radius: 12.4, height: 1.4, color: '#ff9a52', intensity: 42, distance: 20 },
+      { az: 282, radius: 12.4, height: 1.4, color: '#ff9a52', intensity: 42, distance: 20 },
+      { az: 300, radius: 15.2, height: 1.4, color: '#ff9a52', intensity: 42, distance: 20 },
+    ],
+    wallTint: '#9a8a80',
+    placements: [
+      // 主景环：重门城堡居中 + 两翼城楼 + 赤旗 / 火盆 / 拒马 / 残垣
+      { kind: 'castle_gate', az: 270, radius: 11.4, scale: 0.95 },
+      { kind: 'gate_tower', az: 232, radius: 14.5, scale: 0.85, yaw: 6, tilt: 1 },
+      { kind: 'gate_tower', az: 308, radius: 14.5, scale: 0.85, yaw: -6, tilt: -1 },
+      { kind: 'banner', az: 190, radius: 19.1, scale: 0.92, yaw: 8, tilt: 4 },
+      { kind: 'banner', az: 205, radius: 20.8, scale: 0.95, yaw: 4, tilt: -3 },
+      { kind: 'banner', az: 226, radius: 15.9, scale: 0.92, yaw: 2, tilt: 3 },
+      { kind: 'banner', az: 246, radius: 13.6, scale: 0.9, yaw: 0, tilt: -2 },
+      { kind: 'banner', az: 294, radius: 13.6, scale: 0.9, yaw: 0, tilt: 2 },
+      { kind: 'banner', az: 318, radius: 17.0, scale: 0.92, yaw: -4, tilt: -3 },
+      { kind: 'brazier', az: 214, radius: 20.3, scale: 0.9, yaw: 0 },
+      { kind: 'brazier', az: 240, radius: 15.0, scale: 0.9, yaw: 0 },
+      { kind: 'brazier', az: 258, radius: 12.4, scale: 0.86, yaw: 0 },
+      { kind: 'brazier', az: 282, radius: 12.4, scale: 0.86, yaw: 0 },
+      { kind: 'brazier', az: 300, radius: 15.2, scale: 0.9, yaw: 0 },
+      { kind: 'brazier', az: 324, radius: 19.4, scale: 0.9, yaw: 0 },
+      { kind: 'spike_barricade', az: 222, radius: 17.0, scale: 0.95, yaw: 4, tilt: 2 },
+      { kind: 'spike_barricade', az: 250, radius: 14.6, scale: 0.9, yaw: 0, tilt: -2 },
+      { kind: 'spike_barricade', az: 290, radius: 14.6, scale: 0.9, yaw: 0, tilt: 2 },
+      { kind: 'spike_barricade', az: 313, radius: 15.6, scale: 0.95, yaw: -4, tilt: 2 },
+      { kind: 'wall', az: 208, radius: 22.2, scale: 2.4, yaw: 16, sink: 0.2 },
+      { kind: 'wall', az: 238, radius: 16.4, scale: 2.3, yaw: 4, sink: 0.2 },
+      { kind: 'wall', az: 302, radius: 16.6, scale: 2.3, yaw: -8, sink: 0.2 },
+      { kind: 'wall', az: 328, radius: 21.0, scale: 2.4, yaw: 22, sink: 0.2 },
+      // 中远景：第二重旗阵与火盆
+      { kind: 'banner', az: 226, radius: 22.5, scale: 1.05, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 268, radius: 18.6, scale: 1.05, yaw: 0, tilt: -3 },
+      { kind: 'banner', az: 294, radius: 19.2, scale: 1.05, yaw: 0, tilt: 3 },
+      { kind: 'banner', az: 320, radius: 23.5, scale: 1.05, yaw: 0, tilt: -4 },
+      { kind: 'banner', az: 198, radius: 23.5, scale: 1.05, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 164, radius: 24.0, scale: 1.0, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 128, radius: 23.0, scale: 1.0, yaw: 0, tilt: -4 },
+      { kind: 'banner', az: 92, radius: 22.0, scale: 1.0, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 58, radius: 23.0, scale: 1.0, yaw: 0, tilt: -4 },
+      { kind: 'banner', az: 28, radius: 24.0, scale: 1.0, yaw: 0, tilt: 4 },
+      { kind: 'brazier', az: 238, radius: 19.5, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 282, radius: 19.6, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 310, radius: 21.5, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 180, radius: 22.5, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 146, radius: 22.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 108, radius: 21.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 72, radius: 22.0, scale: 1.0, yaw: 0 },
+      { kind: 'spike_barricade', az: 216, radius: 22.6, scale: 1.05, yaw: 0, tilt: 2 },
+      { kind: 'spike_barricade', az: 258, radius: 18.0, scale: 1.05, yaw: 0, tilt: -2 },
+      { kind: 'spike_barricade', az: 286, radius: 18.2, scale: 1.05, yaw: 0, tilt: 2 },
+      { kind: 'spike_barricade', az: 316, radius: 22.0, scale: 1.05, yaw: 0, tilt: 2 },
+      { kind: 'spike_barricade', az: 188, radius: 22.0, scale: 1.0, yaw: 0, tilt: -2 },
+      { kind: 'spike_barricade', az: 142, radius: 23.0, scale: 1.0, yaw: 0, tilt: 2 },
+      { kind: 'spike_barricade', az: 60, radius: 24.0, scale: 1.0, yaw: 0, tilt: -2 },
+      // 外圈城墙残垣与远景城楼天际线（初始镜头在画框上方之外，拉远 / 压低时出现）
+      { kind: 'wall', az: 232, radius: 30.0, scale: 3.4, yaw: 16, sink: 0.22 },
+      { kind: 'wall', az: 264, radius: 34.0, scale: 4.2, yaw: 0, sink: 0.24 },
+      { kind: 'wall', az: 296, radius: 31.0, scale: 3.8, yaw: -14, sink: 0.22 },
+      { kind: 'wall', az: 326, radius: 30.0, scale: 3.4, yaw: 22, sink: 0.22 },
+      { kind: 'wall', az: 200, radius: 31.0, scale: 3.2, yaw: 10, sink: 0.22 },
+      { kind: 'gate_tower', az: 248, radius: 29.0, scale: 0.95, yaw: 0 },
+      { kind: 'gate_tower', az: 292, radius: 29.0, scale: 0.95, yaw: 0 },
+    ],
+  },
+
+  // -------------------------------------------------------------------------
+  // 第 9 关 · 内城合围 —— 内城夜围：深蓝夜空、楼阁林立、宫灯连点与亭台残垣。
+  // -------------------------------------------------------------------------
+  level_009: {
+    sky: {
+      zenith: '#0a1024', mid: '#16233f', horizon: '#4a3a52', glow: '#ffb070',
+      sunDir: [0.2, 0.16, -0.97], cloudDark: '#111a2e', cloudLit: '#6a5866',
+      cloudCover: 0.3, disc: 'moon', stars: 0.8, glowStrength: 0.85,
+    },
+    fog: { color: '#1b1e35', near: 58, far: 160 },
+    ground: NIGHT_CITY_GROUND,
+    groundTint: '#e8e8f2',
+    floorTint: '#e2e3ef',
+    light: {
+      sun: '#b9c6ee', sunIntensity: 1.95,
+      hemiSky: '#7f8fc0', hemiGround: '#2a2434', hemiIntensity: 1.0,
+      rim: '#ffb878', rimIntensity: 0.95,
+    },
+    ridges: [
+      { radius: 52, base: 1.2, peaks: 5.5, color: '#161c30', seed: 4, jagged: 1.15, warm: '#3a4060', warmMix: 0.35, warmth: 0.4 },
+      { radius: 74, base: 2.6, peaks: 8.5, color: '#242c48', seed: 10, jagged: 1.1, warm: '#5a5478', warmMix: 0.35, warmth: 0.4 },
+    ],
+    rocks: { count: 26, innerRadius: 16, outerRadius: 44, seed: 41, tones: ['#313543', '#272b38', '#3d4150'] },
+    motes: { mode: 'rise', count: 80, innerRadius: 13, outerRadius: 34, span: 6, speed: 0.07, seed: 17, color: '#ffcf8a', size: 0.8 },
+    glowLights: [
+      { az: 196, radius: 16.2, height: 2.4, color: '#ffb258', intensity: 38, distance: 19 },
+      { az: 244, radius: 17.3, height: 1.4, color: '#ffb258', intensity: 34, distance: 18 },
+      { az: 254, radius: 16.2, height: 2.4, color: '#ffb258', intensity: 38, distance: 19 },
+      { az: 286, radius: 16.2, height: 2.4, color: '#ffb258', intensity: 38, distance: 19 },
+      { az: 298, radius: 17.6, height: 1.4, color: '#ffb258', intensity: 34, distance: 18 },
+      { az: 346, radius: 16.0, height: 2.4, color: '#ffb258', intensity: 38, distance: 19 },
+    ],
+    wallTint: '#6f7590',
+    placements: [
+      // 主景环：一圈楼阁 + 宫灯柱 + 火盆 + 王城旗
+      { kind: 'pavilion', az: 188, radius: 15.7, scale: 0.72, yaw: 10 },
+      { kind: 'pavilion', az: 208, radius: 17.6, scale: 0.82, yaw: 6 },
+      { kind: 'pavilion', az: 238, radius: 18.3, scale: 0.88, yaw: 2 },
+      { kind: 'pavilion', az: 270, radius: 15.5, scale: 0.95, yaw: 0 },
+      { kind: 'pavilion', az: 302, radius: 18.3, scale: 0.88, yaw: -2 },
+      { kind: 'pavilion', az: 332, radius: 17.6, scale: 0.82, yaw: -6 },
+      { kind: 'lantern_post', az: 196, radius: 16.2, scale: 1.0, yaw: 4 },
+      { kind: 'lantern_post', az: 222, radius: 20.8, scale: 1.02, yaw: 0 },
+      { kind: 'lantern_post', az: 254, radius: 16.2, scale: 0.98, yaw: 0 },
+      { kind: 'lantern_post', az: 286, radius: 16.2, scale: 0.98, yaw: 0 },
+      { kind: 'lantern_post', az: 318, radius: 20.8, scale: 1.02, yaw: 0 },
+      { kind: 'lantern_post', az: 346, radius: 16.0, scale: 1.0, yaw: -4 },
+      { kind: 'brazier', az: 244, radius: 17.3, scale: 0.85, yaw: 0 },
+      { kind: 'brazier', az: 279, radius: 15.8, scale: 0.8, yaw: 0 },
+      { kind: 'brazier', az: 298, radius: 17.6, scale: 0.85, yaw: 0 },
+      { kind: 'banner', az: 212, radius: 22.0, scale: 0.9, yaw: 4, tilt: 3 },
+      { kind: 'banner', az: 328, radius: 22.0, scale: 0.9, yaw: -4, tilt: -3 },
+      { kind: 'wall', az: 198, radius: 21.5, scale: 2.4, yaw: 14, sink: 0.2 },
+      { kind: 'wall', az: 230, radius: 22.0, scale: 2.4, yaw: 6, sink: 0.2 },
+      { kind: 'wall', az: 310, radius: 22.0, scale: 2.4, yaw: -6, sink: 0.2 },
+      { kind: 'wall', az: 342, radius: 21.5, scale: 2.4, yaw: -14, sink: 0.2 },
+      // 中远景与外圈：更远的街巷灯柱与宫墙（部分仅在拉远 / 压低时入画）
+      { kind: 'lantern_post', az: 208, radius: 22.0, scale: 1.0, yaw: 0 },
+      { kind: 'lantern_post', az: 238, radius: 23.0, scale: 1.0, yaw: 0 },
+      { kind: 'lantern_post', az: 270, radius: 21.5, scale: 1.05, yaw: 0 },
+      { kind: 'lantern_post', az: 302, radius: 23.0, scale: 1.0, yaw: 0 },
+      { kind: 'lantern_post', az: 332, radius: 22.0, scale: 1.0, yaw: 0 },
+      { kind: 'lantern_post', az: 162, radius: 22.0, scale: 1.0, yaw: 0 },
+      { kind: 'lantern_post', az: 120, radius: 22.0, scale: 1.0, yaw: 0 },
+      { kind: 'lantern_post', az: 76, radius: 23.0, scale: 1.0, yaw: 0 },
+      { kind: 'lantern_post', az: 40, radius: 23.5, scale: 1.0, yaw: 0 },
+      { kind: 'lantern_post', az: 12, radius: 23.5, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 226, radius: 24.5, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 258, radius: 21.8, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 290, radius: 22.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 322, radius: 24.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 180, radius: 23.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 140, radius: 23.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 90, radius: 23.0, scale: 1.0, yaw: 0 },
+      { kind: 'brazier', az: 55, radius: 24.0, scale: 1.0, yaw: 0 },
+      { kind: 'banner', az: 200, radius: 25.0, scale: 1.05, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 246, radius: 24.0, scale: 1.05, yaw: 0, tilt: -3 },
+      { kind: 'banner', az: 280, radius: 23.5, scale: 1.05, yaw: 0, tilt: 3 },
+      { kind: 'banner', az: 314, radius: 25.0, scale: 1.05, yaw: 0, tilt: -4 },
+      { kind: 'pavilion', az: 226, radius: 31.0, scale: 1.0, yaw: 4 },
+      { kind: 'pavilion', az: 256, radius: 34.0, scale: 1.0, yaw: 0 },
+      { kind: 'pavilion', az: 286, radius: 34.0, scale: 1.0, yaw: 0 },
+      { kind: 'pavilion', az: 316, radius: 31.0, scale: 1.0, yaw: -4 },
+      { kind: 'pavilion', az: 190, radius: 30.0, scale: 0.95, yaw: 6 },
+      { kind: 'pavilion', az: 350, radius: 30.0, scale: 0.95, yaw: -6 },
+      { kind: 'wall', az: 232, radius: 28.0, scale: 3.2, yaw: 14, sink: 0.22 },
+      { kind: 'wall', az: 262, radius: 30.0, scale: 3.8, yaw: 0, sink: 0.24 },
+      { kind: 'wall', az: 294, radius: 28.5, scale: 3.4, yaw: -12, sink: 0.22 },
+      { kind: 'wall', az: 322, radius: 28.0, scale: 3.2, yaw: 20, sink: 0.22 },
+      { kind: 'wall', az: 200, radius: 29.0, scale: 3.0, yaw: 10, sink: 0.22 },
+    ],
+  },
+
+  // -------------------------------------------------------------------------
+  // 第 10 关 · 决战统帅 —— 决战王座：血色黑曜大厅、铁王座居中、巨幅赤旗、熔火火盆与尖刺铁柱。
+  // -------------------------------------------------------------------------
+  level_010: {
+    sky: {
+      zenith: '#140a12', mid: '#3a1418', horizon: '#7a2418', glow: '#ff5a28',
+      sunDir: [0.0, 0.14, -0.99], cloudDark: '#1a0b10', cloudLit: '#a8321e',
+      cloudCover: 0.26, disc: 'none', glowStrength: 1.08,
+    },
+    fog: { color: '#5a1e1a', near: 54, far: 155 },
+    ground: CRIMSON_HALL_GROUND,
+    groundTint: '#f0e6e4',
+    floorTint: '#eee4e2',
+    light: {
+      sun: '#ffb890', sunIntensity: 2.25,
+      hemiSky: '#c9928c', hemiGround: '#5a2018', hemiIntensity: 0.95,
+      rim: '#ff5a3a', rimIntensity: 1.3,
+    },
+    ridges: [
+      { radius: 50, base: 2.0, peaks: 9.5, color: '#1a0e14', seed: 5, jagged: 2.2, warm: '#8a2a1a', warmMix: 0.5, warmth: 0.55 },
+      { radius: 72, base: 4.0, peaks: 14.0, color: '#2e1820', seed: 9, jagged: 1.8, warm: '#b04028', warmMix: 0.45, warmth: 0.5 },
+    ],
+    rocks: { count: 28, innerRadius: 18, outerRadius: 46, seed: 43, tones: ['#2a1e22', '#20161a', '#352529'] },
+    // 黑曜尖刺石柱：环绕王座大厅的巨柱 / 铁刺剪影
+    spires: {
+      count: 10, innerRadius: 24, outerRadius: 50, seed: 31, minHeight: 9, maxHeight: 19,
+      minWidth: 0.06, maxWidth: 0.12, tones: ['#241820', '#1c1218', '#32222a'],
+    },
+    motes: { mode: 'rise', count: 120, innerRadius: 13, outerRadius: 36, span: 9, speed: 0.08, seed: 19, color: '#ff8a50', size: 0.95 },
+    glowLights: [
+      { az: 206, radius: 21.0, height: 1.4, color: '#ff7a42', intensity: 40, distance: 21 },
+      { az: 232, radius: 17.6, height: 1.4, color: '#ff7a42', intensity: 48, distance: 22 },
+      { az: 256, radius: 14.3, height: 1.4, color: '#ff7a42', intensity: 52, distance: 22 },
+      { az: 286, radius: 14.5, height: 1.4, color: '#ff7a42', intensity: 52, distance: 22 },
+      { az: 308, radius: 17.6, height: 1.4, color: '#ff7a42', intensity: 48, distance: 22 },
+    ],
+    wallTint: '#8a7068',
+    placements: [
+      // 主景环：铁王座居中 + 巨幅赤旗 + 熔火火盆 + 黑塔 / 殿墙
+      { kind: 'throne', az: 270, radius: 13.9, scale: 1.15, yaw: 0 },
+      { kind: 'banner', az: 186, radius: 19.0, scale: 1.0, yaw: 8, tilt: 4 },
+      { kind: 'banner', az: 214, radius: 22.5, scale: 1.05, yaw: 4, tilt: -3 },
+      { kind: 'banner', az: 246, radius: 15.2, scale: 1.1, yaw: 0, tilt: 3 },
+      { kind: 'banner', az: 292, radius: 15.0, scale: 1.1, yaw: 0, tilt: -3 },
+      { kind: 'banner', az: 320, radius: 22.5, scale: 1.0, yaw: -4, tilt: 4 },
+      { kind: 'brazier', az: 196, radius: 21.5, scale: 0.9, yaw: 0 },
+      { kind: 'brazier', az: 206, radius: 21.0, scale: 0.92, yaw: 0 },
+      { kind: 'brazier', az: 232, radius: 17.6, scale: 0.95, yaw: 0 },
+      { kind: 'brazier', az: 256, radius: 14.3, scale: 0.92, yaw: 0 },
+      { kind: 'brazier', az: 286, radius: 14.5, scale: 0.92, yaw: 0 },
+      { kind: 'brazier', az: 308, radius: 17.6, scale: 0.95, yaw: 0 },
+      { kind: 'gate_tower', az: 228, radius: 18.7, scale: 0.82, yaw: 6, tilt: 1 },
+      { kind: 'gate_tower', az: 310, radius: 18.1, scale: 0.82, yaw: -6, tilt: -1 },
+      { kind: 'wall', az: 222, radius: 20.7, scale: 2.6, yaw: 14, sink: 0.22 },
+      { kind: 'wall', az: 250, radius: 14.8, scale: 2.4, yaw: 4, sink: 0.22 },
+      { kind: 'wall', az: 290, radius: 14.8, scale: 2.4, yaw: -4, sink: 0.22 },
+      { kind: 'wall', az: 318, radius: 20.7, scale: 2.6, yaw: -14, sink: 0.22 },
+      // 中远景与外圈：第二圈火盆 / 巨旗 / 黑塔（部分拉远 / 压低时入画）
+      { kind: 'banner', az: 222, radius: 24.0, scale: 1.15, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 252, radius: 21.5, scale: 1.15, yaw: 0, tilt: -3 },
+      { kind: 'banner', az: 288, radius: 21.5, scale: 1.15, yaw: 0, tilt: 3 },
+      { kind: 'banner', az: 318, radius: 24.0, scale: 1.15, yaw: 0, tilt: -4 },
+      { kind: 'banner', az: 198, radius: 24.5, scale: 1.1, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 164, radius: 24.5, scale: 1.05, yaw: 0, tilt: -4 },
+      { kind: 'banner', az: 128, radius: 23.5, scale: 1.05, yaw: 0, tilt: 4 },
+      { kind: 'banner', az: 50, radius: 24.5, scale: 1.05, yaw: 0, tilt: -4 },
+      { kind: 'brazier', az: 244, radius: 19.0, scale: 1.05, yaw: 0 },
+      { kind: 'brazier', az: 262, radius: 18.4, scale: 1.05, yaw: 0 },
+      { kind: 'brazier', az: 278, radius: 18.4, scale: 1.05, yaw: 0 },
+      { kind: 'brazier', az: 296, radius: 19.0, scale: 1.05, yaw: 0 },
+      { kind: 'brazier', az: 214, radius: 24.0, scale: 1.05, yaw: 0 },
+      { kind: 'brazier', az: 326, radius: 25.0, scale: 1.05, yaw: 0 },
+      { kind: 'brazier', az: 180, radius: 23.5, scale: 1.05, yaw: 0 },
+      { kind: 'brazier', az: 142, radius: 23.5, scale: 1.05, yaw: 0 },
+      { kind: 'brazier', az: 100, radius: 23.0, scale: 1.05, yaw: 0 },
+      { kind: 'brazier', az: 58, radius: 24.0, scale: 1.05, yaw: 0 },
+      { kind: 'wall', az: 228, radius: 28.5, scale: 3.4, yaw: 16, sink: 0.24 },
+      { kind: 'wall', az: 256, radius: 30.0, scale: 4.0, yaw: 0, sink: 0.26 },
+      { kind: 'wall', az: 284, radius: 30.0, scale: 4.0, yaw: 0, sink: 0.26 },
+      { kind: 'wall', az: 312, radius: 28.5, scale: 3.4, yaw: -16, sink: 0.24 },
+      { kind: 'wall', az: 200, radius: 30.0, scale: 3.2, yaw: 10, sink: 0.24 },
+      { kind: 'gate_tower', az: 240, radius: 30.0, scale: 0.92, yaw: 0 },
+      { kind: 'gate_tower', az: 272, radius: 32.0, scale: 1.0, yaw: 0 },
+      { kind: 'gate_tower', az: 304, radius: 30.0, scale: 0.92, yaw: 0 },
     ],
   },
 };
@@ -1332,7 +1741,10 @@ export class Backdrop {
     });
     const minWidth = spec.minWidth ?? 0.10, maxWidth = spec.maxWidth ?? 0.20;
     for (let i = 0; i < spec.count; i++) {
-      const az = (i / spec.count) * Math.PI * 2 + (rand() - 0.5) * 0.55 + spec.seed * 0.7;
+      let az = (i / spec.count) * Math.PI * 2 + (rand() - 0.5) * 0.55 + spec.seed * 0.7;
+      // 初始镜头正前方（近侧 45°~135°）不放高石柱：避免拉远 / 压低时巨柱横在画面前景挡住棋盘。
+      const deg = ((az * 180 / Math.PI) % 360 + 360) % 360;
+      if (deg > 45 && deg < 135) az += Math.PI;
       let r = spec.innerRadius + rand() * (spec.outerRadius - spec.innerRadius);
       let x = Math.cos(az) * r, z = Math.sin(az) * r;
       let guard = 0;

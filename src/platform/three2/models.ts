@@ -11,7 +11,8 @@ export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lan
 export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer';
 export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer';
 export type PropId = 'crate' | 'wall';
-export type SceneryId = 'stele' | 'banner' | 'prayer_pole' | 'brazier' | 'gate_tower' | 'ice_obelisk' | 'war_tent';
+export type SceneryId = 'stele' | 'banner' | 'prayer_pole' | 'brazier' | 'gate_tower' | 'ice_obelisk' | 'war_tent'
+  | 'spike_barricade' | 'castle_gate' | 'pavilion' | 'throne' | 'lantern_post';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -118,6 +119,11 @@ const MODELS = {
   scenery_gate_tower: new URL('./models/scenery_gate_tower.glb', import.meta.url).href,
   scenery_ice_obelisk: new URL('./models/scenery_ice_obelisk.glb', import.meta.url).href,
   scenery_war_tent: new URL('./models/scenery_war_tent.glb', import.meta.url).href,
+  scenery_spike_barricade: new URL('./models/scenery_spike_barricade.glb', import.meta.url).href,
+  scenery_castle_gate: new URL('./models/scenery_castle_gate.glb', import.meta.url).href,
+  scenery_pavilion: new URL('./models/scenery_pavilion.glb', import.meta.url).href,
+  scenery_throne: new URL('./models/scenery_throne.glb', import.meta.url).href,
+  scenery_lantern_post: new URL('./models/scenery_lantern_post.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -220,4 +226,9 @@ export const SCENERY: Record<SceneryId, ScenerySpec> = {
   gate_tower: { url: model('scenery_gate_tower'), height: 6.4, yaw: 0 },
   ice_obelisk: { url: model('scenery_ice_obelisk'), height: 3.6, yaw: 0 },
   war_tent: { url: model('scenery_war_tent'), height: 4.0, yaw: 0 },
+  spike_barricade: { url: model('scenery_spike_barricade'), height: 2.6, yaw: 0 },
+  castle_gate: { url: model('scenery_castle_gate'), height: 7.2, yaw: 0 },
+  pavilion: { url: model('scenery_pavilion'), height: 7.0, yaw: 0 },
+  throne: { url: model('scenery_throne'), height: 4.6, yaw: 0 },
+  lantern_post: { url: model('scenery_lantern_post'), height: 4.4, yaw: 0 },
 };

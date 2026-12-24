@@ -93,6 +93,17 @@ JOBS = {
         prompt="A single ancient rune-carved stone pillar frozen in thick blue ice, tall broken dark stone obelisk wrapped in jagged translucent ice crystals and icicles, snow dusting, faint pale cyan frost runes carved on the stone, frozen wasteland ruin, standing upright, isolated dark fantasy environment prop, plain background"),
     "war_tent": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single weathered military war tent of tan canvas, peaked ridge roof stretched over dark wooden poles with rope guy lines, tattered dark red pennant on the center pole, open entrance flap with warm lantern glow inside, a couple of wooden supply crates beside it, dark fantasy battlefield encampment prop, centered, isolated, plain background"),
+    # ---- 3D backdrop landmarks for levels 007-010 ----
+    "spike_barricade": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single brutal wooden spike barricade of sharpened dark timber stakes lashed with heavy iron chains and coarse rope netting, jagged blackened iron-tipped spears angled outward, a torn crimson cloth strip caught on the spikes, stuck in a small pile of reddish canyon rocks, crude dark fantasy battlefield roadblock prop, centered, isolated, plain background"),
+    "castle_gate": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single massive ancient Chinese fortress gatehouse, heavy dark wooden double doors studded with iron and reinforced by an iron portcullis grid, flanked by thick battered grey stone walls with crenellated battlements and carved arch stonework, tattered crimson banners and round bronze-studded shields hanging on the walls, scorch marks and battle scars, dark fantasy castle gate landmark, centered, facing forward, plain background"),
+    "pavilion": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single elegant ancient Chinese two-tiered pavilion tower, dark aged timber columns and red lacquered beams, sweeping upturned blue-grey tiled roofs with ornate ridge ornaments and golden finials, carved wooden railings and warm glowing paper windows, weathered stone base platform with short steps, dark fantasy inner city landmark building, centered, facing forward, plain background"),
+    "throne": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single menacing warlord throne of blackened jagged iron and dark crimson stone, tall spiked high back with horn-like blades and a glowing ember-red demonic emblem, heavy blocky armrests, dark red tattered cloth on the seat, sharp iron spikes rising around a stepped dark stone dais, dark fantasy command hall centerpiece, centered, facing forward, plain background"),
+    "lantern_post": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ornate ancient Chinese palace lantern post, tall dark bronze and black lacquered wooden pillar on a carved stone pedestal base, elegant curved bracket holding a large hexagonal red-and-gold silk palace lantern glowing warm amber from within, small red tassel hanging below, decorative cloud carvings, dark fantasy inner city street lamp, standing upright, centered, isolated, plain background"),
 }
 
 # The crate test was submitted manually before this registry existed.
@@ -266,7 +277,9 @@ def cmd_poll(args):
 
 
 PRIORITY = [
-    # 12-23 待生成：第 2~6 关 3D 背景地标（经幡柱、火盆柱、城楼、冰封碑、军帐）
+    # 12-24 待生成：第 7~10 关 3D 背景地标（拒马、城门、楼阁、王座、宫灯柱）
+    "spike_barricade", "castle_gate", "pavilion", "throne", "lantern_post",
+    # 12-23 生成的第 2~6 关 3D 背景地标（已完成）
     "prayer_pole", "brazier_pillar", "gate_tower", "ice_obelisk", "war_tent",
     # 12-22 生成的第一关 3D 背景地标（已完成）
     "scenery_stele", "scenery_banner",

@@ -50,6 +50,12 @@ PLAN = {
     "gate_tower": ("scenery_gate_tower", 768, 84),
     "ice_obelisk": ("scenery_ice_obelisk", 768, 84),
     "war_tent": ("scenery_war_tent", 768, 84),
+    # 第 7~10 关 3D 背景地标（拒马 / 城门 / 楼阁 / 王座 / 宫灯柱）
+    "spike_barricade": ("scenery_spike_barricade", 768, 84),
+    "castle_gate": ("scenery_castle_gate", 768, 84),
+    "pavilion": ("scenery_pavilion", 768, 84),
+    "throne": ("scenery_throne", 768, 84),
+    "lantern_post": ("scenery_lantern_post", 768, 84),
 }
 
 

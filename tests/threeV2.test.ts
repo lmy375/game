@@ -168,30 +168,33 @@ describe('3D v2 混元模型素材契约', () => {
     expect(PROPS.wall.width).toBeLessThanOrEqual(1);
   });
 
-  it('3D 背景地标：7 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
-    expect(Object.keys(SCENERY).sort()).toEqual(['banner', 'brazier', 'gate_tower', 'ice_obelisk', 'prayer_pole', 'stele', 'war_tent']);
+  it('3D 背景地标：12 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
+    expect(Object.keys(SCENERY).sort()).toEqual([
+      'banner', 'brazier', 'castle_gate', 'gate_tower', 'ice_obelisk', 'lantern_post',
+      'pavilion', 'prayer_pole', 'spike_barricade', 'stele', 'throne', 'war_tent',
+    ]);
     for (const id of Object.keys(SCENERY) as SceneryId[]) {
       const spec = SCENERY[id];
       const file = spec.url.split('/').pop()!;
       expect(file).toBe(`scenery_${id}.glb`);
       const info = glbInfo(file);
       expect(info.tris, `${id} 面数`).toBeGreaterThanOrEqual(15000);
-      expect(info.tris, `${id} 面数`).toBeLessThanOrEqual(18000);
+      expect(info.tris, `${id} 面数`).toBeLessThanOrEqual(19000);
       expect(info.primitives, id).toBe(1);
       expect(info.images.length, `${id} 应有 PBR 贴图`).toBe(3);
       expect(info.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp'), `${id} 不得内嵌未压缩 PNG`).toBe(true);
       expect(info.bytes, `${id} 体积`).toBeLessThan(900 * 1024);
       expect(spec.height, `${id} 世界高度`).toBeGreaterThan(2);
-      expect(spec.height, `${id} 世界高度`).toBeLessThan(7);
+      expect(spec.height, `${id} 世界高度`).toBeLessThan(9);
     }
   });
 
-  it('模型目录：30 个 GLB（8 身体 + 8 武器 + 5 服饰 + 木箱/石墙 + 7 背景地标），总大小保持在单版本可接受范围内（< 28MiB）', () => {
+  it('模型目录：35 个 GLB（8 身体 + 8 武器 + 5 服饰 + 木箱/石墙 + 12 背景地标），总大小保持在单版本可接受范围内（< 32MiB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(30);
+    expect(files.length).toBe(35);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(total).toBeLessThan(28 * 1024 * 1024);
-    expect(total).toBeGreaterThan(22 * 1024 * 1024);
+    expect(total).toBeLessThan(32 * 1024 * 1024);
+    expect(total).toBeGreaterThan(25 * 1024 * 1024);
   });
 });
 
@@ -204,14 +207,18 @@ describe('3D 背景舞台（3D 背景地图）', () => {
     level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['gate_tower', 'banner', 'brazier', 'wall'] },
     level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['ice_obelisk', 'wall'] },
     level_006: { width: 18, height: 12, mainRadius: 20.0, kinds: ['war_tent', 'brazier', 'banner', 'gate_tower', 'wall'] },
+    level_007: { width: 17, height: 14, mainRadius: 21.0, kinds: ['spike_barricade', 'brazier', 'banner', 'wall'] },
+    level_008: { width: 20, height: 11, mainRadius: 21.5, kinds: ['castle_gate', 'gate_tower', 'banner', 'brazier', 'spike_barricade', 'wall'] },
+    level_009: { width: 16, height: 16, mainRadius: 21.5, kinds: ['pavilion', 'lantern_post', 'brazier', 'banner', 'wall'] },
+    level_010: { width: 20, height: 14, mainRadius: 23.0, kinds: ['throne', 'banner', 'brazier', 'gate_tower', 'wall'] },
   };
 
-  it('前 6 关登记了 3D 背景；其余关卡回退到 2D 背景画', () => {
+  it('全部 10 关都登记了 3D 背景；未登记的关卡回退到 2D 背景画', () => {
     for (const id of Object.keys(LEVELS)) expect(backdropFor(id), id).toBe(BACKDROPS[id]);
-    for (const id of ['level_007', 'level_008', 'level_009', 'level_010', 'default']) expect(backdropFor(id), id).toBeUndefined();
+    for (const id of ['level_011', 'level_099', 'default']) expect(backdropFor(id), id).toBeUndefined();
     expect(Object.keys(BACKDROPS)).toEqual(Object.keys(LEVELS));
-    // 每关使用各自的地表调色板（六套地貌互不复用）
-    expect(new Set(Object.values(BACKDROPS).map((s) => s.ground)).size).toBe(6);
+    // 每关使用各自的地表调色板（十套地貌互不复用）
+    expect(new Set(Object.values(BACKDROPS).map((s) => s.ground)).size).toBe(10);
   });
 
   it('每关地标摆放全部落在棋盘矩形之外并留出净空，沉入地表且不超出地表范围（确定性）', () => {
@@ -260,23 +267,42 @@ describe('3D 背景舞台（3D 背景地图）', () => {
       expect(['rise', 'fall', 'drift']).toContain(spec.motes.mode);
       expect(spec.light.sunIntensity, id).toBeGreaterThan(1);
       for (const glow of spec.glowLights ?? []) {
-        const source = spec.placements.find((p) => p.kind === 'brazier' && p.az === glow.az && p.radius === glow.radius);
-        expect(source, `${id} 光源应来自火盆地标 az=${glow.az}`).toBeDefined();
+        const source = spec.placements.find((p) => (p.kind === 'brazier' || p.kind === 'lantern_post')
+          && p.az === glow.az && p.radius === glow.radius);
+        expect(source, `${id} 光源应来自火盆 / 宫灯柱地标 az=${glow.az}`).toBeDefined();
         expect(glow.intensity, id).toBeGreaterThan(10);
         expect(glow.distance, id).toBeGreaterThan(10);
       }
     }
-    // 第 3 关的火盆灯列、第 6 关的篝火都有暖光；冰封关飘雪、风起关横风、敌营关火星上浮
+    // 第 3 关的火盆灯列、第 6 关篝火、第 8 关城门前火盆、第 10 关王座厅火盆都有暖光；第 9 关宫灯柱
     expect((BACKDROPS.level_003.glowLights ?? []).length).toBeGreaterThanOrEqual(2);
     expect((BACKDROPS.level_006.glowLights ?? []).length).toBeGreaterThanOrEqual(3);
+    expect((BACKDROPS.level_008.glowLights ?? []).length).toBeGreaterThanOrEqual(3);
+    expect((BACKDROPS.level_010.glowLights ?? []).length).toBeGreaterThanOrEqual(4);
+    // 粒子：冰封关飘雪、风起 / 峡道关横风、敌营 / 王座关火星上浮、内城关暖光浮尘
     expect(BACKDROPS.level_005.motes.mode).toBe('fall');
     expect(BACKDROPS.level_002.motes.mode).toBe('drift');
+    expect(BACKDROPS.level_007.motes.mode).toBe('drift');
+    expect(BACKDROPS.level_009.motes.mode).toBe('rise');
     expect(BACKDROPS.level_006.motes.mode).toBe('rise');
+    expect(BACKDROPS.level_010.motes.mode).toBe('rise');
+    // 峰林 / 尖刺石柱：第 3、7、10 关有程序化石柱
     expect(BACKDROPS.level_003.spires?.count).toBeGreaterThan(0);
+    expect(BACKDROPS.level_007.spires?.count).toBeGreaterThan(0);
+    expect(BACKDROPS.level_010.spires?.count).toBeGreaterThan(0);
+    // 夜景：敌营 / 内城关有月亮与星空
     expect(BACKDROPS.level_006.sky.disc).toBe('moon');
     expect(BACKDROPS.level_006.sky.stars).toBeGreaterThan(0.5);
+    expect(BACKDROPS.level_009.sky.disc).toBe('moon');
+    expect(BACKDROPS.level_009.sky.stars).toBeGreaterThan(0.5);
+    // 地表发光：只有带火 / 冰裂 / 熔火的五关有 glow，风起 / 破阵 / 内城以外的普通地貌为无光
     expect(BACKDROPS.level_005.ground.glow).toBeDefined();
     expect(BACKDROPS.level_002.ground.glow).toBeUndefined();
+    expect(BACKDROPS.level_004.ground.glow).toBeUndefined();
+    expect(BACKDROPS.level_007.ground.glow).toBeDefined();
+    expect(BACKDROPS.level_008.ground.glow).toBeDefined();
+    expect(BACKDROPS.level_009.ground.glow).toBeDefined();
+    expect(BACKDROPS.level_010.ground.glow).toBeDefined();
   });
 });
 

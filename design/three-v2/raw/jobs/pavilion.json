@@ -1,0 +1,18 @@
+{
+  "name": "pavilion",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single elegant ancient Chinese two-tiered pavilion tower, dark aged timber columns and red lacquered beams, sweeping upturned blue-grey tiled roofs with ornate ridge ornaments and golden finials, carved wooden railings and warm glowing paper windows, weathered stone base platform with short steps, dark fantasy inner city landmark building, centered, facing forward, plain background"
+  },
+  "jobId": "1527489960051007488",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "spike_barricade",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single brutal wooden spike barricade of sharpened dark timber stakes lashed with heavy iron chains and coarse rope netting, jagged blackened iron-tipped spears angled outward, a torn crimson cloth strip caught on the spikes, stuck in a small pile of reddish canyon rocks, crude dark fantasy battlefield roadblock prop, centered, isolated, plain background"
+  },
+  "jobId": "1527488765177700352",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

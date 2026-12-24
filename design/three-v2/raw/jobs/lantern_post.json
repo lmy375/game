@@ -1,0 +1,18 @@
+{
+  "name": "lantern_post",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single ornate ancient Chinese palace lantern post, tall dark bronze and black lacquered wooden pillar on a carved stone pedestal base, elegant curved bracket holding a large hexagonal red-and-gold silk palace lantern glowing warm amber from within, small red tassel hanging below, decorative cloud carvings, dark fantasy inner city street lamp, standing upright, centered, isolated, plain background"
+  },
+  "jobId": "1527491150075731968",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

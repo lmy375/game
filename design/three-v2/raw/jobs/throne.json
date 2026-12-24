@@ -1,0 +1,18 @@
+{
+  "name": "throne",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single menacing warlord throne of blackened jagged iron and dark crimson stone, tall spiked high back with horn-like blades and a glowing ember-red demonic emblem, heavy blocky armrests, dark red tattered cloth on the seat, sharp iron spikes rising around a stepped dark stone dais, dark fantasy command hall centerpiece, centered, facing forward, plain background"
+  },
+  "jobId": "1527489962299154432",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}

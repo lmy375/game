@@ -1,0 +1,18 @@
+{
+  "name": "castle_gate",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single massive ancient Chinese fortress gatehouse, heavy dark wooden double doors studded with iron and reinforced by an iron portcullis grid, flanked by thick battered grey stone walls with crenellated battlements and carved arch stonework, tattered crimson banners and round bronze-studded shields hanging on the walls, scorch marks and battle scars, dark fantasy castle gate landmark, centered, facing forward, plain background"
+  },
+  "jobId": "1527488767274852352",
+  "status": "DONE",
+  "files": [
+    "file.zip",
+    "previewimage.png",
+    "file.glb",
+    "previewimage_1.png"
+  ]
+}
