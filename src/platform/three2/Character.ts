@@ -4,6 +4,7 @@ import { BODIES, WEAPONS, type BodySpec, type GearSpec, type RoleId, type Weapon
 import { instantiateRigid, type Assets } from './Assets';
 import { PoseAnimator, MOTION_DURATIONS, type Motion } from './Animator';
 import { createChainRig, type SkeletonBones } from './Rig';
+import { WeaponTrail } from './Trail';
 import { cellWorld, facingAngle, angleTo } from '../three/coordinates';
 
 const smooth = THREE.MathUtils.smoothstep;
@@ -13,6 +14,12 @@ const qRoll = new THREE.Quaternion();
 const qFig = new THREE.Quaternion();
 const qHand = new THREE.Quaternion();
 const aimDir = new THREE.Vector3();
+const trailTip = new THREE.Vector3();
+const trailBase = new THREE.Vector3();
+
+/** 挥砍拖尾的色调：剑暖金、枪冰蓝、锤琥珀、杖月白。 */
+const TRAIL_TINT: Record<WeaponKind, number> = { blade: 0xffe2a6, spear: 0xbfe2ff, mace: 0xffb66b, staff: 0xcfe6ff, bow: 0xffe2a6 };
+const TRAIL_MOTIONS: ReadonlySet<Motion> = new Set<Motion>(['slash', 'thrust', 'smash', 'spin']);
 
 interface ChainGear {
   spec: GearSpec;
@@ -50,6 +57,8 @@ export class Character {
   private aimHand: 'R' | 'L' = 'R';
   private weaponKind: WeaponKind = 'blade';
   private aimRoll = 0;
+  private trail?: WeaponTrail;
+  private trailReach = 0;
   private hpFill = document.createElement('i');
   private hpText = document.createElement('small');
   private selection: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
@@ -115,6 +124,12 @@ export class Character {
       this.aimHand = weaponSpec.hand;
       this.weaponKind = weaponSpec.kind;
       this.aimRoll = weaponSpec.aimRoll ?? 0;
+      // 挥砍拖尾：从握把到武器尖端（模板空间 +Y，握点在原点、长度归一为 1）。
+      this.trailReach = (1 - weaponSpec.grip) * weaponSpec.length;
+      if (weaponSpec.kind !== 'bow') {
+        this.trail = new WeaponTrail(TRAIL_TINT[weaponSpec.kind]);
+        this.root.add(this.trail.mesh);
+      }
     }
     this.palms = palms;
 
@@ -213,6 +228,7 @@ export class Character {
     this.stance.rotation.y = -0.538 * Math.sin(this.root.rotation.y);
     this.root.visible = unit.hp > 0;
     this.label.hidden = unit.hp <= 0;
+    this.trail?.clear();
     if (unit.hp > 0) { this.dead = false; this.play('idle'); }
     this.label.dataset.status = unit.statuses.map((s) => ({ burn: '燃烧', stun: '眩晕', vulnerable: '破防' })[s.id]).join(' · ');
   }
@@ -263,6 +279,26 @@ export class Character {
         swayer.base.z + Math.sin(this.clock * speed * 1.15 + phase + 0.5) * amplitude * 0.6 * still,
       );
     }
+    this.updateTrail(delta, reducedMotion);
+  }
+  /** 挥砍拖尾：在挥砍 / 突刺 / 重砸 / 旋风期间逐帧记录武器「握把 → 尖端」线段并衰减。 */
+  private updateTrail(delta: number, reducedMotion: boolean): void {
+    const trail = this.trail;
+    if (!trail) return;
+    if (reducedMotion) { trail.clear(); return; }
+    const duration = MOTION_DURATIONS[this.motion];
+    const swing = TRAIL_MOTIONS.has(this.motion) && !this.dead
+      && this.elapsed > duration * 0.04 && this.elapsed < duration * 0.9;
+    if (swing && this.grip) {
+      this.figure.updateWorldMatrix(true, true);
+      // 握点在握把原点：内缘取握把稍下方（剑格/枪杆处），外缘取武器尖端。
+      trailBase.set(0, -0.02, 0).applyMatrix4(this.grip.matrixWorld);
+      trailTip.set(0, this.trailReach, 0).applyMatrix4(this.grip.matrixWorld);
+      this.root.worldToLocal(trailBase);
+      this.root.worldToLocal(trailTip);
+      trail.emit(trailBase, trailTip);
+    }
+    trail.update(delta);
   }
   /**
    * 武器瞄准轨：独立武器挂在手掌骨骼上，但招式里需要「刀尖指哪打哪」——
@@ -354,6 +390,8 @@ export class Character {
     this.materials.length = 0;
     for (const skeleton of this.skeletons) skeleton.dispose();
     this.skeletons.length = 0;
+    this.trail?.dispose();
+    this.trail = undefined;
     this.selection.geometry.dispose(); this.selection.material.dispose();
     this.direction.geometry.dispose(); this.shadow.geometry.dispose(); this.shadow.material.dispose();
     this.label.remove(); this.root.removeFromParent();

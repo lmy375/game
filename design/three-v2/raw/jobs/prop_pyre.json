@@ -1,0 +1,15 @@
+{
+  "name": "prop_pyre",
+  "spec": {
+    "kind": "text",
+    "model": "3.0",
+    "gen": "LowPoly",
+    "face": 10000,
+    "prompt": "A single small burned-out campfire pyre on the ground, a low ring of soot-blackened stones holding criss-crossed charred black logs, glowing orange embers and red cracks between the coals, scattered ash, no flames, extinguished bonfire, dark fantasy battlefield game prop, centered, plain background"
+  },
+  "jobId": "1527872596598644736",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

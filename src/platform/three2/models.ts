@@ -10,9 +10,9 @@ import type { MotionStyle } from './Animator';
 export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lancer' | 'enemy_soldier' | 'enemy_heavy' | 'enemy_archer';
 export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer';
 export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer';
-export type PropId = 'crate' | 'wall';
+export type PropId = 'crate' | 'wall' | 'trap' | 'pyre' | 'boulder';
 export type SceneryId = 'stele' | 'banner' | 'prayer_pole' | 'brazier' | 'gate_tower' | 'ice_obelisk' | 'war_tent'
-  | 'spike_barricade' | 'castle_gate' | 'pavilion' | 'throne' | 'lantern_post';
+  | 'spike_barricade' | 'castle_gate' | 'pavilion' | 'throne' | 'lantern_post' | 'shrine';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -112,6 +112,9 @@ const MODELS = {
   gear_quiver_archer: new URL('./models/gear_quiver_archer.glb', import.meta.url).href,
   prop_crate: new URL('./models/prop_crate.glb', import.meta.url).href,
   prop_wall: new URL('./models/prop_wall.glb', import.meta.url).href,
+  prop_trap: new URL('./models/prop_trap.glb', import.meta.url).href,
+  prop_pyre: new URL('./models/prop_pyre.glb', import.meta.url).href,
+  prop_boulder: new URL('./models/prop_boulder.glb', import.meta.url).href,
   scenery_stele: new URL('./models/scenery_stele.glb', import.meta.url).href,
   scenery_banner: new URL('./models/scenery_banner.glb', import.meta.url).href,
   scenery_prayer_pole: new URL('./models/scenery_prayer_pole.glb', import.meta.url).href,
@@ -124,6 +127,7 @@ const MODELS = {
   scenery_pavilion: new URL('./models/scenery_pavilion.glb', import.meta.url).href,
   scenery_throne: new URL('./models/scenery_throne.glb', import.meta.url).href,
   scenery_lantern_post: new URL('./models/scenery_lantern_post.glb', import.meta.url).href,
+  scenery_shrine: new URL('./models/scenery_shrine.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -211,11 +215,22 @@ export const GEARS: Record<GearId, GearSpec> = {
   },
 };
 
-/** 低面数棋盘道具（混元 LowPoly 生成）。 */
+/** 低面数棋盘道具（混元 LowPoly / PBR 生成）。 */
 export const PROPS: Record<PropId, PropSpec> = {
   crate: { url: model('prop_crate'), width: 0.8, yaw: 0 },
   wall: { url: model('prop_wall'), width: 0.93, yaw: 0 },
+  /** 陷阱格：平铺地面的铁刺符文陷阱（运行时另叠紫色符文光环与呼吸灯）。 */
+  trap: { url: model('prop_trap'), width: 0.82, yaw: 0 },
+  /** 火焰格：焦黑木柴与余烬底座，垫在火焰面片与火星之下。 */
+  pyre: { url: model('prop_pyre'), width: 0.78, yaw: 0 },
+  /** 障碍物变体：开裂的风化巨石，与木箱按格子坐标确定性混用。 */
+  boulder: { url: model('prop_boulder'), width: 0.9, yaw: 0 },
 };
+
+/** 障碍物外观：按关卡内的行优先序号交替使用木箱与巨石（第 2、4… 个为巨石），同一关必定两种都有。 */
+export function obstaclePropAt(index: number): 'crate' | 'boulder' {
+  return index % 2 === 1 ? 'boulder' : 'crate';
+}
 
 /** 3D 背景地标（混元 PBR 生成）：各关 3D 背景舞台上的主景物件（高度为世界单位，角色约 1.9）。 */
 export const SCENERY: Record<SceneryId, ScenerySpec> = {
@@ -231,4 +246,5 @@ export const SCENERY: Record<SceneryId, ScenerySpec> = {
   pavilion: { url: model('scenery_pavilion'), height: 7.0, yaw: 0 },
   throne: { url: model('scenery_throne'), height: 4.6, yaw: 0 },
   lantern_post: { url: model('scenery_lantern_post'), height: 4.4, yaw: 0 },
+  shrine: { url: model('scenery_shrine'), height: 5.0, yaw: 0 },
 };

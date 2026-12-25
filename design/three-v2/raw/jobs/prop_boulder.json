@@ -1,0 +1,15 @@
+{
+  "name": "prop_boulder",
+  "spec": {
+    "kind": "text",
+    "model": "3.0",
+    "gen": "LowPoly",
+    "face": 10000,
+    "prompt": "A single large jagged weathered stone boulder, cracked grey granite rock with rough chipped faces, one broken carved corner and patches of dark moss, heavy battlefield obstacle game prop, centered, plain background"
+  },
+  "jobId": "1527874433972256768",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

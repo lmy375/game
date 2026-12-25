@@ -7,7 +7,7 @@ import type { BattleState, LevelDef, Position } from '@core/index';
 import type { OverlayVM } from '../../interaction';
 import { Assets } from './Assets';
 import { Backdrop, backdropFor, planarGroundUv } from './Backdrop';
-import { PROPS } from './models';
+import { PROPS, obstaclePropAt } from './models';
 import { Character } from './Character';
 import { CELL, cellWorld, worldCell, boardFitDistance } from '../three/coordinates';
 import { Timeline } from '../three/Timeline';
@@ -15,6 +15,7 @@ import { Timeline } from '../three/Timeline';
 const key = (p: Position): string => `${p.x},${p.y}`;
 interface Floater { element: HTMLElement; point: THREE.Vector3; age: number; duration: number }
 interface Fire { points: THREE.Points; origins: THREE.Vector3[]; phase: Float32Array; flame: THREE.ShaderMaterial }
+interface TrapGlow { ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>; rune: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>; phase: number }
 
 /** 用一张程序化天空球给 PBR 模型提供环境反射（金属与法线贴图需要环境光才不显死黑）。 */
 function environmentTexture(renderer: THREE.WebGLRenderer): THREE.Texture {
@@ -51,6 +52,20 @@ function environmentTexture(renderer: THREE.WebGLRenderer): THREE.Texture {
   return env;
 }
 
+/** 陷阱贴地柔光贴图：白色径向渐变（材质再乘紫色，加色混合）。 */
+function radialGlowTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const g = canvas.getContext('2d')!;
+  const gradient = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gradient.addColorStop(0, 'rgba(255,255,255,0.85)');
+  gradient.addColorStop(0.42, 'rgba(255,255,255,0.32)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(canvas);
+}
+
 export class BattleScene {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
@@ -63,7 +78,10 @@ export class BattleScene {
   readonly world = new THREE.Group();
   readonly fx = new THREE.Group();
   private overlay = new THREE.Group();
-  private props = new Map<string, THREE.Mesh>();
+  private props = new Map<string, THREE.Object3D>();
+  private trapGlows: TrapGlow[] = [];
+  private readonly decalLoader = new THREE.TextureLoader();
+  private trapGlowMap?: THREE.CanvasTexture;
   private state?: BattleState;
   private land?: ReturnType<typeof makeBoard>;
   private backdrop?: Backdrop;
@@ -206,6 +224,17 @@ export class BattleScene {
       }
       positions.needsUpdate = true;
     }
+    if (this.trapGlows.length) {
+      // 陷阱符文光环：两圈反向缓转 + 明暗呼吸（减弱动效时静止）。
+      const clock = this.reducedMotion ? 0 : time * 0.001;
+      for (const glow of this.trapGlows) {
+        const pulse = 0.5 + 0.5 * Math.sin(clock * 2.1 + glow.phase);
+        glow.ring.rotation.z = clock * 0.5 + glow.phase;
+        glow.rune.rotation.z = -clock * 0.85 + glow.phase;
+        glow.ring.material.opacity = 0.34 + 0.32 * pulse;
+        glow.rune.material.opacity = 0.36 + 0.3 * (1 - pulse);
+      }
+    }
     this.onFrame?.();
     this.renderer.render(this.scene, this.camera);
   };
@@ -219,7 +248,7 @@ export class BattleScene {
     this.effects.light.intensity = 0;
     for (const actor of this.actors.values()) actor.dispose();
     this.actors.clear();
-    this.world.clear(); this.fx.clear(); this.clearOverlay(); this.props.clear();
+    this.world.clear(); this.fx.clear(); this.clearOverlay(); this.props.clear(); this.trapGlows = [];
     if (this.backdrop) { this.scene.remove(this.backdrop.group); this.backdrop.dispose(); this.backdrop = undefined; }
     this.scene.fog = null;
     this.ownedGeometries.forEach((g) => g.dispose()); this.ownedGeometries.clear();
@@ -296,8 +325,8 @@ export class BattleScene {
     this.ownedMaterials.add(line); this.ownedGeometries.add(this.land.grid);
     this.world.add(floor, rim, new THREE.LineSegments(this.land.grid, line));
 
-    // 道具：石墙与木箱均为混元 LowPoly 生成的 GLB（石墙 8.4k 面、木箱 8.7k 面）。
-    // 石墙保留 v1 程序化几何兜底：GLB 未加载（容错模式缺失）时退回原石材方块。
+    // 道具 / 地形：石墙、木箱、陷阱、火堆、巨石均为混元 LowPoly GLB（见 models.ts 的 PROPS）。
+    // 石墙保留 v1 程序化几何兜底；陷阱缺模型时回退 2D 贴花，火堆缺模型时只留贴花 + 火焰。
     const wallAsset = this.assets.hasProp('wall') ? this.assets.prop('wall') : null;
     const wallFallback = wallAsset ? null : makeProp('wall', frozen);
     if (wallFallback) this.ownedGeometries.add(wallFallback);
@@ -310,6 +339,9 @@ export class BattleScene {
     const wallGeometry = wallAsset?.geometry ?? wallFallback;
     const wallScale = CELL * PROPS.wall.width;
     const fireOrigins: THREE.Vector3[] = [];
+    let obstacles = 0;
+    // 巨石比木箱浅、在浅色石板 / 雪地上容易糊成一片：共用一份压暗材质提高辨识度。
+    let boulderMaterial: THREE.Material | undefined;
     for (const p of this.land.cells) {
       const terrain = state.board.terrainAt(p);
       if (terrain === 'wall') {
@@ -320,30 +352,55 @@ export class BattleScene {
         prop.rotation.y = (p.x + 3 * p.y) * Math.PI / 2;
         this.world.add(prop); this.props.set(key(p), prop);
       } else if (terrain === 'obstacle') {
-        const asset = this.assets.prop('crate');
-        const prop = new THREE.Mesh(asset.geometry, asset.material);
-        prop.castShadow = true; prop.receiveShadow = true;
-        prop.scale.setScalar(CELL * PROPS.crate.width);
-        prop.position.copy(cellWorld(p));
-        prop.rotation.y = ((p.x * 3 + p.y * 5) % 4) * Math.PI / 2 + 0.32;
-        this.world.add(prop); this.props.set(key(p), prop);
-      } else if (terrain === 'trap' || terrain === 'fire') {
-        if (!this.decals.has(terrain)) {
-          const texture = loader.load(terrainTextureUrls[terrain]);
-          texture.colorSpace = THREE.SRGBColorSpace;
-          this.decals.set(terrain, texture);
+        // 障碍物：木箱与混元巨石按关卡内行优先序号交替（同一关两种障碍都有）。
+        const kind = obstaclePropAt(obstacles++) === 'boulder' && this.assets.hasProp('boulder') ? 'boulder' : 'crate';
+        const asset = this.assets.prop(kind);
+        if (kind === 'boulder' && !boulderMaterial) {
+          const clone = (asset.material as THREE.MeshStandardMaterial).clone();
+          clone.color = clone.color.clone().multiplyScalar(0.78);
+          this.ownedMaterials.add(clone);
+          boulderMaterial = clone;
         }
-        const inset = new THREE.MeshBasicMaterial({ map: this.decals.get(terrain), transparent: true, depthWrite: false,
-          color: new THREE.Color(0xffffff).multiplyScalar(terrain === 'fire' ? 1.7 : 2.1) });
-        inset.onBeforeCompile = shader => {
-          shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
-            '#include <map_fragment>\n diffuseColor.a *= 1. - smoothstep(.34,.5,distance(vMapUv,vec2(.5)));');
-        };
-        const decal = this.ownMesh(new THREE.PlaneGeometry(CELL, CELL), inset);
-        decal.renderOrder = -1;
-        decal.rotation.x = -Math.PI / 2; decal.position.copy(cellWorld(p, 0.012));
-        decal.castShadow = false; this.world.add(decal); this.props.set(key(p), decal);
-        if (terrain === 'fire') fireOrigins.push(cellWorld(p));
+        const prop = new THREE.Mesh(asset.geometry, kind === 'boulder' ? boulderMaterial! : asset.material);
+        prop.castShadow = true; prop.receiveShadow = true;
+        prop.scale.setScalar(CELL * PROPS[kind].width);
+        prop.position.copy(cellWorld(p));
+        prop.rotation.y = kind === 'crate'
+          ? ((p.x * 3 + p.y * 5) % 4) * Math.PI / 2 + 0.32
+          : ((p.x * 5 + p.y * 7) % 8) * Math.PI / 4;
+        this.world.add(prop); this.props.set(key(p), prop);
+      } else if (terrain === 'fire') {
+        // 火焰格：余烬底光贴花 + 3D 柴堆底座（混元 GLB），火焰面片与火星由 buildFire 叠加。
+        const group = new THREE.Group();
+        group.position.copy(cellWorld(p));
+        group.add(this.decalMesh('fire'));
+        if (this.assets.hasProp('pyre')) {
+          const asset = this.assets.prop('pyre');
+          const pyre = new THREE.Mesh(asset.geometry, asset.material);
+          pyre.castShadow = true; pyre.receiveShadow = true;
+          pyre.scale.setScalar(CELL * PROPS.pyre.width);
+          pyre.position.y = 0.012;
+          pyre.rotation.y = ((p.x * 5 + p.y * 3) % 4) * Math.PI / 2 + 0.4;
+          group.add(pyre);
+        }
+        this.world.add(group); this.props.set(key(p), group);
+        fireOrigins.push(cellWorld(p));
+      } else if (terrain === 'trap') {
+        // 陷阱格：混元 3D 铁刺陷阱 + 程序化紫色符文光环（缺模型时回退 2D 贴花）。
+        const group = new THREE.Group();
+        group.position.copy(cellWorld(p));
+        if (this.assets.hasProp('trap')) {
+          const asset = this.assets.prop('trap');
+          const trap = new THREE.Mesh(asset.geometry, asset.material);
+          trap.castShadow = true; trap.receiveShadow = true;
+          trap.scale.setScalar(CELL * PROPS.trap.width);
+          trap.rotation.y = ((p.x * 3 + p.y * 5) % 4) * Math.PI / 2;
+          group.add(trap);
+        } else {
+          group.add(this.decalMesh('trap'));
+        }
+        this.addTrapGlow(group, p);
+        this.world.add(group); this.props.set(key(p), group);
       }
     }
     if (fireOrigins.length) this.buildFire(fireOrigins);
@@ -355,6 +412,51 @@ export class BattleScene {
   }
 
   private noise(x: number, y: number): number { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); }
+  private decalTexture(terrain: 'fire' | 'trap'): THREE.Texture {
+    let texture = this.decals.get(terrain);
+    if (!texture) {
+      texture = this.decalLoader.load(terrainTextureUrls[terrain]);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      this.decals.set(terrain, texture);
+    }
+    return texture;
+  }
+  /** 地形地面贴花（位于所属分组原点上方 0.012，圆形柔边淡出）。 */
+  private decalMesh(terrain: 'fire' | 'trap'): THREE.Mesh {
+    const inset = new THREE.MeshBasicMaterial({ map: this.decalTexture(terrain), transparent: true, depthWrite: false,
+      color: new THREE.Color(0xffffff).multiplyScalar(terrain === 'fire' ? 1.7 : 2.1) });
+    inset.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
+        '#include <map_fragment>\n diffuseColor.a *= 1. - smoothstep(.34,.5,distance(vMapUv,vec2(.5)));');
+    };
+    const decal = this.ownMesh(new THREE.PlaneGeometry(CELL, CELL), inset);
+    decal.renderOrder = -1;
+    decal.rotation.x = -Math.PI / 2; decal.position.y = 0.012;
+    decal.castShadow = false;
+    return decal;
+  }
+  /** 陷阱符文光环：贴地紫色柔光 + 外圈亮环 + 六边细环（draw 中反向缓转、明暗呼吸）。 */
+  private addTrapGlow(group: THREE.Group, p: Position): void {
+    this.trapGlowMap ??= radialGlowTexture();
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.56),
+      new THREE.MeshBasicMaterial({ map: this.trapGlowMap, color: 0x8836f5, transparent: true, opacity: 0.46,
+        blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.ownedGeometries.add(halo.geometry); this.ownedMaterials.add(halo.material);
+    halo.rotation.x = -Math.PI / 2; halo.position.y = 0.006; halo.renderOrder = 1;
+    const makeRing = (inner: number, outer: number, segments: number, opacity: number): TrapGlow['ring'] => {
+      const geometry = new THREE.RingGeometry(inner, outer, segments);
+      const material = new THREE.MeshBasicMaterial({ color: 0xa459ff, transparent: true, opacity, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending, depthWrite: false });
+      this.ownedGeometries.add(geometry); this.ownedMaterials.add(material);
+      const ring = new THREE.Mesh(geometry, material);
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.026; ring.renderOrder = 3;
+      return ring;
+    };
+    const ring = makeRing(0.64, 0.705, 56, 0.62);
+    const rune = makeRing(0.732, 0.768, 6, 0.46);
+    group.add(halo, ring, rune);
+    this.trapGlows.push({ ring, rune, phase: p.x * 0.7 + p.y * 1.3 });
+  }
   private buildFire(origins: THREE.Vector3[]): void {
     const count = origins.length * 22;
     const geometry = new THREE.BufferGeometry();
@@ -510,7 +612,7 @@ export class BattleScene {
     if (this.disposed) return;
     this.disposed = true; cancelAnimationFrame(this.frame); this.clearLevel(); this.observer.disconnect();
     this.controls.dispose(); this.effects.dispose(); this.assets.dispose(); this.sun.shadow.dispose();
-    this.environment?.dispose(); this.renderer.dispose();
+    this.environment?.dispose(); this.trapGlowMap?.dispose(); this.renderer.dispose();
     this.canvas.removeEventListener('webglcontextlost', this.handleContextLost); this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored);
     this.canvas.remove(); this.labels.remove();
   }

@@ -82,10 +82,7 @@ function spawn(role: RoleId): void {
 function frame(now: number): void {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (actor && !zeroPose) {
-    if (paused) actor.pose(0, true);
-    else actor.pose(dt, false);
-  }
+  if (actor && !zeroPose && !paused) actor.pose(dt, false);
   controls.update();
   renderer.render(scene, camera);
 }
@@ -123,14 +120,22 @@ async function boot(): Promise<void> {
   const motion = new URLSearchParams(location.search).get('motion');
   if (motion && actor) { actor.play(motion as never); paused = true; actor.pose(Number(new URLSearchParams(location.search).get('t') ?? 0.45), false); paused = false; }
   (window as never as { __lab: unknown }).__lab = {
-    setMotion: (motion: string, at?: number) => {
+    /** 逐帧推进到招式时刻 at（默认按 1/60s 步进），暂停自动播放以便定格检查姿势与拖尾。 */
+    setMotion: (motion: string, at?: number, step = 1 / 60) => {
       if (!actor) return;
       zeroPose = false;
       actor.play(motion as never);
-      if (at !== undefined) { paused = true; actor.pose(at, true); }
+      if (at !== undefined) {
+        paused = true;
+        for (let t = 0; t < at - 1e-6; t += step) actor.pose(Math.min(step, at - t), false);
+      } else paused = false;
+    },
+    trail: () => {
+      const trail = (actor as unknown as { trail?: { count: number; mesh: { visible: boolean } } } | undefined)?.trail;
+      return trail ? { count: trail.count, visible: trail.mesh.visible } : null;
     },
     tpose: () => { if (!actor) return; zeroPose = true; for (const bone of Object.values(actor.bones)) bone.rotation.set(0, 0, 0); actor.model.rotation.set(0, 0, 0); actor.model.position.set(0, 0, 0); actor.model.scale.setScalar(1); },
-    resume: () => { zeroPose = false; },
+    resume: () => { zeroPose = false; paused = false; el('freeze').classList.remove('on'); },
     skeleton: (on: boolean) => { if (helper) helper.visible = on; },
     camera: setCamera,
     cam: (x: number, y: number, z: number, tx = 0, ty = 1.05, tz = 0) => { camera.position.set(x, y, z); controls.target.set(tx, ty, tz); controls.update(); },

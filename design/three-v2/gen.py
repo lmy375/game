@@ -104,6 +104,18 @@ JOBS = {
         prompt="A single menacing warlord throne of blackened jagged iron and dark crimson stone, tall spiked high back with horn-like blades and a glowing ember-red demonic emblem, heavy blocky armrests, dark red tattered cloth on the seat, sharp iron spikes rising around a stepped dark stone dais, dark fantasy command hall centerpiece, centered, facing forward, plain background"),
     "lantern_post": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single ornate ancient Chinese palace lantern post, tall dark bronze and black lacquered wooden pillar on a carved stone pedestal base, elegant curved bracket holding a large hexagonal red-and-gold silk palace lantern glowing warm amber from within, small red tassel hanging below, decorative cloud carvings, dark fantasy inner city street lamp, standing upright, centered, isolated, plain background"),
+    # ---- 3D board terrain props (12-25): trap tile / fire tile base / obstacle variant ----
+    "prop_trap": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
+        prompt="A single circular ancient iron floor spike trap lying flat on the ground, heavy rusted iron ring rim with a circle of jagged upward iron spikes surrounding a glowing violet rune stone at the center, scratched dark metal plates, dark fantasy dungeon trap game prop, centered, plain background"),
+    "prop_pyre": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
+        prompt="A single small burned-out campfire pyre on the ground, a low ring of soot-blackened stones holding criss-crossed charred black logs, glowing orange embers and red cracks between the coals, scattered ash, no flames, extinguished bonfire, dark fantasy battlefield game prop, centered, plain background"),
+    "prop_boulder": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
+        prompt="A single large jagged weathered stone boulder, cracked grey granite rock with rough chipped faces, one broken carved corner and patches of dark moss, heavy battlefield obstacle game prop, centered, plain background"),
+    # ---- 3D backdrop landmarks (12-25): level_002 wind shrine（同日的 scenery_bridge_arch 质量不合格，未采用）----
+    "scenery_shrine": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single small ancient mountain wind shrine, weathered grey stone base with short mossy steps, aged dark timber columns, sweeping upturned blue-grey tiled roof with ornate ridge and gold finial, small bronze wind bells and faded paper wind ribbons hanging from the eaves, moss and weather stains, dark fantasy shrine landmark, centered, facing forward, plain background"),
+    "scenery_bridge_arch": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ancient Chinese stone arch bridge spanning a gap, high semicircular stone arch built from weathered grey granite blocks, carved stone balustrade with worn posts and broken railing sections, one end collapsed into a pile of rubble, thick patches of moss and deep cracks, dark fantasy canyon bridge landmark, side view, centered, plain background"),
 }
 
 # The crate test was submitted manually before this registry existed.
@@ -277,7 +289,10 @@ def cmd_poll(args):
 
 
 PRIORITY = [
-    # 12-24 待生成：第 7~10 关 3D 背景地标（拒马、城门、楼阁、王座、宫灯柱）
+    # 12-25 待生成：棋盘地形 3D 道具（陷阱 / 火堆 / 巨石）+ 第 2/3 关主景（神龛 / 断桥拱洞）
+    "prop_trap", "prop_pyre", "prop_boulder", "scenery_shrine",
+    # 12-25 的 scenery_bridge_arch 生成质量不合格（大型切片底板/破洞），未采用，记录置 FAIL；如需重做补回本行
+    # 12-24 生成的第 7~10 关 3D 背景地标（已完成）
     "spike_barricade", "castle_gate", "pavilion", "throne", "lantern_post",
     # 12-23 生成的第 2~6 关 3D 背景地标（已完成）
     "prayer_pole", "brazier_pillar", "gate_tower", "ice_obelisk", "war_tent",

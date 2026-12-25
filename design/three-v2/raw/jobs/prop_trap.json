@@ -1,0 +1,15 @@
+{
+  "name": "prop_trap",
+  "spec": {
+    "kind": "text",
+    "model": "3.0",
+    "gen": "LowPoly",
+    "face": 10000,
+    "prompt": "A single circular ancient iron floor spike trap lying flat on the ground, heavy rusted iron ring rim with a circle of jagged upward iron spikes surrounding a glowing violet rune stone at the center, scratched dark metal plates, dark fantasy dungeon trap game prop, centered, plain background"
+  },
+  "jobId": "1527872594207907840",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

@@ -41,6 +41,10 @@ PLAN = {
     # 低面数道具
     "crate": ("prop_crate", 512, 84),
     "wall_block": ("prop_wall", 512, 84),
+    # 棋盘地形 3D 道具（12-25）：陷阱 / 火堆底座 / 巨石障碍
+    "prop_trap": ("prop_trap", 512, 84),
+    "prop_pyre": ("prop_pyre", 512, 84),
+    "prop_boulder": ("prop_boulder", 512, 84),
     # 3D 背景地标（第一关「烽火独战」）：体积大、离镜头近，贴图给到 768
     "scenery_stele": ("scenery_stele", 768, 84),
     "scenery_banner": ("scenery_banner", 768, 84),
@@ -56,6 +60,8 @@ PLAN = {
     "pavilion": ("scenery_pavilion", 768, 84),
     "throne": ("scenery_throne", 768, 84),
     "lantern_post": ("scenery_lantern_post", 768, 84),
+    # 第 2 关主景补充（12-25）：山巅风起神龛（断桥拱洞 scenery_bridge_arch 生成质量不合格，未采用）
+    "scenery_shrine": ("scenery_shrine", 768, 84),
 }
 
 

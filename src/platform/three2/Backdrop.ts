@@ -388,13 +388,13 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'prayer_pole', az: 184, radius: 14.8, scale: 0.9, yaw: 8, tilt: 3 },
       { kind: 'prayer_pole', az: 194, radius: 15.2, scale: 0.86, yaw: 4, tilt: -3 },
       { kind: 'prayer_pole', az: 248, radius: 12.3, scale: 0.9, yaw: 2, tilt: 4 },
-      { kind: 'prayer_pole', az: 266, radius: 11.5, scale: 0.84, yaw: -4, tilt: -2 },
-      { kind: 'prayer_pole', az: 284, radius: 11.8, scale: 0.9, yaw: -6, tilt: 4 },
       { kind: 'prayer_pole', az: 302, radius: 13.5, scale: 0.82, yaw: -8, tilt: 5 },
       { kind: 'prayer_pole', az: 315, radius: 16.1, scale: 0.84, yaw: -10, tilt: 4 },
+      // 主景中心：山巅风起神龛（经幡柱阵中央，初始镜头内完整入画；两侧低矮石墙做龛基残垣）
+      { kind: 'shrine', az: 270, radius: 12.4, scale: 0.8, yaw: 0 },
       { kind: 'wall', az: 220, radius: 17.4, scale: 2.4, yaw: 14, sink: 0.2 },
-      { kind: 'wall', az: 262, radius: 11.5, scale: 1.9, yaw: 4, sink: 0.22 },
-      { kind: 'wall', az: 296, radius: 12.7, scale: 2.1, yaw: -10, sink: 0.2 },
+      { kind: 'wall', az: 258, radius: 13.3, scale: 1.9, yaw: 8, sink: 0.22 },
+      { kind: 'wall', az: 282, radius: 13.3, scale: 1.9, yaw: -8, sink: 0.22 },
       // 中远景
       { kind: 'prayer_pole', az: 214, radius: 20.5, scale: 0.98, yaw: 0, tilt: 4 },
       { kind: 'prayer_pole', az: 238, radius: 20.0, scale: 1.02, yaw: 0, tilt: -4 },

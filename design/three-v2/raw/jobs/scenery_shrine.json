@@ -1,0 +1,15 @@
+{
+  "name": "scenery_shrine",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single small ancient mountain wind shrine, weathered grey stone base with short mossy steps, aged dark timber columns, sweeping upturned blue-grey tiled roof with ornate ridge and gold finial, small bronze wind bells and faded paper wind ribbons hanging from the eaves, moss and weather stains, dark fantasy shrine landmark, centered, facing forward, plain background"
+  },
+  "jobId": "1527874583763427328",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

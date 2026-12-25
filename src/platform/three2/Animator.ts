@@ -103,9 +103,9 @@ export class PoseAnimator {
     // 旋风
     spine.x += 0.06 * spin;
     // 受击
-    spine.x += -0.30 * recoil;
-    chest.x += -0.14 * recoil;
-    head.x += -0.16 * recoil;
+    spine.x += -0.34 * recoil;
+    chest.x += -0.16 * recoil;
+    head.x += -0.18 * recoil;
     // 格挡
     spine.x += 0.18 * brace;
     chest.x += 0.10 * brace;
@@ -237,7 +237,7 @@ export class PoseAnimator {
       position: [
         .018 * step - .076 * windup * Math.abs(sweep),
         .041 * Math.abs(step) - .068 * brace - .043 * Math.abs(thrust) - .038 * spin,
-        .116 * thrust - .064 * recoil,
+        .116 * thrust + .055 * sweep + .048 * smash - .105 * recoil,
       ],
       scale: m === 'death' ? 1 - smooth(t, .78, 1) : 1,
     };

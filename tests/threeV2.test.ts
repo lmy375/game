@@ -3,11 +3,12 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import * as THREE from 'three';
-import { BODIES, WEAPONS, GEARS, PROPS, SCENERY, type RoleId, type WeaponId, type GearId, type SceneryId } from '../src/platform/three2/models';
+import { BODIES, WEAPONS, GEARS, PROPS, SCENERY, obstaclePropAt, type RoleId, type WeaponId, type GearId, type SceneryId } from '../src/platform/three2/models';
 import { BACKDROPS, BACKDROP_GROUND_Y, backdropFor, distanceOutsideRect, resolvePlacements } from '../src/platform/three2/Backdrop';
 import { CELL } from '../src/platform/three/coordinates';
 import { calibrateLayout, humanoidWeights, dominantBone, buildSkeleton, normalizeParts, createChainRig, boneRestPositions, BONE_NAMES, SLENDER_PROFILE, CHIBI_PROFILE, BULKY_PROFILE } from '../src/platform/three2/Rig';
 import { PoseAnimator, MOTION_DURATIONS } from '../src/platform/three2/Animator';
+import { WeaponTrail } from '../src/platform/three2/Trail';
 import {
   forgeStaffFire, forgeStaffWind, forgeStaffIce, forgeSpearLancer, forgeSwordEnemy, forgeMaceHeavy, forgeBowArcher,
   forgeCapeLancer, forgeCapeFire, forgeIceWings, forgeShieldHeavy, forgeQuiverArcher,
@@ -154,8 +155,10 @@ describe('3D v2 混元模型素材契约', () => {
     expect(GEARS.shield_heavy.slot).toBe('foreArmL');
   });
 
-  it('低面数道具：混元 LowPoly 木箱与石墙均 < 10k 面且贴图压缩到 512', () => {
-    for (const [id, minTris, bytes] of [['crate', 1000, 500], ['wall', 5000, 500]] as const) {
+  it('低面数道具：混元 LowPoly 木箱 / 石墙 / 陷阱 / 火堆 / 巨石均 < 10k 面且贴图压缩到 512', () => {
+    for (const [id, minTris, bytes] of [
+      ['crate', 1000, 500], ['wall', 5000, 500], ['trap', 1000, 650], ['pyre', 1000, 650], ['boulder', 500, 650],
+    ] as const) {
       const prop = glbInfo(PROPS[id].url.split('/').pop()!);
       expect(prop.tris, `${id} 面数上限`).toBeLessThan(10000);
       expect(prop.tris, `${id} 面数下限`).toBeGreaterThan(minTris);
@@ -163,15 +166,26 @@ describe('3D v2 混元模型素材契约', () => {
       expect(prop.images.length, id).toBe(1);
       expect(prop.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp')).toBe(true);
     }
-    expect(Object.keys(PROPS).sort()).toEqual(['crate', 'wall']);
+    expect(Object.keys(PROPS).sort()).toEqual(['boulder', 'crate', 'pyre', 'trap', 'wall']);
     expect(PROPS.wall.width).toBeGreaterThan(0.8);
     expect(PROPS.wall.width).toBeLessThanOrEqual(1);
+    // 棋盘地形道具尺寸：陷阱与火堆占满格子大半，巨石与木箱相当。
+    expect(PROPS.trap.width).toBeGreaterThanOrEqual(0.7);
+    expect(PROPS.trap.width).toBeLessThanOrEqual(0.85);
+    expect(PROPS.pyre.width).toBeGreaterThanOrEqual(0.7);
+    expect(PROPS.pyre.width).toBeLessThanOrEqual(0.85);
+    // 巨石略大于木箱，保证在浅色石板 / 雪地上也能读出「挡路障碍」
+    expect(PROPS.boulder.width).toBeGreaterThanOrEqual(0.85);
+    expect(PROPS.boulder.width).toBeLessThanOrEqual(0.95);
+    expect(PROPS.boulder.width).toBeGreaterThan(PROPS.crate.width);
+    // 障碍物外观：按行优先序号交替（同一关两种都有），1 个障碍物的关卡只出木箱。
+    expect([0, 1, 2, 3, 4].map(obstaclePropAt)).toEqual(['crate', 'boulder', 'crate', 'boulder', 'crate']);
   });
 
-  it('3D 背景地标：12 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
+  it('3D 背景地标：13 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
     expect(Object.keys(SCENERY).sort()).toEqual([
       'banner', 'brazier', 'castle_gate', 'gate_tower', 'ice_obelisk', 'lantern_post',
-      'pavilion', 'prayer_pole', 'spike_barricade', 'stele', 'throne', 'war_tent',
+      'pavilion', 'prayer_pole', 'shrine', 'spike_barricade', 'stele', 'throne', 'war_tent',
     ]);
     for (const id of Object.keys(SCENERY) as SceneryId[]) {
       const spec = SCENERY[id];
@@ -189,9 +203,9 @@ describe('3D v2 混元模型素材契约', () => {
     }
   });
 
-  it('模型目录：35 个 GLB（8 身体 + 8 武器 + 5 服饰 + 木箱/石墙 + 12 背景地标），总大小保持在单版本可接受范围内（< 32MiB）', () => {
+  it('模型目录：39 个 GLB（8 身体 + 8 武器 + 5 服饰 + 5 道具 + 13 背景地标），总大小保持在单版本可接受范围内（< 32MiB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(35);
+    expect(files.length).toBe(39);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
     expect(total).toBeLessThan(32 * 1024 * 1024);
     expect(total).toBeGreaterThan(25 * 1024 * 1024);
@@ -202,7 +216,7 @@ describe('3D 背景舞台（3D 背景地图）', () => {
   /** 已落地的 3D 背景关卡：棋盘尺寸（格）、初始镜头主景环半径上限、该关应出现的地标种类。 */
   const LEVELS: Record<string, { width: number; height: number; mainRadius: number; kinds: SceneryId[] | (SceneryId | 'wall')[] }> = {
     level_001: { width: 14, height: 10, mainRadius: 16.5, kinds: ['stele', 'banner', 'wall'] },
-    level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'wall'] },
+    level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'shrine', 'wall'] },
     level_003: { width: 18, height: 9, mainRadius: 15.0, kinds: ['brazier', 'banner', 'wall'] },
     level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['gate_tower', 'banner', 'brazier', 'wall'] },
     level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['ice_obelisk', 'wall'] },
@@ -516,6 +530,53 @@ describe('3D v2 骨骼动画', () => {
     still.pose('idle', 0.5, 1.3, true);
     expect(a.bones.chest.rotation.x).not.toBeCloseTo(b.bones.chest.rotation.x, 4);
     expect(a.bones.head.rotation.y).not.toBeCloseTo(b.bones.head.rotation.y, 4);
+  });
+});
+
+describe('3D v2 武器挥砍拖尾（WeaponTrail）', () => {
+  const base = new THREE.Vector3(0, 1, 0);
+  it('单帧不成带，两帧起显示丝带；尖端最亮、握把淡出，段数随采样增长', () => {
+    const trail = new WeaponTrail(0xffe2a6, { capacity: 8, life: 0.2 });
+    expect(trail.mesh.visible).toBe(false);
+    trail.emit(base, new THREE.Vector3(0, 1, 1));
+    trail.update(0.016);
+    expect(trail.count).toBe(1);
+    expect(trail.mesh.visible).toBe(false);
+    for (let i = 1; i <= 3; i++) {
+      trail.emit(base, new THREE.Vector3(i * 0.25, 1, 1));
+      trail.update(0.016);
+    }
+    expect(trail.count).toBe(4);
+    expect(trail.mesh.visible).toBe(true);
+    expect(trail.mesh.geometry.drawRange.count).toBe((4 - 1) * 6);
+    const colors = trail.mesh.geometry.attributes.color as THREE.BufferAttribute;
+    // 最新采样（顶点 0/1）：握把端几乎透明、尖端最亮
+    expect(colors.getW(0)).toBeLessThan(0.05);
+    expect(colors.getW(1)).toBeGreaterThan(0.25);
+    // 越旧的采样越暗
+    expect(colors.getW(1)).toBeGreaterThan(colors.getW(7));
+    // 旧采样位置确实来自各自那一帧（丝带跟随扫过的轨迹）
+    const positions = trail.mesh.geometry.attributes.position as THREE.BufferAttribute;
+    expect(positions.getX(1)).toBeCloseTo(0.75, 5);
+    expect(positions.getX(7)).toBeCloseTo(0, 5);
+    trail.dispose();
+  });
+
+  it('超过容量时丢弃最旧采样；停止记录后按寿命衰减到自动隐藏；clear 立刻清空', () => {
+    const trail = new WeaponTrail(0xbfe2ff, { capacity: 5, life: 0.15 });
+    for (let i = 0; i < 20; i++) { trail.emit(base, new THREE.Vector3(i * 0.1, 1.2, 1)); trail.update(0.001); }
+    expect(trail.count).toBe(5);
+    trail.update(0.16);
+    expect(trail.count).toBe(0);
+    expect(trail.mesh.visible).toBe(false);
+    expect(trail.mesh.geometry.drawRange.count).toBe(0);
+    trail.emit(base, new THREE.Vector3(0, 1.5, 0)); trail.update(0.01);
+    trail.emit(base, new THREE.Vector3(0.3, 1.5, 0)); trail.update(0.01);
+    expect(trail.mesh.visible).toBe(true);
+    trail.clear();
+    expect(trail.count).toBe(0);
+    expect(trail.mesh.visible).toBe(false);
+    trail.dispose();
   });
 });
 
