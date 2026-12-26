@@ -182,10 +182,11 @@ describe('3D v2 混元模型素材契约', () => {
     expect([0, 1, 2, 3, 4].map(obstaclePropAt)).toEqual(['crate', 'boulder', 'crate', 'boulder', 'crate']);
   });
 
-  it('3D 背景地标：13 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
+  it('3D 背景地标：17 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
     expect(Object.keys(SCENERY).sort()).toEqual([
-      'banner', 'brazier', 'castle_gate', 'gate_tower', 'ice_obelisk', 'lantern_post',
-      'pavilion', 'prayer_pole', 'shrine', 'spike_barricade', 'stele', 'throne', 'war_tent',
+      'banner', 'brazier', 'bridge_arch', 'castle_gate', 'dead_tree', 'frost_guardian', 'gate_tower',
+      'ice_obelisk', 'lantern_post', 'pavilion', 'prayer_pole', 'shrine', 'spike_barricade', 'stele',
+      'throne', 'war_drum', 'war_tent',
     ]);
     for (const id of Object.keys(SCENERY) as SceneryId[]) {
       const spec = SCENERY[id];
@@ -203,25 +204,25 @@ describe('3D v2 混元模型素材契约', () => {
     }
   });
 
-  it('模型目录：39 个 GLB（8 身体 + 8 武器 + 5 服饰 + 5 道具 + 13 背景地标），总大小保持在单版本可接受范围内（< 32MiB）', () => {
+  it('模型目录：43 个 GLB（8 身体 + 8 武器 + 5 服饰 + 5 道具 + 17 背景地标），总大小保持在单版本可接受范围内（< 36MiB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(39);
+    expect(files.length).toBe(43);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(total).toBeLessThan(32 * 1024 * 1024);
-    expect(total).toBeGreaterThan(25 * 1024 * 1024);
+    expect(total).toBeLessThan(36 * 1024 * 1024);
+    expect(total).toBeGreaterThan(30 * 1024 * 1024);
   });
 });
 
 describe('3D 背景舞台（3D 背景地图）', () => {
   /** 已落地的 3D 背景关卡：棋盘尺寸（格）、初始镜头主景环半径上限、该关应出现的地标种类。 */
   const LEVELS: Record<string, { width: number; height: number; mainRadius: number; kinds: SceneryId[] | (SceneryId | 'wall')[] }> = {
-    level_001: { width: 14, height: 10, mainRadius: 16.5, kinds: ['stele', 'banner', 'wall'] },
+    level_001: { width: 14, height: 10, mainRadius: 16.5, kinds: ['dead_tree', 'stele', 'banner', 'wall'] },
     level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'shrine', 'wall'] },
-    level_003: { width: 18, height: 9, mainRadius: 15.0, kinds: ['brazier', 'banner', 'wall'] },
-    level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['gate_tower', 'banner', 'brazier', 'wall'] },
-    level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['ice_obelisk', 'wall'] },
+    level_003: { width: 18, height: 9, mainRadius: 15.0, kinds: ['bridge_arch', 'brazier', 'banner', 'wall'] },
+    level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['war_drum', 'gate_tower', 'banner', 'brazier', 'wall'] },
+    level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['frost_guardian', 'ice_obelisk', 'wall'] },
     level_006: { width: 18, height: 12, mainRadius: 20.0, kinds: ['war_tent', 'brazier', 'banner', 'gate_tower', 'wall'] },
-    level_007: { width: 17, height: 14, mainRadius: 21.0, kinds: ['spike_barricade', 'brazier', 'banner', 'wall'] },
+    level_007: { width: 17, height: 14, mainRadius: 21.0, kinds: ['dead_tree', 'spike_barricade', 'brazier', 'banner', 'wall'] },
     level_008: { width: 20, height: 11, mainRadius: 21.5, kinds: ['castle_gate', 'gate_tower', 'banner', 'brazier', 'spike_barricade', 'wall'] },
     level_009: { width: 16, height: 16, mainRadius: 21.5, kinds: ['pavilion', 'lantern_post', 'brazier', 'banner', 'wall'] },
     level_010: { width: 20, height: 14, mainRadius: 23.0, kinds: ['throne', 'banner', 'brazier', 'gate_tower', 'wall'] },
@@ -576,6 +577,17 @@ describe('3D v2 武器挥砍拖尾（WeaponTrail）', () => {
     trail.clear();
     expect(trail.count).toBe(0);
     expect(trail.mesh.visible).toBe(false);
+    trail.dispose();
+  });
+
+  it('采样强度权重线性缩放亮度：施法弧光（0.92）比满权重淡、比半权重亮', () => {
+    const trail = new WeaponTrail(0xff9a55, { capacity: 4, life: 0.5 });
+    const base = new THREE.Vector3(0, 0, 0), tip = new THREE.Vector3(0, 1, 0);
+    trail.emit(base, tip, 0.5); trail.update(0.001);
+    trail.emit(base, tip, 1); trail.update(0.001);
+    const colors = trail.mesh.geometry.attributes.color as THREE.BufferAttribute;
+    expect(colors.getW(1)).toBeGreaterThan(colors.getW(3) * 1.8);
+    expect(colors.getW(3)).toBeGreaterThan(0.1);
     trail.dispose();
   });
 });

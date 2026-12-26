@@ -62,6 +62,10 @@
 | `scenery_throne` | 混元 text-to-3D（第十关 3D 背景地标·铁王座，12-24） | 3.1 · PBR · 16k | 16,010 | 768 + 384 |
 | `scenery_lantern_post` | 混元 text-to-3D（第九关 3D 背景地标·宫灯柱，12-24） | 3.1 · PBR · 16k | 16,000 | 768 + 384 |
 | `scenery_shrine` | 混元 text-to-3D（第二关 3D 背景地标·山巅风起神龛，12-25） | 3.1 · PBR · 16k | 16,018 | 768 + 384 |
+| `scenery_bridge_arch` | 混元 text-to-3D（第三关 3D 背景地标·断桥石拱，12-26 重做版） | 3.1 · PBR · 16k | 16,000 | 768 + 384 |
+| `scenery_war_drum` | 混元 text-to-3D（第四关 3D 背景地标·破阵战鼓，12-26） | 3.1 · PBR · 16k | 16,018 | 768 + 384 |
+| `scenery_dead_tree` | 混元 text-to-3D（第 1/7 关 3D 背景地标·枯树，12-26） | 3.1 · PBR · 16k | 16,000 | 768 + 384 |
+| `scenery_frost_guardian` | 混元 text-to-3D（第五关 3D 背景地标·冰封守卫像，12-26） | 3.1 · PBR · 16k | 16,000 | 768 + 384 |
 
 > **额度说明**：混元 3D 接口每日限 5 次。
 > 12-18 用掉 5 次：3 具 T-pose 身体（剑客 / 冰法师 / 火法师）+ 英雄长剑 + LowPoly 木箱；当日其余 5 个角色用 `variants.py` 做同风格配色/体型派生兜底。
@@ -72,14 +76,15 @@
 > 12-23 用满 5 次额度生成第 2~6 关 3D 背景地标：`prayer_pole`（经幡柱）/ `brazier_pillar`（石火盆）/ `gate_tower`（城楼）/ `ice_obelisk`（冰封碑）/ `war_tent`（军帐），均原生竖直免摆正，768 贴图，压后 0.54~0.75MB（军帐 0.70MB、17.1k 面）；混元并发上限 2，分三批提交（`tick` 自动补位）。
 > 12-24 用满 5 次额度生成第 7~10 关 3D 背景地标：`spike_barricade`（尖木拒马）/ `castle_gate`（重门城堡）/ `pavilion`（双层楼阁）/ `throne`（铁王座）/ `lantern_post`（宫灯柱），均原生竖直免摆正，768 贴图，压后 0.62~0.81MB（同样分三批提交）。
 > 12-25 用满 5 次额度：`prop_trap`（铁刺符文陷阱）/ `prop_pyre`（焦木火堆）/ `prop_boulder`（风化巨石）三个 LowPoly 棋盘道具 + `scenery_shrine`（第二关山巅风起神龛，768 贴图 PBR、16.0k 面、0.75MB）；第 5 个 `scenery_bridge_arch`（断桥石拱）生成物带大型切片底板与破洞、预览即见，验收后弃用（raw 记录置 `FAIL`、不进运行时，队列不自动重交）。`prop_pyre` 的生成物自带火焰造型（prompt 写了无火焰仍出现），实机上叠着程序化火焰面片与火星一起用，观感更旺。
-> 目前 `models/` 下 39 个 GLB **全部为混元原生生成**（8 身体 + 8 武器 + 5 服饰 + 5 道具 + 13 背景地标），共约 31.4MB（29.9MiB）；`Forge.ts` 的程序化武器/服饰与 `Terrain.makeProp` 的石墙几何保留作无 GLB 兜底。
+> 12-26 用满 5 次额度：`scenery_bridge_arch`（断桥石拱，重做版：prompt 去掉「横跨深谷 / 峡谷崖壁」，只描述一段独立石拱 + 栏板 + 两端残砌，生成物干净可用，0.69MB）、`scenery_war_drum`（第 4 关破阵战鼓，0.71MB）、`scenery_dead_tree`（枯树，0.65MB）、`scenery_frost_guardian`（第 5 关冰封守卫像，0.65MB）。`scenery_frost_guardian` 首次提交因服务端 `FailedOperation.InnerError` 失败、且**失败也占用了 1 次额度**，简化 prompt 重试成功；原计划同日生成的 `scenery_pine_snow`（雪松）因此额度用尽未提交，仍留在 `JOBS` / `PRIORITY` 队首，额度刷新后 `tick` 会自动提交。
+> 目前 `models/` 下 43 个 GLB **全部为混元原生生成**（8 身体 + 8 武器 + 5 服饰 + 5 道具 + 17 背景地标），共约 34.1MB（32.5MiB）；`Forge.ts` 的程序化武器/服饰与 `Terrain.makeProp` 的石墙几何保留作无 GLB 兜底。
 > `variants.py` 保留为额度不足时的兜底工具。
 
 ## 剩余模型与下一步
 
 12-22 补齐角色/武器/服饰/道具全部资产与第一关 3D 背景地标；12-23 补齐第 2~6 关地标；12-24 补齐第 7~10 关地标——**全 10 关 3D 背景舞台全部落地**。
-12-25 转向棋盘内的地形 3D 化：陷阱格（`prop_trap` + 程序化紫色符文光环）、火焰格底座（`prop_pyre`）、障碍物变体（`prop_boulder`，与木箱按关卡内顺序交替），并给第二关补了主景中心的山巅风起神龛（`scenery_shrine`）；第三关的断桥石拱 `scenery_bridge_arch` 生成质量不合格被弃用，如需重做把 job 补回 `PRIORITY` 即可（额度 5 次/日）。
-`gen.py` 的 `PRIORITY` 所列资产全部为 DONE（`scenery_bridge_arch` 记录为 FAIL），**生成队列已清空**；`python3 gen.py tick` 不会再提交任何任务。
+12-25 转向棋盘内的地形 3D 化：陷阱格（`prop_trap` + 程序化紫色符文光环）、火焰格底座（`prop_pyre`）、障碍物变体（`prop_boulder`，与木箱按关卡内顺序交替），并给第二关补了主景中心的山巅风起神龛（`scenery_shrine`）。
+12-26 补齐各关主景：第三关断桥石拱（重做）、第四关破阵战鼓、第五关冰封守卫像、第 1/7 关枯树（第 7 关近景框景 + 第 1 关中远景；第 5 关试放过枯树，雪地上过黑已撤掉）。`scenery_pine_snow`（雪松）因当日额度被失败重试占用而未生成，仍是 `PRIORITY` 里唯一的待办；其余资产全部 DONE，额度刷新后 `tick` 会自动提交它。
 后续如要再加新关卡（或替换某关主景），按「3D 背景舞台」一节新增调色板 / 规格 / 地标即可（`gen.py` 的 `JOBS` → `PRIORITY` → `build_models.py` 的 `PLAN` → `models.ts` 的 `MODELS/SCENERY`）。
 
 | 顺序 | job | 输出 | 现状 |
@@ -106,20 +111,20 @@
 
 | 关卡 | 地貌 | 主景地标 | 特色元素 |
 | --- | --- | --- | --- |
-| `level_001` 烽火独战 | 焦土边陲 | stele / banner / wall | 落日火烧云、焦土余烬裂缝、上升火星 |
+| `level_001` 烽火独战 | 焦土边陲 | dead_tree / stele / banner / wall | 落日火烧云、焦土余烬裂缝、上升火星、中远景枯树（拉远可见） |
 | `level_002` 风起相援 | 风起神龛 | prayer_pole / shrine / wall | 阴云山巅、青苔裂石、经幡柱阵中央的山巅神龛、横风落叶碎片 |
-| `level_003` 长桥截击 | 长桥峡谷 | brazier / banner / wall | 金色晨雾、火盆灯塔列（2 个暖光点光源）、峰林石柱 `spires`、金色浮尘 |
-| `level_004` 破阵剑客 | 破阵庭院 | gate_tower / banner / brazier / wall | 阴天冷灰、成排赤旗、拉远可见的远景城楼天际线、灰烬浮尘 |
-| `level_005` 冰封隘口 | 冰封隘口 | ice_obelisk / wall | 冷蓝暮色 + 月轮 + 星空、冰裂发光雪地、飘雪 `fall` |
+| `level_003` 长桥截击 | 长桥峡谷 | bridge_arch / brazier / banner / wall | 左前方断桥石拱（面向镜头的石拱残桥）、金色晨雾、火盆灯塔列（2 个暖光点光源）、峰林石柱 `spires`、金色浮尘 |
+| `level_004` 破阵剑客 | 破阵庭院 | war_drum / gate_tower / banner / brazier / wall | 破阵战鼓居中、双城楼夹峙（右楼后置到 r17.4）、成排赤旗、阴天冷灰、拉远可见的远景城楼天际线、灰烬浮尘 |
+| `level_005` 冰封隘口 | 冰封隘口 | frost_guardian / ice_obelisk / wall | 冰封守卫像居中（r13.0 / scale1.15）、冷蓝暮色 + 月轮 + 星空、冰裂发光雪地、飘雪 `fall` |
 | `level_006` 敌营夜袭 | 敌营夜袭 | war_tent / brazier / banner / gate_tower / wall | 深蓝月夜星野、5 个篝火暖光点光源、上升火星、远景城楼天际线 |
-| `level_007` 峡道伏击 | 丹霞赤壁 | spike_barricade / brazier / banner / wall | 赤岩峰林 `spires`、火油裂隙发光赤土、金色浮尘、3 个火盆暖光 |
+| `level_007` 峡道伏击 | 丹霞赤壁 | dead_tree / spike_barricade / brazier / banner / wall | 左右近景枯树框景 + 中景枯木、赤岩峰林 `spires`、火油裂隙发光赤土、金色浮尘、3 个火盆暖光 |
 | `level_008` 城门血战 | 镇关城门 | castle_gate / gate_tower / banner / brazier / spike_barricade / wall | 重门城堡居中、烟熏血石余烬、4 个火盆暖光、远景城楼天际线 |
 | `level_009` 内城合围 | 内城夜围 | pavilion / lantern_post / brazier / banner / wall | 深蓝月夜、发光楼阁群、宫灯柱（6 个暖光点光源）、暖光浮尘 |
 | `level_010` 决战统帅 | 决战王座 | throne / banner / brazier / gate_tower / wall | 黑曜尖刺石柱 `spires`、熔火岩缝赤土、巨幅赤旗、5 个火盆暖光、上升火星 |
 
 - **规格结构（`BackdropSpec`）**：`sky`（三色渐变 + `glow`/`sunDir`/`cloudDark`/`cloudLit`，可选 `cloudCover` 云量、`disc:'sun'|'moon'|'none'`、`stars` 星空、`glowStrength`、`drift` 云速）、`fog`、`ground`（`GroundPalette` 调色板）、`groundTint` / `floorTint`、`light`（sun / hemi / rim 强度与色温）、`ridges`（两圈远山，可调 `jagged` 嶙峋度与受光 `warm/warmMix/warmth`）、`rocks`（散石数量与 `tones`）、`spires`（可选峰林 / 尖刺石柱）、`motes`（`rise` 火星 / `fall` 飘雪 / `drift` 落叶浮尘，可调 `size/opacity/additive/direction`）、`glowLights`（火盆 / 宫灯暖光 `PointLight`，需对应一处 `brazier` 或 `lantern_post` 摆放，测试会校验）、`wallTint`、`placements`。
 - **地表调色板**：`SCORCHED_GROUND` / `MOSS_GROUND` / `DUSK_BRIDGE_GROUND` / `FLAGSTONE_GROUND` / `FROST_GROUND` / `NIGHT_SOIL_GROUND` / `RED_CANYON_GROUND` / `WAR_STONE_GROUND` / `NIGHT_CITY_GROUND` / `CRIMSON_HALL_GROUND` 十套；`groundTextures(anisotropy, palette)` 用同一套程序化绘法（斑驳 / 条纹 / 裂纹 / 分叉 / 碎屑）按调色板出图，带 `glow` 的调色板（焦土 / 冰裂 / 夜地 / 赤岩 / 血石 / 夜城 / 熔火）额外生成 emissive 图，地面材质再挂 `emissiveMap`。
-- **地标与摆放**：`SCENERY` 13 个混元 PBR GLB（按高度归一到 y∈[0,1]），`placements` 用极坐标（`az` 方位角、`radius` 半径、`scale`、`yaw`、`tilt`、`sink`）摆放，外圈用 `prop_wall` 的 GLB 做半埋废墟剪影（`wallTint` 染色）。`resolvePlacements` 是纯函数，可单测（净空 ≥ 2.2、半径上限、确定性）。
+- **地标与摆放**：`SCENERY` 17 个混元 PBR GLB（按高度归一到 y∈[0,1]），`placements` 用极坐标（`az` 方位角、`radius` 半径、`scale`、`yaw`、`tilt`、`sink`）摆放，外圈用 `prop_wall` 的 GLB 做半埋废墟剪影（`wallTint` 染色）。`resolvePlacements` 是纯函数，可单测（净空 ≥ 2.2、半径上限、确定性）。
 - **构图约束**：初始镜头俯角约 50°，画面上沿落在棋盘远侧的一定半径处（随棋盘尺寸与视距变化，如 14×10 棋盘约半径 18、20×14 约 23）——主景环要放在「初始镜头内完整入画」的半径带内（各关 `mainRadius` 见测试）；中远景与远景塔楼放在更大半径：远景城楼在初始镜头恰好在画框上方之外、不切顶，拉远 / 压低镜头时才出现成片天际线（第 4、6、8 关）；近侧外圈道具放到 r≥23，避免底部裁切；程序化 `spires` 避开初始镜头正前方 45°~135°（否则拉远时巨柱横在画面前景挡住棋盘）。所有地标到棋盘矩形（LAND 包围盒）的净空 ≥ 2.2 个世界单位，由 `tests/threeV2.test.ts` 逐关断言。
 - **生命周期**：`BattleScene` 在 `setup` 建、`draw` 里 `backdrop.update(time, reducedMotion)`（烟云流动、粒子飘动，减弱动效时静止）、`resize` 同步粒子点尺寸；`clearLevel` / `dispose` 移除并释放自建几何、材质、贴图、克隆材质与点光源，同时清空 `scene.fog` 并恢复默认灯光与容器背景（切到其它关卡或返回标题不残留）。容错模式下缺地标 GLB 只跳过对应地标。
 - **扩展新关卡**：在 `Backdrop.ts` 里加一套 `GroundPalette` 调色板 → 在 `BACKDROPS` 加一条同结构规格 → 用投影工具 / 截图确定主景环与中远景（可继续生成专属地标并按「把新 GLB 接进运行时」接入 `SCENERY`）→ 把该关的棋盘尺寸、`mainRadius`、主景种类写进 `tests/threeV2.test.ts` 的 `LEVELS` 表并补断言。

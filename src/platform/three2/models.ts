@@ -12,7 +12,8 @@ export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' 
 export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer';
 export type PropId = 'crate' | 'wall' | 'trap' | 'pyre' | 'boulder';
 export type SceneryId = 'stele' | 'banner' | 'prayer_pole' | 'brazier' | 'gate_tower' | 'ice_obelisk' | 'war_tent'
-  | 'spike_barricade' | 'castle_gate' | 'pavilion' | 'throne' | 'lantern_post' | 'shrine';
+  | 'spike_barricade' | 'castle_gate' | 'pavilion' | 'throne' | 'lantern_post' | 'shrine' | 'bridge_arch' | 'war_drum'
+  | 'dead_tree' | 'frost_guardian';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -128,6 +129,10 @@ const MODELS = {
   scenery_throne: new URL('./models/scenery_throne.glb', import.meta.url).href,
   scenery_lantern_post: new URL('./models/scenery_lantern_post.glb', import.meta.url).href,
   scenery_shrine: new URL('./models/scenery_shrine.glb', import.meta.url).href,
+  scenery_bridge_arch: new URL('./models/scenery_bridge_arch.glb', import.meta.url).href,
+  scenery_war_drum: new URL('./models/scenery_war_drum.glb', import.meta.url).href,
+  scenery_dead_tree: new URL('./models/scenery_dead_tree.glb', import.meta.url).href,
+  scenery_frost_guardian: new URL('./models/scenery_frost_guardian.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -247,4 +252,8 @@ export const SCENERY: Record<SceneryId, ScenerySpec> = {
   throne: { url: model('scenery_throne'), height: 4.6, yaw: 0 },
   lantern_post: { url: model('scenery_lantern_post'), height: 4.4, yaw: 0 },
   shrine: { url: model('scenery_shrine'), height: 5.0, yaw: 0 },
+  bridge_arch: { url: model('scenery_bridge_arch'), height: 5.0, yaw: 0 },
+  war_drum: { url: model('scenery_war_drum'), height: 4.0, yaw: 0 },
+  dead_tree: { url: model('scenery_dead_tree'), height: 4.2, yaw: 0 },
+  frost_guardian: { url: model('scenery_frost_guardian'), height: 5.0, yaw: 0 },
 };

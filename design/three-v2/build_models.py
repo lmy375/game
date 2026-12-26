@@ -60,8 +60,14 @@ PLAN = {
     "pavilion": ("scenery_pavilion", 768, 84),
     "throne": ("scenery_throne", 768, 84),
     "lantern_post": ("scenery_lantern_post", 768, 84),
-    # 第 2 关主景补充（12-25）：山巅风起神龛（断桥拱洞 scenery_bridge_arch 生成质量不合格，未采用）
+    # 第 2 关主景补充（12-25）：山巅风起神龛
     "scenery_shrine": ("scenery_shrine", 768, 84),
+    # 12-26：第 3 关断桥（重做）/ 第 5 关冰封守卫像 / 第 4 关战鼓 / 枯树 / 雪松
+    "scenery_bridge_arch": ("scenery_bridge_arch", 768, 84),
+    "scenery_frost_guardian": ("scenery_frost_guardian", 768, 84),
+    "scenery_war_drum": ("scenery_war_drum", 768, 84),
+    "scenery_dead_tree": ("scenery_dead_tree", 768, 84),
+    "scenery_pine_snow": ("scenery_pine_snow", 768, 84),
 }
 
 

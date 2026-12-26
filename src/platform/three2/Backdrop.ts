@@ -348,6 +348,9 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'stele', az: 94, radius: 20.0, scale: 1.1, yaw: 0, tilt: 6 },
       { kind: 'banner', az: 66, radius: 20.5, scale: 1.05, yaw: 0, tilt: 5 },
       { kind: 'stele', az: 40, radius: 20.5, scale: 1.1, yaw: 0, tilt: 7 },
+      // —— 中远景枯树（拉远 / 压低镜头时的焦土枯木，补纵深）——
+      { kind: 'dead_tree', az: 222, radius: 22.0, scale: 1.25, yaw: 20, tilt: 3 },
+      { kind: 'dead_tree', az: 348, radius: 23.5, scale: 1.2, yaw: -30, tilt: -4 },
       // —— 外圈废墟石墙（远景剪影）——
       { kind: 'wall', az: 228, radius: 28, scale: 3.2, yaw: 20, tilt: 3, sink: 0.16 },
       { kind: 'wall', az: 256, radius: 33, scale: 4.2, yaw: -8, tilt: -2, sink: 0.2 },
@@ -468,13 +471,13 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'wall', az: 192, radius: 17.6, scale: 2.4, yaw: 12, sink: 0.18 },
       { kind: 'wall', az: 198, radius: 18.1, scale: 3.0, yaw: 24, sink: 0.22 },
       // 中远景：火盆与残旗沿桥头向峡谷深处延伸
-      { kind: 'brazier', az: 216, radius: 19.4, scale: 1.1, yaw: 0 },
+      { kind: 'brazier', az: 224, radius: 21.2, scale: 1.1, yaw: 0 },
       { kind: 'brazier', az: 242, radius: 17.6, scale: 1.05, yaw: 0 },
       { kind: 'brazier', az: 262, radius: 16.4, scale: 1.1, yaw: 0 },
       { kind: 'brazier', az: 278, radius: 16.2, scale: 1.1, yaw: 0 },
       { kind: 'brazier', az: 298, radius: 17.4, scale: 1.05, yaw: 0 },
       { kind: 'brazier', az: 324, radius: 19.6, scale: 1.1, yaw: 0 },
-      { kind: 'brazier', az: 200, radius: 24.0, scale: 1.2, yaw: 0 },
+      { kind: 'brazier', az: 172, radius: 24.0, scale: 1.2, yaw: 0 },
       { kind: 'brazier', az: 340, radius: 24.0, scale: 1.2, yaw: 0 },
       { kind: 'banner', az: 228, radius: 22.0, scale: 1.05, yaw: 0, tilt: 4 },
       { kind: 'banner', az: 255, radius: 21.0, scale: 1.0, yaw: 0, tilt: -3 },
@@ -485,6 +488,8 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'banner', az: 100, radius: 26.0, scale: 1.0, yaw: 0, tilt: 4 },
       { kind: 'banner', az: 60, radius: 27.0, scale: 1.0, yaw: 0, tilt: -4 },
       { kind: 'banner', az: 30, radius: 28.0, scale: 1.0, yaw: 0, tilt: 4 },
+      // 峡谷主景：横跨深谷的断桥石拱（长桥远端残段，与棋盘长桥呼应）
+      { kind: 'bridge_arch', az: 206, radius: 19.5, scale: 0.95, yaw: -55 },
       // 外圈桥头残垣
       { kind: 'wall', az: 224, radius: 26.0, scale: 3.2, yaw: 18, sink: 0.2 },
       { kind: 'wall', az: 252, radius: 30.0, scale: 4.0, yaw: -6, sink: 0.22 },
@@ -520,11 +525,12 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
     motes: { mode: 'drift', count: 40, innerRadius: 13, outerRadius: 34, span: 11, speed: 0.05, seed: 11, color: '#d6dadc', size: 0.8, direction: 30, opacity: 0.5 },
     placements: [
       // 主景环：两座城楼 / 箭塔 + 赤旗阵 + 火盆与残垣
-      { kind: 'gate_tower', az: 282, radius: 13.4, scale: 0.92, yaw: -4, tilt: 1 },
+      { kind: 'gate_tower', az: 281, radius: 17.4, scale: 0.95, yaw: -4, tilt: 1 },
       { kind: 'gate_tower', az: 236, radius: 15.8, scale: 0.82, yaw: 8, tilt: -1 },
       { kind: 'banner', az: 196, radius: 15.3, scale: 0.98, yaw: 6, tilt: 4 },
       { kind: 'banner', az: 252, radius: 13.7, scale: 1.02, yaw: 2, tilt: -3 },
-      { kind: 'banner', az: 267, radius: 13.1, scale: 0.95, yaw: 0, tilt: 2 },
+      // 主景中心：破阵战鼓（庭院中央的指挥鼓，正对初始镜头）
+      { kind: 'war_drum', az: 271, radius: 13.5, scale: 1.05, yaw: 0 },
       { kind: 'banner', az: 294, radius: 14.3, scale: 1.0, yaw: -4, tilt: -3 },
       { kind: 'banner', az: 306, radius: 16.1, scale: 1.0, yaw: -8, tilt: 4 },
       { kind: 'banner', az: 322, radius: 18.5, scale: 1.02, yaw: -10, tilt: 5 },
@@ -590,9 +596,8 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'ice_obelisk', az: 180, radius: 15.5, scale: 1.0, yaw: 8, tilt: 4 },
       { kind: 'ice_obelisk', az: 196, radius: 16.2, scale: 1.08, yaw: 4, tilt: -3 },
       { kind: 'ice_obelisk', az: 236, radius: 14.8, scale: 1.12, yaw: 2, tilt: 3 },
-      { kind: 'ice_obelisk', az: 258, radius: 12.5, scale: 1.0, yaw: -2, tilt: -2 },
-      { kind: 'ice_obelisk', az: 274, radius: 12.3, scale: 1.16, yaw: 0, tilt: 2 },
-      { kind: 'ice_obelisk', az: 292, radius: 13.2, scale: 0.95, yaw: -4, tilt: -3 },
+      // 主景中心：冰封守卫像（半跪的石甲守卫被寒冰封在关口中央，正对初始镜头）
+      { kind: 'frost_guardian', az: 270, radius: 13.0, scale: 1.15, yaw: 0 },
       { kind: 'ice_obelisk', az: 310, radius: 16.0, scale: 1.08, yaw: -6, tilt: 4 },
       { kind: 'ice_obelisk', az: 328, radius: 18.3, scale: 1.0, yaw: -8, tilt: 5 },
       { kind: 'wall', az: 216, radius: 18.8, scale: 2.6, yaw: 18, sink: 0.2 },
@@ -783,6 +788,10 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'banner', az: 62, radius: 24.0, scale: 1.0, yaw: 0, tilt: -4 },
       { kind: 'banner', az: 28, radius: 24.5, scale: 1.0, yaw: 0, tilt: 4 },
       // 外圈岩山残垣（远景剪影）
+      // —— 近景枯树（左右画框前景框景）+ 中景枯木 ——
+      { kind: 'dead_tree', az: 176, radius: 19.0, scale: 1.0, yaw: 24, tilt: 2 },
+      { kind: 'dead_tree', az: 358, radius: 16.8, scale: 1.05, yaw: -40, tilt: -3 },
+      { kind: 'dead_tree', az: 206, radius: 26.0, scale: 1.2, yaw: 10, tilt: 3 },
       { kind: 'wall', az: 240, radius: 32.0, scale: 3.2, yaw: 16, sink: 0.24 },
       { kind: 'wall', az: 270, radius: 36.0, scale: 4.2, yaw: 0, sink: 0.26 },
       { kind: 'wall', az: 300, radius: 33.0, scale: 3.6, yaw: -18, sink: 0.24 },

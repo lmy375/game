@@ -17,9 +17,21 @@ const aimDir = new THREE.Vector3();
 const trailTip = new THREE.Vector3();
 const trailBase = new THREE.Vector3();
 
-/** 挥砍拖尾的色调：剑暖金、枪冰蓝、锤琥珀、杖月白。 */
-const TRAIL_TINT: Record<WeaponKind, number> = { blade: 0xffe2a6, spear: 0xbfe2ff, mace: 0xffb66b, staff: 0xcfe6ff, bow: 0xffe2a6 };
-const TRAIL_MOTIONS: ReadonlySet<Motion> = new Set<Motion>(['slash', 'thrust', 'smash', 'spin']);
+/** 挥砍拖尾的色调：剑暖金、枪冰蓝、锤琥珀；法杖按施法者分色（火法橙、冰法霜蓝、风术士青绿）。 */
+function trailTint(kind: WeaponKind, role: string): number {
+  if (kind === 'staff') return role === 'fire_mage' ? 0xff9a55 : role === 'wind_mage' ? 0x9cf0cf : 0x9fd8ff;
+  if (kind === 'spear') return 0xbfe2ff;
+  if (kind === 'mace') return 0xffb66b;
+  return 0xffe2a6;
+}
+/** 各招式的拖尾窗口：[起, 止]（占招式时长的比例）与强度权重；施法只在抬杖出手段拉出淡淡一道。 */
+const TRAIL_WINDOWS: Partial<Record<Motion, readonly [number, number, number]>> = {
+  slash: [0.04, 0.9, 1],
+  thrust: [0.04, 0.9, 0.75],
+  smash: [0.04, 0.9, 1],
+  spin: [0.04, 0.9, 1],
+  cast: [0.16, 0.86, 0.92],
+};
 
 interface ChainGear {
   spec: GearSpec;
@@ -127,7 +139,7 @@ export class Character {
       // 挥砍拖尾：从握把到武器尖端（模板空间 +Y，握点在原点、长度归一为 1）。
       this.trailReach = (1 - weaponSpec.grip) * weaponSpec.length;
       if (weaponSpec.kind !== 'bow') {
-        this.trail = new WeaponTrail(TRAIL_TINT[weaponSpec.kind]);
+        this.trail = new WeaponTrail(trailTint(weaponSpec.kind, role));
         this.root.add(this.trail.mesh);
       }
     }
@@ -281,22 +293,25 @@ export class Character {
     }
     this.updateTrail(delta, reducedMotion);
   }
-  /** 挥砍拖尾：在挥砍 / 突刺 / 重砸 / 旋风期间逐帧记录武器「握把 → 尖端」线段并衰减。 */
+  /** 挥砍拖尾：在挥砍 / 突刺 / 重砸 / 旋风 / 施法期间逐帧记录武器「握把 → 尖端」线段并衰减。 */
   private updateTrail(delta: number, reducedMotion: boolean): void {
     const trail = this.trail;
     if (!trail) return;
     if (reducedMotion) { trail.clear(); return; }
     const duration = MOTION_DURATIONS[this.motion];
-    const swing = TRAIL_MOTIONS.has(this.motion) && !this.dead
-      && this.elapsed > duration * 0.04 && this.elapsed < duration * 0.9;
+    const window = TRAIL_WINDOWS[this.motion];
+    const swing = !!window && !this.dead
+      && this.elapsed > duration * window[0] && this.elapsed < duration * window[1];
     if (swing && this.grip) {
       this.figure.updateWorldMatrix(true, true);
-      // 握点在握把原点：内缘取握把稍下方（剑格/枪杆处），外缘取武器尖端。
-      trailBase.set(0, -0.02, 0).applyMatrix4(this.grip.matrixWorld);
+      // 握点在握把原点：挥砍类内缘取握把稍下方（剑格/枪杆处）扫出整面扇带；
+      // 施法只抬杖，改从杖头下方 0.28 拉到杖尖，在杖头扫出一道明亮的法术弧光。
+      const inner = this.motion === 'cast' ? Math.max(0.05, this.trailReach - 0.28) : -0.02;
+      trailBase.set(0, inner, 0).applyMatrix4(this.grip.matrixWorld);
       trailTip.set(0, this.trailReach, 0).applyMatrix4(this.grip.matrixWorld);
       this.root.worldToLocal(trailBase);
       this.root.worldToLocal(trailTip);
-      trail.emit(trailBase, trailTip);
+      trail.emit(trailBase, trailTip, window[2]);
     }
     trail.update(delta);
   }

@@ -111,11 +111,20 @@ JOBS = {
         prompt="A single small burned-out campfire pyre on the ground, a low ring of soot-blackened stones holding criss-crossed charred black logs, glowing orange embers and red cracks between the coals, scattered ash, no flames, extinguished bonfire, dark fantasy battlefield game prop, centered, plain background"),
     "prop_boulder": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
         prompt="A single large jagged weathered stone boulder, cracked grey granite rock with rough chipped faces, one broken carved corner and patches of dark moss, heavy battlefield obstacle game prop, centered, plain background"),
-    # ---- 3D backdrop landmarks (12-25): level_002 wind shrine（同日的 scenery_bridge_arch 质量不合格，未采用）----
+    # ---- 3D backdrop landmarks (12-26): 断桥重做（L3）+ 第 4/5 关主景 + 枯树 / 雪松 ----
+    "scenery_frost_guardian": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single colossal ancient guardian statue frozen in solid ice, a kneeling armored warrior carved from dark stone encased in jagged translucent blue ice crystals and icicles, snow on its shoulders, cracked stone pedestal, glowing pale cyan runes on the armor, dark fantasy frozen pass landmark, centered, facing forward, plain background"),
+    "scenery_war_drum": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single massive ancient Chinese war drum on a heavy dark wooden frame, huge crimson lacquered drum body with brass studs, weathered drumhead painted with a golden war emblem, bronze ring handles, two tattered red tassels hanging, on a low carved stone platform, dark fantasy battlefield command drum landmark, centered, facing forward, plain background"),
+    "scenery_dead_tree": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single gnarled dead tree with twisted bare dark weathered branches and exposed roots, no leaves, dry cracked grey-brown bark with patches of dark moss, isolated dark fantasy battlefield environment prop, centered, plain background"),
+    "scenery_pine_snow": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single tall snow-covered pine tree, layered dark green needle boughs heavily laden with thick white snow, frosted brown trunk, slight lean, isolated dark fantasy winter forest prop, centered, plain background"),
+    # ---- 3D backdrop landmarks (12-25): level_002 wind shrine ----
     "scenery_shrine": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single small ancient mountain wind shrine, weathered grey stone base with short mossy steps, aged dark timber columns, sweeping upturned blue-grey tiled roof with ornate ridge and gold finial, small bronze wind bells and faded paper wind ribbons hanging from the eaves, moss and weather stains, dark fantasy shrine landmark, centered, facing forward, plain background"),
     "scenery_bridge_arch": dict(kind="text", model="3.1", face=16000, pbr=True,
-        prompt="A single ancient Chinese stone arch bridge spanning a gap, high semicircular stone arch built from weathered grey granite blocks, carved stone balustrade with worn posts and broken railing sections, one end collapsed into a pile of rubble, thick patches of moss and deep cracks, dark fantasy canyon bridge landmark, side view, centered, plain background"),
+        prompt="A single ancient Chinese stone arch bridge asset, one intact high semicircular arch built from weathered grey granite blocks, carved stone balustrade with worn posts along the curved deck, ragged broken masonry at both ends, hanging moss and deep cracks, isolated dark fantasy bridge model, centered, plain background"),
 }
 
 # The crate test was submitted manually before this registry existed.
@@ -289,9 +298,12 @@ def cmd_poll(args):
 
 
 PRIORITY = [
-    # 12-25 待生成：棋盘地形 3D 道具（陷阱 / 火堆 / 巨石）+ 第 2/3 关主景（神龛 / 断桥拱洞）
+    # 12-26 待生成：雪松（当天额度被断桥重做/战鼓/守卫像/枯树 + 一次失败重试占满，顺延；额度刷新后 tick 会自动提交）
+    "scenery_pine_snow",
+    # 12-26 已生成：断桥重做（L3）+ 第 5 关冰封守卫像 + 第 4 关战鼓 + 枯树（L1/L7）
+    "scenery_bridge_arch", "scenery_frost_guardian", "scenery_war_drum", "scenery_dead_tree",
+    # 12-25 已生成：棋盘地形 3D 道具（陷阱 / 火堆 / 巨石）+ 第 2 关神龛
     "prop_trap", "prop_pyre", "prop_boulder", "scenery_shrine",
-    # 12-25 的 scenery_bridge_arch 生成质量不合格（大型切片底板/破洞），未采用，记录置 FAIL；如需重做补回本行
     # 12-24 生成的第 7~10 关 3D 背景地标（已完成）
     "spike_barricade", "castle_gate", "pavilion", "throne", "lantern_post",
     # 12-23 生成的第 2~6 关 3D 背景地标（已完成）

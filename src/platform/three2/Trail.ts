@@ -6,6 +6,8 @@ export interface TrailSample {
   /** 武器尖端（丝带外缘，最亮）。 */
   tip: THREE.Vector3;
   age: number;
+  /** 这一帧的强度权重（重砸 / 横扫拉满，施法与突刺稍收，避免光带压过技能特效）。 */
+  weight: number;
 }
 
 const BASE_ALPHA = 0.015;
@@ -63,8 +65,8 @@ export class WeaponTrail {
   get headAlpha(): number { return this.samples.length ? this.colors[3] : 0; }
 
   /** 记录一帧「握把-尖端」位置（调用方保证同一坐标系，Character 用根节点局部空间）。 */
-  emit(base: THREE.Vector3, tip: THREE.Vector3): void {
-    this.samples.unshift({ base: base.clone(), tip: tip.clone(), age: 0 });
+  emit(base: THREE.Vector3, tip: THREE.Vector3, weight = 1): void {
+    this.samples.unshift({ base: base.clone(), tip: tip.clone(), age: 0, weight: Math.max(0, weight) });
     if (this.samples.length > this.capacity) this.samples.length = this.capacity;
   }
 
@@ -84,7 +86,7 @@ export class WeaponTrail {
     }
     for (let i = 0; i < n; i++) {
       const sample = this.samples[i];
-      const fade = Math.min(1, Math.pow(1 - sample.age / this.life, 1.5) * this.strength);
+      const fade = Math.min(1, Math.pow(1 - sample.age / this.life, 1.5) * this.strength * sample.weight);
       const b = i * 6, c = i * 8;
       this.positions[b] = sample.base.x; this.positions[b + 1] = sample.base.y; this.positions[b + 2] = sample.base.z;
       this.positions[b + 3] = sample.tip.x; this.positions[b + 4] = sample.tip.y; this.positions[b + 5] = sample.tip.z;

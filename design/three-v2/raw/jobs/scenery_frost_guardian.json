@@ -1,0 +1,16 @@
+{
+  "name": "scenery_frost_guardian",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single colossal ancient guardian statue frozen in solid ice, a kneeling armored warrior carved from dark stone encased in jagged translucent blue ice crystals and icicles, snow on its shoulders, cracked stone pedestal, glowing pale cyan runes on the armor, dark fantasy frozen pass landmark, centered, facing forward, plain background"
+  },
+  "jobId": "1528256012104048640",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ],
+  "note": "首次提交 job 1528252945962967040 运行失败（FailedOperation.InnerError，且占用 1 次额度），简化 prompt 后重交成功。"
+}

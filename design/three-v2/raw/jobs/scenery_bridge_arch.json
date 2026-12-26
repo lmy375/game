@@ -5,12 +5,11 @@
     "model": "3.1",
     "face": 16000,
     "pbr": true,
-    "prompt": "A single ancient Chinese stone arch bridge spanning a gap, high semicircular stone arch built from weathered grey granite blocks, carved stone balustrade with worn posts and broken railing sections, one end collapsed into a pile of rubble, thick patches of moss and deep cracks, dark fantasy canyon bridge landmark, side view, centered, plain background"
+    "prompt": "A single ancient Chinese stone arch bridge asset, one intact high semicircular arch built from weathered grey granite blocks, carved stone balustrade with worn posts along the curved deck, ragged broken masonry at both ends, hanging moss and deep cracks, isolated dark fantasy bridge model, centered, plain background"
   },
-  "jobId": "1527876110666227712",
-  "status": "FAIL",
+  "jobId": "1528252943802908672",
+  "status": "DONE",
   "files": [
     "previewimage.png"
-  ],
-  "note": "生成物带大型切片底板与破洞（预览即见），质量不合格，12-25 验收后弃用（额度已用，未重做）。"
+  ]
 }

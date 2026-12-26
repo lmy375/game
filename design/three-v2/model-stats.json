@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-25",
-  "summary": "39 个 GLB 全部由混元 3D 生成：8 具 T-pose 身体（主角 64k~80k 面、敌方 20k~32k 面）+ 8 把武器（英雄剑/敌剑 + 冰/火/风三法杖 + 长枪 + 重锤 + 长弓，各 16k 面）+ 5 件服饰（蓝披风/红焰披风各 3 节骨骼链蒙皮、冰翼 2 节横向链、重甲塔盾、箭袋，约 16k 面）+ 5 个 LowPoly 棋盘道具（木箱 8.7k 面、石墙 8.4k 面、陷阱 6.1k 面、火堆 8.1k 面、巨石 4.7k 面）+ 13 个 3D 背景地标（符文石碑、残破战旗、经幡柱、石火盆、城楼、冰封碑、军帐、尖木拒马、重门城堡、双层楼阁、铁王座、宫灯柱、山巅风起神龛，各约 16k 面 PBR）；全部均为混元原生 GLB。",
-  "budgetNote": "混元 3D 每日 5 次：12-18 生成 swordsman/ice_mage/fire_mage/sword_hero/crate；12-19 生成 wind_mage/lancer/enemy_soldier/enemy_heavy/enemy_archer；12-20 生成 staff_fire/staff_wind/staff_ice/spear_lancer/mace_heavy 五把武器并替换 Forge 版本（斜躺生成物先经 straighten.py 摆正再压缩）；12-21 生成 bow_archer/sword_enemy/cape_lancer/cape_fire/shield_heavy 五个（敌剑斜躺 46.4° 经 straighten.py 摆正；第 6 个 ice_wings 返回 daily limit exceeded）；12-22 生成 ice_wings/quiver_archer/wall_block 三个补齐队列；同日剩余 2 次额度用于第一关 3D 背景地标 scenery_stele / scenery_banner；12-23 用满 5 次额度生成第 2~6 关 3D 背景地标 prayer_pole / brazier_pillar / gate_tower / ice_obelisk / war_tent（均原生竖直，768 贴图，压后 0.55~0.77MB；同时受并发上限 2 约束，分三批提交）；12-24 用满 5 次额度生成第 7~10 关 3D 背景地标 spike_barricade / castle_gate / pavilion / throne / lantern_post（均原生竖直，768 贴图，压后 0.64~0.83MB；同样因并发上限 2 分三批提交）。 12-25 用 5 次额度生成 prop_trap（铁刺符文陷阱）、prop_pyre（焦木火堆）、prop_boulder（风化巨石）三个 LowPoly 棋盘道具与 scenery_shrine（第 2 关山巅风起神龛，768 贴图 PBR，16.0k 面）；同日 scenery_bridge_arch（第 3 关断桥石拱）生成物带大型切片底板与破洞、质量不合格，验收后弃用（raw 记录置 FAIL，未进运行时）。",
+  "updatedAt": "2026-12-26",
+  "summary": "43 个 GLB 全部由混元 3D 生成：8 具 T-pose 身体（主角 64k~80k 面、敌方 20k~32k 面）+ 8 把武器（英雄剑/敌剑 + 冰/火/风三法杖 + 长枪 + 重锤 + 长弓，各 16k 面）+ 5 件服饰（蓝披风/红焰披风各 3 节骨骼链蒙皮、冰翼 2 节横向链、重甲塔盾、箭袋，约 16k 面）+ 5 个 LowPoly 棋盘道具（木箱 8.7k 面、石墙 8.4k 面、陷阱 6.1k 面、火堆 8.1k 面、巨石 4.7k 面）+ 17 个 3D 背景地标（符文石碑、残破战旗、经幡柱、石火盆、城楼、冰封碑、军帐、尖木拒马、重门城堡、双层楼阁、铁王座、宫灯柱、山巅风起神龛、断桥石拱、破阵战鼓、战场枯树、冰封守卫像，各约 16k 面 PBR）；全部均为混元原生 GLB，模型目录共约 34.1MB（32.5MiB）。",
+  "budgetNote": "混元 3D 每日 5 次：12-18 生成 swordsman/ice_mage/fire_mage/sword_hero/crate；12-19 生成 wind_mage/lancer/enemy_soldier/enemy_heavy/enemy_archer；12-20 生成 staff_fire/staff_wind/staff_ice/spear_lancer/mace_heavy 五把武器并替换 Forge 版本（斜躺生成物先经 straighten.py 摆正再压缩）；12-21 生成 bow_archer/sword_enemy/cape_lancer/cape_fire/shield_heavy 五个（敌剑斜躺 46.4° 经 straighten.py 摆正；第 6 个 ice_wings 返回 daily limit exceeded）；12-22 生成 ice_wings/quiver_archer/wall_block 三个补齐队列；同日剩余 2 次额度用于第一关 3D 背景地标 scenery_stele / scenery_banner；12-23 用满 5 次额度生成第 2~6 关 3D 背景地标 prayer_pole / brazier_pillar / gate_tower / ice_obelisk / war_tent（均原生竖直，768 贴图，压后 0.55~0.77MB；同时受并发上限 2 约束，分三批提交）；12-24 用满 5 次额度生成第 7~10 关 3D 背景地标 spike_barricade / castle_gate / pavilion / throne / lantern_post（均原生竖直，768 贴图，压后 0.64~0.83MB；同样因并发上限 2 分三批提交）。 12-25 用 5 次额度生成 prop_trap（铁刺符文陷阱）、prop_pyre（焦木火堆）、prop_boulder（风化巨石）三个 LowPoly 棋盘道具与 scenery_shrine（第 2 关山巅风起神龛，768 贴图 PBR，16.0k 面）；同日 scenery_bridge_arch（第 3 关断桥石拱）生成物带大型切片底板与破洞、质量不合格，验收后弃用（raw 记录置 FAIL，未进运行时）。 12-26 用满 5 次额度：scenery_bridge_arch（第 3 关断桥石拱，重做版干净可用）、scenery_war_drum（第 4 关破阵战鼓）、scenery_dead_tree（枯树，用于第 7 关近景框景与第 1 关中远景）、scenery_frost_guardian（第 5 关冰封守卫像）；其中 scenery_frost_guardian 首次提交因服务端 InnerError 失败且占用了 1 次额度，简化 prompt 重试成功，原计划同日生成的 scenery_pine_snow（雪松）因额度用尽未提交，留在队列。",
   "body_swordsman": {
     "file": "body_swordsman.glb",
     "bytes": 2516148,
@@ -851,6 +851,106 @@
     "kind": "scenery",
     "faceBudgetK": 16,
     "generatedOn": "2026-12-25"
+  },
+  "scenery_bridge_arch": {
+    "file": "scenery_bridge_arch.glb",
+    "bytes": 688680,
+    "tris": 16000,
+    "verts": 14600,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "scenery_bridge_arch",
+    "kind": "scenery",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-26"
+  },
+  "scenery_war_drum": {
+    "file": "scenery_war_drum.glb",
+    "bytes": 706836,
+    "tris": 16018,
+    "verts": 14174,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "scenery_war_drum",
+    "kind": "scenery",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-26"
+  },
+  "scenery_dead_tree": {
+    "file": "scenery_dead_tree.glb",
+    "bytes": 646260,
+    "tris": 16000,
+    "verts": 14437,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "scenery_dead_tree",
+    "kind": "scenery",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-26"
+  },
+  "scenery_frost_guardian": {
+    "file": "scenery_frost_guardian.glb",
+    "bytes": 645752,
+    "tris": 16000,
+    "verts": 13086,
+    "images": [
+      [
+        "texture_pbr_20250901_normal",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901",
+        "image/jpeg"
+      ],
+      [
+        "texture_pbr_20250901_metallic-texture_pbr_20250901_roughness",
+        "image/jpeg"
+      ]
+    ],
+    "source": "hunyuan",
+    "job": "scenery_frost_guardian",
+    "kind": "scenery",
+    "faceBudgetK": 16,
+    "generatedOn": "2026-12-26"
   },
   "prop_crate": {
     "file": "prop_crate.glb",
