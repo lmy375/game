@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import { Box3, Group, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Raycaster, ShaderLib, Texture, Vector2, Vector3,
+import { Box3, BoxGeometry, BufferAttribute, Group, InstancedMesh, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Points, Raycaster, ShaderLib, Texture, Vector2, Vector3,
   type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
 import { cellWorld, worldCell, facingAngle, angleTo, CELL, boardFitDistance } from '../src/platform/three/coordinates';
 import { Timeline } from '../src/platform/three/Timeline';
@@ -222,6 +222,75 @@ describe('3D skill choreography', () => {
     expect(effects.light.intensity).toBe(0);
     expect(dispose).toHaveBeenCalledTimes(cast.points.length);
     effects.dispose(); assets.dispose();
+  });
+
+  it('smash impacts throw 3D rock chunks that rise, settle and shrink away with the phase', async () => {
+    const fx = new Group(), assets = new Assets(), timeline = new Timeline();
+    const effects = new SkillEffects(fx, assets, timeline, false);
+    vi.spyOn(assets, 'sheet').mockImplementation(() => new Texture());
+    const cast = planCast(registry, new GridBoard(9, 9), 'heavy_smash', from, from);
+    expect(cast.motion).toBe('smash');
+    const playing = effects.impact(cast);
+    const group = fx.children[0] as Group;
+    const chunks = group.children.find((child) => child instanceof InstancedMesh) as InstancedMesh;
+    expect(chunks).toBeTruthy();
+    expect(chunks.count).toBe(cast.points.length * 4);
+    expect(chunks.instanceColor).toBeTruthy();
+    const sample = (): Vector3 => {
+      const m = new Matrix4(); chunks.getMatrixAt(0, m);
+      return new Vector3().setFromMatrixPosition(m);
+    };
+    timeline.tick(.05);
+    const low = sample();
+    timeline.tick(.13);
+    const high = sample();
+    expect(high.y).toBeGreaterThan(low.y);
+    timeline.tick(1);
+    await playing;
+    expect(fx.children.length).toBe(0); // 碎块随阶段一起移除并释放
+    effects.dispose(); assets.dispose();
+  });
+
+  it('debris throws elongated splinter chunks for crates, rock chunks by default, and none in reduced motion', async () => {
+    const fx = new Group(), assets = new Assets();
+    const timeline = new Timeline(), effects = new SkillEffects(fx, assets, timeline, false);
+    const splinter = effects.debris(new Vector3(1, 0, 2), 0xc9ac81, true);
+    const wood = (fx.children[0] as Group).children.find((child) => child instanceof InstancedMesh) as InstancedMesh;
+    expect(wood.count).toBe(8);
+    expect((wood.geometry as BoxGeometry).parameters.height).toBeLessThan(0.5);
+    timeline.tick(1);
+    await splinter;
+    const rock = effects.debris(new Vector3(0, 0, 0), 0x8a7a6a);
+    const rocks = (fx.children[0] as Group).children.find((child) => child instanceof InstancedMesh) as InstancedMesh;
+    expect(rocks.count).toBe(10);
+    expect(rocks.geometry).not.toBeInstanceOf(BoxGeometry);
+    timeline.tick(1);
+    await rock;
+    const quiet = new Timeline(), still = new SkillEffects(fx, assets, quiet, true);
+    const calm = still.debris(new Vector3(0, 0, 0), 0xffffff, true);
+    expect((fx.children[0] as Group).children.some((child) => child instanceof InstancedMesh)).toBe(false);
+    quiet.tick(1);
+    await calm;
+    effects.dispose(); still.dispose(); assets.dispose();
+  });
+
+  it('foot dust puffs appear while a unit steps and clear themselves quickly; reduced motion stays clean', async () => {
+    const fx = new Group(), assets = new Assets(), timeline = new Timeline();
+    const effects = new SkillEffects(fx, assets, timeline, false);
+    effects.footDust(new Vector3(1, 0, 2));
+    expect(fx.children.length).toBe(1);
+    const puffs = fx.children[0] as Group;
+    timeline.tick(.15);
+    const ys: number[] = [];
+    for (const child of puffs.children) if (child instanceof Points) ys.push((child.geometry.getAttribute('position') as BufferAttribute).getY(0));
+    expect(ys.some((y) => y > 0.03)).toBe(true); // 尘土已离地
+    timeline.tick(.3);
+    await Promise.resolve(); await Promise.resolve();
+    expect(fx.children.length).toBe(0);
+    const calm = new SkillEffects(fx, assets, timeline, true);
+    calm.footDust(new Vector3());
+    expect(fx.children.length).toBe(0);
+    effects.dispose(); calm.dispose(); assets.dispose();
   });
 });
 

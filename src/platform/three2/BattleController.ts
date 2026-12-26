@@ -133,14 +133,17 @@ export class BattleController {
           if (epoch !== this.epoch) return;
           const from = cellWorld(event.path[i - 1]), to = cellWorld(event.path[i]);
           actor.face(to);
+          stage.effects.footDust(from);
           await stage.timeline.animate(0.26, (t) => actor.root.position.lerpVectors(from, to, t));
         }
+        stage.effects.footDust(actor.root.position);
         actor.play('idle'); return;
       }
       case 'unit_displaced': {
         if (!actor) return;
         const from = actor.root.position.clone(), to = cellWorld(event.to);
         actor.play(event.reason === 'swap' ? 'cast' : 'hit');
+        stage.effects.footDust(from);
         await stage.timeline.animate(0.34, (t) => {
           const swap = event.reason === 'swap';
           const u = swap ? t*t*(3-2*t) : 1 - (1 - t) ** 3;
@@ -152,7 +155,7 @@ export class BattleController {
             actor.root.position.z -= arc*.52*dx/length;
           }
           actor.root.position.y += arc * (swap ? .46 : .16);
-        }); actor.play('idle'); return;
+        }); stage.effects.footDust(actor.root.position); actor.play('idle'); return;
       }
       case 'unit_damaged': case 'collision_damage': case 'unit_healed': {
         if (!actor) return;
@@ -165,7 +168,7 @@ export class BattleController {
       case 'unit_died':
         if (actor) { const duration = actor.die(); await stage.timeline.animate(Math.min(duration, 1.2)); actor.root.visible = false; }
         return;
-      case 'obstacle_destroyed': stage.destroyObstacle(event.position); await stage.effects.debris(cellWorld(event.position), 0xc9ac81); return;
+      case 'obstacle_destroyed': stage.destroyObstacle(event.position); await stage.effects.debris(cellWorld(event.position), 0xc9ac81, true); return;
       case 'terrain_triggered': await stage.effects.debris(cellWorld(event.position), event.terrainType === 'fire' ? 0xff833b : 0xc291f2); return;
       case 'unit_status_applied': if (actor) stage.float(actor.root.position, { burn: '燃烧', stun: '眩晕', vulnerable: '破防' }[event.statusId], '#e1b0f7'); return;
       case 'displacement_blocked': if (actor) { actor.play('block'); stage.float(actor.root.position, '阻挡', '#e3c99b'); await stage.timeline.animate(0.2); actor.play('idle'); } return;

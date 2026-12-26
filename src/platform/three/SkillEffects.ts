@@ -104,6 +104,61 @@ function sparks(count: number, tint: number, map: THREE.Texture) {
   return { mesh, pos, colors };
 }
 
+/**
+ * 3D 冲击碎块：每个命中点炸开若干低模碎石 / 木屑（实例化单网格 + 标准材质吃场景灯光），
+ * 受重力回落、落地即停，收尾缩小消失。t 为整段特效的归一化进度（与 phase 同一时钟）。
+ */
+function chunkBurst(points: THREE.Vector3[], perPoint: number, size: number, color: number, duration: number, splinter = false) {
+  const total = points.length * perPoint;
+  const geometry = splinter ? new THREE.BoxGeometry(1, 0.36, 0.4) : new THREE.IcosahedronGeometry(1, 0);
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0.05, flatShading: true });
+  const mesh = new THREE.InstancedMesh(geometry, material, total);
+  mesh.frustumCulled = false;
+  const rand = (i: number, k: number): number => {
+    const v = Math.sin(i * 127.1 + k * 311.7 + color * 0.0001) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const tint = new THREE.Color(color);
+  const base = new THREE.Color(splinter ? 0x8f6338 : 0x7f766a);
+  const swatch = new THREE.Color();
+  const chunks = [] as { origin: THREE.Vector3; vx: number; vz: number; lift: number; land: number; spin: number; axis: THREE.Vector3; scale: number; delay: number }[];
+  for (let i = 0; i < total; i++) {
+    const origin = points[Math.floor(i / perPoint)];
+    const dir = rand(i, 1) * Math.PI * 2;
+    const reach = size / (splinter ? 0.12 : 0.17);
+    const speed = (0.9 + rand(i, 2) * 2.2) * reach * (splinter ? 1.15 : 1);
+    // 重砸大碎块：峰值高度 ≈ 0.35~1.0 世界单位（腰到胸），落地时间不超过特效时长。
+    const lift = (splinter ? 2.2 + rand(i, 3) * 1.5 : 2.6 + rand(i, 3) * 1.8) * reach;
+    swatch.copy(base).lerp(tint, 0.16 + rand(i, 10) * 0.3).multiplyScalar(0.78 + rand(i, 11) * 0.42);
+    mesh.setColorAt(i, swatch);
+    chunks.push({
+      origin, vx: Math.cos(dir) * speed, vz: Math.sin(dir) * speed, lift,
+      land: (lift + Math.sqrt(lift * lift + 0.686)) / 9.8,
+      spin: 4 + rand(i, 5) * 9,
+      axis: new THREE.Vector3(rand(i, 6) - 0.5, rand(i, 7) - 0.5, rand(i, 8) - 0.5).normalize(),
+      scale: size * (0.45 + rand(i, 4) * 0.95), delay: rand(i, 9) * 0.02,
+    });
+  }
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  const dummy = new THREE.Object3D();
+  const update = (t: number): void => {
+    const elapsed = t * duration;
+    const shrink = 1 - Math.min(1, Math.max(0, (t - 0.7) / 0.3));
+    for (let i = 0; i < total; i++) {
+      const c = chunks[i];
+      const age = Math.min(c.land, Math.max(0, elapsed - c.delay));
+      const y = Math.max(0.045, 0.08 + c.lift * age - 4.9 * age * age);
+      dummy.position.set(c.origin.x + c.vx * age, c.origin.y + y, c.origin.z + c.vz * age);
+      dummy.rotation.set(c.axis.x * c.spin * age, c.axis.y * c.spin * age, c.axis.z * c.spin * age);
+      dummy.scale.setScalar(Math.max(0.0001, c.scale * shrink));
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+  return { mesh, update, total };
+}
+
 /** Each phase owns its transient geometry. Timeline cancellation also releases the phase. */
 export class SkillEffects {
   readonly light = new THREE.PointLight(0xffffff, 0, 4.5);
@@ -184,8 +239,14 @@ export class SkillEffects {
     const fire = effect === 'fire_burst', ice = effect === 'ice_burst';
     const pull = cast.id === 'gale_gather';
     const group = new THREE.Group(), count = this.reduced ? 5 : fire ? 46 : 29;
+    const duration = this.reduced ? .34 : wind || ice ? .76 : .61;
     const dust = sparks(points.length * count, color, this.glow);
     group.add(dust.mesh);
+    // 冲击碎块：只给实体 / 元素命中加（旋风、换位、冰爆已有冰晶碎块，推击是气浪，弓射落地不飞石）。
+    const chunks = !this.reduced && !wind && !portal && !ice && effect !== 'push_wave' && motion !== 'shoot'
+      ? chunkBurst(points, motion === 'smash' ? 4 : line ? 1 : 2, motion === 'smash' ? .2 : .1, color, duration)
+      : undefined;
+    if (chunks) group.add(chunks.mesh);
     const sweep = motion === 'spin' || motion === 'slash' || motion === 'smash' || effect === 'push_wave';
     const spin = motion === 'spin' || motion === 'smash';
     const flashes = points.map(point => {
@@ -246,7 +307,8 @@ export class SkillEffects {
     if (shards) { shards.frustumCulled = false; group.add(shards); }
     this.light.color.set(color);
     this.light.position.copy(target).y = 1.42;
-    await this.phase(group, this.reduced ? .34 : wind || ice ? .76 : .61, t => {
+    await this.phase(group, duration, t => {
+      chunks?.update(t);
       const hot = smooth(t, 0, .12) * (1 - smooth(t, .22, wind ? .91 : line ? .84 : .68));
       this.light.intensity = this.reduced ? 0 : hot * (fire ? 12 : 6);
       const grow = smooth(t, 0, line ? .32 : .29);
@@ -289,16 +351,38 @@ export class SkillEffects {
     this.light.intensity = 0;
   }
 
-  async debris(point: THREE.Vector3, color: number) {
+  /** 脚步 / 落地扬尘：贴地向外散开的一小团尘土点（0.3s 自行消失，不阻塞时间线）。 */
+  footDust(point: THREE.Vector3, color = 0xcfc7b8, count = 9): void {
+    if (this.reduced) return;
+    const dust = sparks(count, color, this.glow);
+    dust.mesh.material.size = .34;
+    dust.mesh.material.blending = THREE.NormalBlending; // 普通混合的浅色尘团，亮地面也读得出
+    const group = new THREE.Group(); group.position.copy(point); group.add(dust.mesh);
+    void this.phase(group, .3, t => {
+      for (let i = 0; i < count; i++) {
+        const a = i * 1.7 + .6, r = (.04 + (i / count) * .16) * (0.35 + t * 2.4);
+        dust.pos.setXYZ(i, Math.cos(a) * r, .04 + Math.sin(t * Math.PI) * (.04 + (i % 3) * .05), Math.sin(a) * r);
+        dust.colors.setW(i, (1 - t) * .46);
+      }
+      dust.pos.needsUpdate = dust.colors.needsUpdate = true;
+    });
+  }
+
+  /** 障碍物摧毁 / 地形触发：尘埃 + 3D 碎块（木箱给长条木屑 splinter，岩石 / 地刺给碎石）。 */
+  async debris(point: THREE.Vector3, color: number, splinter = false) {
     const dust = sparks(this.reduced ? 8 : 42, color, this.glow);
     const group = new THREE.Group(); group.position.copy(point); group.add(dust.mesh);
-    await this.phase(group, .34, t => {
+    const chunks = this.reduced ? undefined
+      : chunkBurst([new THREE.Vector3()], splinter ? 8 : 10, splinter ? .12 : .095, color, .46, splinter);
+    if (chunks) group.add(chunks.mesh);
+    await this.phase(group, .46, t => {
       for (let i = 0; i < dust.pos.count; i++) {
         const a = i*2.4, r = (i%7+1)*.13*t;
         dust.pos.setXYZ(i, Math.cos(a)*r, .16 + Math.sin(t*Math.PI)*(.4 + i%9*.11), Math.sin(a)*r);
       }
       dust.mesh.material.opacity = 1-t;
       dust.pos.needsUpdate = true;
+      chunks?.update(t);
     });
   }
 
