@@ -52,6 +52,74 @@ function softSpot() {
   return texture;
 }
 
+/** 命中留在地面上的痕迹贴图（纯像素场的 DataTexture，无 DOM 依赖）：裂纹 / 焦痕 / 霜圈。由 SkillEffects 缓存复用。 */
+function markTexture(kind: 'crack' | 'scorch' | 'frost'): THREE.DataTexture {
+  const size = 96, half = 48, alpha = new Float32Array(size * size);
+  let seed = kind === 'crack' ? 91 : kind === 'scorch' ? 53 : 17;
+  const rand = (): number => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const stamp = (cx: number, cy: number, radius: number, weight: number): void => {
+    const x0 = Math.max(0, Math.floor(cx - radius)), x1 = Math.min(size - 1, Math.ceil(cx + radius));
+    const y0 = Math.max(0, Math.floor(cy - radius)), y1 = Math.min(size - 1, Math.ceil(cy + radius));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const dist = Math.hypot(x - cx, y - cy);
+      if (dist >= radius) continue;
+      const k = 1 - dist / radius, i = y * size + x;
+      alpha[i] = Math.min(1, alpha[i] + weight * k * k);
+    }
+  };
+  const radial = (radius: number, weight: number, power: number): void => {
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const k = Math.max(0, 1 - Math.hypot(x - half, y - half) / radius);
+      alpha[y * size + x] += weight * k ** power;
+    }
+  };
+  if (kind === 'crack') {
+    radial(22, .7, 2);
+    for (let i = 0; i < 9; i++) {
+      let angle = (i / 9) * Math.PI * 2 + rand() * .45, x = half + Math.cos(angle) * 4, y = half + Math.sin(angle) * 4;
+      const len = 34 + rand() * 12, steps = 14;
+      for (let k = 0; k < steps; k++) {
+        angle += (rand() - .5) * .55;
+        x += Math.cos(angle) * len / steps; y += Math.sin(angle) * len / steps;
+        stamp(x, y, 3.2 - k * .17, .9 - k * .05);
+        if (k === 5) { // 分叉
+          let branch = angle + (rand() > .5 ? 1 : -1) * (.7 + rand() * .4), bx = x, by = y;
+          for (let b = 0; b < 6; b++) { branch += (rand() - .5) * .4; bx += Math.cos(branch) * 2.4; by += Math.sin(branch) * 2.4; stamp(bx, by, 1.5 - b * .15, .5); }
+        }
+      }
+    }
+  } else if (kind === 'scorch') {
+    radial(56, .86, 1.5);
+    for (let i = 0; i < 14; i++) {
+      const a = rand() * Math.PI * 2, r = rand() * 36;
+      stamp(half + Math.cos(a) * r, half + Math.sin(a) * r, 4 + rand() * 6, .34);
+    }
+  } else {
+    radial(54, .7, 1.4);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const band = Math.abs(Math.hypot(x - half, y - half) - 28);
+      if (band < 2.2) alpha[y * size + x] += .3 * (1 - band / 2.2);
+    }
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + rand() * .3;
+      for (let k = 0; k < 8; k++) {
+        const r = 8 + k * 4.6 + rand() * 1.2;
+        stamp(half + Math.cos(a) * r, half + Math.sin(a) * r, 1.5, .55 * (1 - k / 10));
+      }
+    }
+  }
+  const [r, g, b] = kind === 'crack' ? [16, 11, 8] : kind === 'scorch' ? [18, 12, 8] : [206, 234, 255];
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    data[i * 4] = r; data[i * 4 + 1] = g; data[i * 4 + 2] = b;
+    data[i * 4 + 3] = Math.round(Math.max(0, Math.min(1, alpha[i])) * 255);
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 // Some of the painted frames extend into their neighbours; feather inside each eighth.
 function paintedFlash(sheet: THREE.Texture) {
   const material = new THREE.SpriteMaterial({ ...additive, map: sheet });
@@ -163,6 +231,7 @@ function chunkBurst(points: THREE.Vector3[], perPoint: number, size: number, col
 export class SkillEffects {
   readonly light = new THREE.PointLight(0xffffff, 0, 4.5);
   private readonly glow = softSpot();
+  private marks?: Record<'crack' | 'scorch' | 'frost', THREE.DataTexture>;
 
   constructor(private fx: THREE.Group, private assets: SheetSource, private timeline: Timeline, private reduced: boolean) {}
 
@@ -247,6 +316,13 @@ export class SkillEffects {
       ? chunkBurst(points, motion === 'smash' ? 4 : line ? 1 : 2, motion === 'smash' ? .2 : .1, color, duration)
       : undefined;
     if (chunks) group.add(chunks.mesh);
+    // 命中留在地面的痕迹：重砸 / 物理挥砍裂地，火焰焦痕，冰霜冻圈（各自独立淡出，不阻塞主特效节奏）。
+    if (!this.reduced) {
+      if (motion === 'smash') this.groundMark(points, 'crack', CELL * 1.12, 1.5);
+      else if (fire) this.groundMark(points, 'scorch', CELL * .92, 1.3);
+      else if (ice) this.groundMark(points, 'frost', CELL * .95, 1.6);
+      else if (effect === 'slash_arc' && !line) this.groundMark([target], 'crack', CELL * .62, .9);
+    }
     const sweep = motion === 'spin' || motion === 'slash' || motion === 'smash' || effect === 'push_wave';
     const spin = motion === 'spin' || motion === 'smash';
     const flashes = points.map(point => {
@@ -351,6 +427,51 @@ export class SkillEffects {
     this.light.intensity = 0;
   }
 
+  /** 命中留在地面的痕迹贴花（裂纹 / 焦痕 / 霜圈）：随机旋转铺在命中格上，快进慢出淡掉，不阻塞主特效。 */
+  private groundMark(points: THREE.Vector3[], kind: 'crack' | 'scorch' | 'frost', size: number, seconds: number): void {
+    this.marks ??= { crack: markTexture('crack'), scorch: markTexture('scorch'), frost: markTexture('frost') };
+    const texture = this.marks[kind];
+    const peak = kind === 'crack' ? .92 : kind === 'scorch' ? .84 : .68;
+    const group = new THREE.Group();
+    points.forEach((point, i) => {
+      const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), material);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.rotation.z = i * 1.7 + point.x * .73 + point.z * .41;
+      mesh.position.set(point.x, .056, point.z);
+      mesh.renderOrder = 2;
+      group.add(mesh);
+    });
+    void this.phase(group, seconds, t => {
+      const fade = smooth(t, 0, .07) * (1 - smooth(t, .55, 1));
+      for (const child of group.children) (child as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>).material.opacity = fade * peak;
+    });
+  }
+
+  /** 受击 / 治疗反馈：贴脸爆点（加色柔光 + 地面细环扩张 + 几颗火星），0.24s 自消，不阻塞时间线。 */
+  hitBurst(point: THREE.Vector3, heal = false): void {
+    if (this.reduced) return;
+    const color = heal ? 0x8ef2b6 : 0xffb066;
+    const group = new THREE.Group(); group.position.copy(point);
+    const flash = new THREE.Sprite(new THREE.SpriteMaterial({ ...additive, map: this.glow, color }));
+    flash.position.y = 1.02;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.18, .24, 24), new THREE.MeshBasicMaterial({ ...additive, color, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = .07;
+    const dust = sparks(heal ? 8 : 10, color, this.glow);
+    group.add(flash, ring, dust.mesh);
+    void this.phase(group, .24, t => {
+      const e = 1 - (1 - t) * (1 - t);
+      flash.scale.setScalar(.35 + e * .55); flash.material.opacity = (1 - t) * .85;
+      ring.scale.setScalar(1 + e * 3.2); ring.material.opacity = (1 - t) * .8;
+      for (let i = 0; i < dust.pos.count; i++) {
+        const a = i * 2.4, r = .14 + e * (.32 + (i % 3) * .12);
+        dust.pos.setXYZ(i, Math.cos(a) * r, 1.0 - (heal ? e * .55 : -.12 + e * .5), Math.sin(a) * r * .8);
+        dust.colors.setW(i, 1 - t);
+      }
+      dust.pos.needsUpdate = dust.colors.needsUpdate = true;
+    });
+  }
+
   /** 脚步 / 落地扬尘：贴地向外散开的一小团尘土点（0.3s 自行消失，不阻塞时间线）。 */
   footDust(point: THREE.Vector3, color = 0xcfc7b8, count = 9): void {
     if (this.reduced) return;
@@ -386,5 +507,8 @@ export class SkillEffects {
     });
   }
 
-  dispose() { this.glow.dispose(); this.light.dispose(); }
+  dispose() {
+    this.glow.dispose(); this.light.dispose();
+    if (this.marks) { this.marks.crack.dispose(); this.marks.scorch.dispose(); this.marks.frost.dispose(); this.marks = undefined; }
+  }
 }

@@ -161,6 +161,7 @@ export class BattleController {
         if (!actor) return;
         const heal = event.type === 'unit_healed';
         actor.setHp(event.hpAfter); if (!heal) actor.play('hit');
+        stage.effects.hitBurst(actor.root.position, heal);
         stage.float(actor.root.position, `${heal ? '+' : '−'}${event.amount}`, heal ? '#91eabd' : '#ffe0a4');
         await stage.timeline.animate(0.28, (t) => actor.flash(t, heal));
         actor.play('idle'); return;

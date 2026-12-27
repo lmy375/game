@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';
-import { Box3, BoxGeometry, BufferAttribute, Group, InstancedMesh, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Points, Raycaster, ShaderLib, Texture, Vector2, Vector3,
+import { Box3, BoxGeometry, BufferAttribute, Group, InstancedMesh, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Points, Raycaster, RingGeometry, ShaderLib, Texture, Vector2, Vector3,
   type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
 import { cellWorld, worldCell, facingAngle, angleTo, CELL, boardFitDistance } from '../src/platform/three/coordinates';
 import { Timeline } from '../src/platform/three/Timeline';
@@ -224,18 +224,23 @@ describe('3D skill choreography', () => {
     effects.dispose(); assets.dispose();
   });
 
-  it('smash impacts throw 3D rock chunks that rise, settle and shrink away with the phase', async () => {
+  it('smash impacts throw 3D rock chunks and stamp ground cracks that fade after the main phase', async () => {
     const fx = new Group(), assets = new Assets(), timeline = new Timeline();
     const effects = new SkillEffects(fx, assets, timeline, false);
     vi.spyOn(assets, 'sheet').mockImplementation(() => new Texture());
     const cast = planCast(registry, new GridBoard(9, 9), 'heavy_smash', from, from);
     expect(cast.motion).toBe('smash');
     const playing = effects.impact(cast);
-    const group = fx.children[0] as Group;
+    // 地裂贴花独立淡出（1.5s，不阻塞主特效），主特效组里是上涨落的 3D 碎石。
+    expect(fx.children.length).toBe(2);
+    const group = fx.children.find((child) => child.children.some((c) => c instanceof InstancedMesh)) as Group;
+    expect(group).toBeTruthy();
     const chunks = group.children.find((child) => child instanceof InstancedMesh) as InstancedMesh;
-    expect(chunks).toBeTruthy();
     expect(chunks.count).toBe(cast.points.length * 4);
     expect(chunks.instanceColor).toBeTruthy();
+    const cracks = fx.children.find((child) => child !== group) as Group;
+    expect(cracks.children.length).toBe(cast.points.length);
+    expect((cracks.children[0] as Mesh<BoxGeometry, MeshBasicMaterial>).material.map).toBeTruthy();
     const sample = (): Vector3 => {
       const m = new Matrix4(); chunks.getMatrixAt(0, m);
       return new Vector3().setFromMatrixPosition(m);
@@ -247,8 +252,30 @@ describe('3D skill choreography', () => {
     expect(high.y).toBeGreaterThan(low.y);
     timeline.tick(1);
     await playing;
-    expect(fx.children.length).toBe(0); // 碎块随阶段一起移除并释放
+    expect(fx.children).toEqual([cracks]); // 主特效先落幕，地裂再多留一会儿
+    const opacity = (cracks.children[0] as Mesh<BoxGeometry, MeshBasicMaterial>).material.opacity;
+    expect(opacity).toBeGreaterThan(0.05);
+    timeline.tick(1);
+    await Promise.resolve(); await Promise.resolve();
+    expect(fx.children.length).toBe(0);
     effects.dispose(); assets.dispose();
+  });
+
+  it('hit bursts throw a short-lived flash, ground ring and sparks; reduced motion stays silent', async () => {
+    const fx = new Group(), assets = new Assets(), timeline = new Timeline();
+    const effects = new SkillEffects(fx, assets, timeline, false);
+    effects.hitBurst(new Vector3(3, 0, -3), false);
+    expect(fx.children.length).toBe(1);
+    const burst = fx.children[0] as Group;
+    expect(burst.children.some((c) => c instanceof Mesh && c.geometry instanceof RingGeometry)).toBe(true);
+    timeline.tick(.1);
+    timeline.tick(.2);
+    await Promise.resolve(); await Promise.resolve();
+    expect(fx.children.length).toBe(0);
+    const calm = new SkillEffects(fx, assets, timeline, true);
+    calm.hitBurst(new Vector3(), true);
+    expect(fx.children.length).toBe(0);
+    effects.dispose(); calm.dispose(); assets.dispose();
   });
 
   it('debris throws elongated splinter chunks for crates, rock chunks by default, and none in reduced motion', async () => {

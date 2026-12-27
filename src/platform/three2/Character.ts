@@ -77,6 +77,7 @@ export class Character {
   private shadow: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
   private direction: THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>;
   private dead = false;
+  private isSelected = false;
   private maxHp: number;
   private baseColor: number;
   private motion: Motion = 'idle';
@@ -229,7 +230,9 @@ export class Character {
   selected(on: boolean): void {
     this.label.classList.toggle('selected', on);
     this.selection.material.color.set(on ? 0xffdb64 : this.baseColor);
+    this.isSelected = on;
     this.selection.scale.setScalar(on ? 1.09 : 1);
+    if (!on) this.selection.rotation.z = -Math.PI / 2;
   }
   sync(unit: Unit): void {
     this.maxHp = unit.maxHp;
@@ -256,6 +259,12 @@ export class Character {
     this.model.rotation.set(offset.rotation[0], offset.rotation[1], offset.rotation[2]);
     this.model.position.set(offset.position[0], offset.position[1], offset.position[2]);
     this.model.scale.setScalar(offset.scale);
+    // 选中环呼吸：慢速左右荡一下 + 微缩放，提示「现在轮到它」（减弱动效时保持静止）。
+    if (this.isSelected) {
+      const wave = reducedMotion ? 0 : Math.sin(this.clock * 2.4);
+      this.selection.rotation.z = -Math.PI / 2 + wave * .14;
+      this.selection.scale.setScalar(1.09 + wave * .035);
+    }
 
     this.aimWeapon();
     // 次级运动：披风的骨骼链 / 冰翼的轻摆。节奏沿用 v1 的「步伐—旋风—重砸」摆动量。
