@@ -1,0 +1,15 @@
+{
+  "name": "prop_statue",
+  "spec": {
+    "kind": "text",
+    "model": "3.0",
+    "gen": "LowPoly",
+    "face": 10000,
+    "prompt": "A single weathered ancient Chinese guardian lion statue sitting on a cracked rectangular stone pedestal, worn chipped carved details, one broken ear and chipped paw, patches of dark moss and soot, dark fantasy palace guardian statue prop, centered, plain background"
+  },
+  "jobId": "1528602389199790080",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

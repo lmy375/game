@@ -411,6 +411,10 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'prayer_pole', az: 76, radius: 25.0, scale: 0.95, yaw: 0, tilt: -5 },
       { kind: 'prayer_pole', az: 44, radius: 26.0, scale: 1.0, yaw: 0, tilt: 5 },
       { kind: 'prayer_pole', az: 22, radius: 26.0, scale: 0.98, yaw: 0, tilt: -4 },
+      // 风起松：山崖上被风塑形的小叶古松（右坡两株 + 左坡一株，与经幡柱 / 神龛一起撑起山巅轮廓）
+      { kind: 'mountain_pine', az: 303, radius: 17.0, scale: 0.8, yaw: -10 },
+      { kind: 'mountain_pine', az: 312, radius: 19.5, scale: 0.84, yaw: 20 },
+      { kind: 'mountain_pine', az: 201, radius: 18.5, scale: 0.8, yaw: 15 },
       // 外圈石墙与神龛残垣
       { kind: 'wall', az: 230, radius: 26.5, scale: 3.2, yaw: 22, sink: 0.18 },
       { kind: 'wall', az: 256, radius: 30.0, scale: 4.0, yaw: -6, sink: 0.22 },
@@ -615,6 +619,10 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'ice_obelisk', az: 84, radius: 26.0, scale: 1.15, yaw: 0, tilt: 4 },
       { kind: 'ice_obelisk', az: 50, radius: 27.0, scale: 1.15, yaw: 0, tilt: -4 },
       { kind: 'ice_obelisk', az: 24, radius: 27.0, scale: 1.1, yaw: 0, tilt: 4 },
+      // 雪松林：左前近景两株 + 右后一株（给冰原补针叶树的纵向层次）
+      { kind: 'pine_snow', az: 166, radius: 16.0, scale: 0.9, yaw: 10 },
+      { kind: 'pine_snow', az: 196, radius: 21.0, scale: 0.95, yaw: -20 },
+      { kind: 'pine_snow', az: 338, radius: 19.5, scale: 1.0, yaw: 25 },
       { kind: 'wall', az: 228, radius: 25.0, scale: 3.2, yaw: 16, sink: 0.2 },
       { kind: 'wall', az: 256, radius: 29.0, scale: 4.0, yaw: -6, sink: 0.24 },
       { kind: 'wall', az: 286, radius: 27.0, scale: 3.6, yaw: 24, sink: 0.22 },
@@ -695,6 +703,9 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'gate_tower', az: 250, radius: 35.0, scale: 1.12, yaw: 0 },
       { kind: 'gate_tower', az: 290, radius: 35.0, scale: 1.12, yaw: 0 },
       { kind: 'gate_tower', az: 228, radius: 37.0, scale: 1.08, yaw: 0 },
+      // 哨塔：营地左前的主哨塔（近景纵深）+ 右后方远景哨塔（与城楼剪影呼应）
+      { kind: 'watchtower', az: 174, radius: 17.5, scale: 0.95, yaw: 6 },
+      { kind: 'watchtower', az: 309, radius: 24.0, scale: 0.85, yaw: -8 },
       { kind: 'wall', az: 234, radius: 31.0, scale: 3.4, yaw: 18, sink: 0.2 },
       { kind: 'wall', az: 264, radius: 34.0, scale: 4.2, yaw: -6, sink: 0.22 },
       { kind: 'wall', az: 296, radius: 32.0, scale: 3.6, yaw: 24, sink: 0.2 },

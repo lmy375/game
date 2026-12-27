@@ -1,0 +1,15 @@
+{
+  "name": "scenery_mountain_pine",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single windswept ancient mountain pine tree, twisted weathered dark-brown trunk leaning to one side, layered flattened canopies of dark-green needles swept by the wind, exposed roots gripping a mossy rock, isolated dark fantasy mountain tree, centered, plain background"
+  },
+  "jobId": "1528600239920979968",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

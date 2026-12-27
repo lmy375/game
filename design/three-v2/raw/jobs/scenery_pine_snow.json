@@ -1,0 +1,15 @@
+{
+  "name": "scenery_pine_snow",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single tall snow-covered pine tree, layered dark green needle boughs heavily laden with thick white snow, frosted brown trunk, slight lean, isolated dark fantasy winter forest prop, centered, plain background"
+  },
+  "jobId": "1528600237752508416",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

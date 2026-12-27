@@ -158,6 +158,7 @@ describe('3D v2 混元模型素材契约', () => {
   it('低面数道具：混元 LowPoly 木箱 / 石墙 / 陷阱 / 火堆 / 巨石均 < 10k 面且贴图压缩到 512', () => {
     for (const [id, minTris, bytes] of [
       ['crate', 1000, 500], ['wall', 5000, 500], ['trap', 1000, 650], ['pyre', 1000, 650], ['boulder', 500, 650],
+      ['wallSeg', 1000, 700], ['statue', 1000, 700],
     ] as const) {
       const prop = glbInfo(PROPS[id].url.split('/').pop()!);
       expect(prop.tris, `${id} 面数上限`).toBeLessThan(10000);
@@ -166,7 +167,7 @@ describe('3D v2 混元模型素材契约', () => {
       expect(prop.images.length, id).toBe(1);
       expect(prop.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp')).toBe(true);
     }
-    expect(Object.keys(PROPS).sort()).toEqual(['boulder', 'crate', 'pyre', 'trap', 'wall']);
+    expect(Object.keys(PROPS).sort()).toEqual(['boulder', 'crate', 'pyre', 'statue', 'trap', 'wall', 'wallSeg']);
     expect(PROPS.wall.width).toBeGreaterThan(0.8);
     expect(PROPS.wall.width).toBeLessThanOrEqual(1);
     // 棋盘地形道具尺寸：陷阱与火堆占满格子大半，巨石与木箱相当。
@@ -178,15 +179,22 @@ describe('3D v2 混元模型素材契约', () => {
     expect(PROPS.boulder.width).toBeGreaterThanOrEqual(0.85);
     expect(PROPS.boulder.width).toBeLessThanOrEqual(0.95);
     expect(PROPS.boulder.width).toBeGreaterThan(PROPS.crate.width);
+    // 城墙段与格同宽（略叠一点避免相邻格缝隙），石狮与木箱尺寸相当。
+    expect(PROPS.wallSeg.width).toBeGreaterThanOrEqual(1);
+    expect(PROPS.wallSeg.width).toBeLessThanOrEqual(1.08);
+    expect(PROPS.statue.width).toBeGreaterThanOrEqual(0.8);
+    expect(PROPS.statue.width).toBeLessThanOrEqual(0.95);
     // 障碍物外观：按行优先序号交替（同一关两种都有），1 个障碍物的关卡只出木箱。
-    expect([0, 1, 2, 3, 4].map(obstaclePropAt)).toEqual(['crate', 'boulder', 'crate', 'boulder', 'crate']);
+    expect([0, 1, 2, 3, 4].map((i) => obstaclePropAt(i))).toEqual(['crate', 'boulder', 'crate', 'boulder', 'crate']);
+    // 破阵庭院与石构城关：石狮 / 巨石 交替
+    expect([0, 1, 2, 3].map((i) => obstaclePropAt(i, true))).toEqual(['statue', 'boulder', 'statue', 'boulder']);
   });
 
-  it('3D 背景地标：17 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
+  it('3D 背景地标：20 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
     expect(Object.keys(SCENERY).sort()).toEqual([
       'banner', 'brazier', 'bridge_arch', 'castle_gate', 'dead_tree', 'frost_guardian', 'gate_tower',
-      'ice_obelisk', 'lantern_post', 'pavilion', 'prayer_pole', 'shrine', 'spike_barricade', 'stele',
-      'throne', 'war_drum', 'war_tent',
+      'ice_obelisk', 'lantern_post', 'mountain_pine', 'pavilion', 'pine_snow', 'prayer_pole', 'shrine',
+      'spike_barricade', 'stele', 'throne', 'war_drum', 'war_tent', 'watchtower',
     ]);
     for (const id of Object.keys(SCENERY) as SceneryId[]) {
       const spec = SCENERY[id];
@@ -204,12 +212,12 @@ describe('3D v2 混元模型素材契约', () => {
     }
   });
 
-  it('模型目录：43 个 GLB（8 身体 + 8 武器 + 5 服饰 + 5 道具 + 17 背景地标），总大小保持在单版本可接受范围内（< 36MiB）', () => {
+  it('模型目录：48 个 GLB（8 身体 + 8 武器 + 5 服饰 + 7 道具 + 20 背景地标），总大小保持在单版本可接受范围内（< 38MiB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(43);
+    expect(files.length).toBe(48);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(total).toBeLessThan(36 * 1024 * 1024);
-    expect(total).toBeGreaterThan(30 * 1024 * 1024);
+    expect(total).toBeLessThan(38 * 1024 * 1024);
+    expect(total).toBeGreaterThan(32 * 1024 * 1024);
   });
 });
 
@@ -217,11 +225,11 @@ describe('3D 背景舞台（3D 背景地图）', () => {
   /** 已落地的 3D 背景关卡：棋盘尺寸（格）、初始镜头主景环半径上限、该关应出现的地标种类。 */
   const LEVELS: Record<string, { width: number; height: number; mainRadius: number; kinds: SceneryId[] | (SceneryId | 'wall')[] }> = {
     level_001: { width: 14, height: 10, mainRadius: 16.5, kinds: ['dead_tree', 'stele', 'banner', 'wall'] },
-    level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'shrine', 'wall'] },
+    level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'shrine', 'mountain_pine', 'wall'] },
     level_003: { width: 18, height: 9, mainRadius: 15.0, kinds: ['bridge_arch', 'brazier', 'banner', 'wall'] },
     level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['war_drum', 'gate_tower', 'banner', 'brazier', 'wall'] },
-    level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['frost_guardian', 'ice_obelisk', 'wall'] },
-    level_006: { width: 18, height: 12, mainRadius: 20.0, kinds: ['war_tent', 'brazier', 'banner', 'gate_tower', 'wall'] },
+    level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['frost_guardian', 'ice_obelisk', 'pine_snow', 'wall'] },
+    level_006: { width: 18, height: 12, mainRadius: 20.0, kinds: ['war_tent', 'brazier', 'banner', 'gate_tower', 'watchtower', 'wall'] },
     level_007: { width: 17, height: 14, mainRadius: 21.0, kinds: ['dead_tree', 'spike_barricade', 'brazier', 'banner', 'wall'] },
     level_008: { width: 20, height: 11, mainRadius: 21.5, kinds: ['castle_gate', 'gate_tower', 'banner', 'brazier', 'spike_barricade', 'wall'] },
     level_009: { width: 16, height: 16, mainRadius: 21.5, kinds: ['pavilion', 'lantern_post', 'brazier', 'banner', 'wall'] },

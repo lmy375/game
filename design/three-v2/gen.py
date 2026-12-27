@@ -120,6 +120,15 @@ JOBS = {
         prompt="A single gnarled dead tree with twisted bare dark weathered branches and exposed roots, no leaves, dry cracked grey-brown bark with patches of dark moss, isolated dark fantasy battlefield environment prop, centered, plain background"),
     "scenery_pine_snow": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single tall snow-covered pine tree, layered dark green needle boughs heavily laden with thick white snow, frosted brown trunk, slight lean, isolated dark fantasy winter forest prop, centered, plain background"),
+    # ---- 12-27: 第 2 关风松 / 第 6 关哨塔 / 4 关城市废墟石狮障碍 ----
+    "scenery_mountain_pine": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single windswept ancient mountain pine tree, twisted weathered dark-brown trunk leaning to one side, layered flattened canopies of dark-green needles swept by the wind, exposed roots gripping a mossy rock, isolated dark fantasy mountain tree, centered, plain background"),
+    "scenery_watchtower": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single tall wooden military watchtower, dark weathered timber posts and cross braces, a railed platform near the top under a small tattered thatched canopy, an iron fire brazier burning on the platform edge, a rough ladder leaning against the frame, tattered dark red pennant, dark fantasy war camp watchtower, standing upright, centered, plain background"),
+    "wall_segment": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
+        prompt="A single straight modular section of ancient Chinese fortress wall, weathered grey stone brick masonry, crenellated battlements along the top, a narrow vertical arrow slit in the center of the wall face, slightly battered base with moss and cracks, one missing stone at the top edge, game tile piece designed to connect end to end, centered, facing forward, plain background"),
+    "prop_statue": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
+        prompt="A single weathered ancient Chinese guardian lion statue sitting on a cracked rectangular stone pedestal, worn chipped carved details, one broken ear and chipped paw, patches of dark moss and soot, dark fantasy palace guardian statue prop, centered, plain background"),
     # ---- 3D backdrop landmarks (12-25): level_002 wind shrine ----
     "scenery_shrine": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single small ancient mountain wind shrine, weathered grey stone base with short mossy steps, aged dark timber columns, sweeping upturned blue-grey tiled roof with ornate ridge and gold finial, small bronze wind bells and faded paper wind ribbons hanging from the eaves, moss and weather stains, dark fantasy shrine landmark, centered, facing forward, plain background"),
@@ -298,8 +307,8 @@ def cmd_poll(args):
 
 
 PRIORITY = [
-    # 12-26 待生成：雪松（当天额度被断桥重做/战鼓/守卫像/枯树 + 一次失败重试占满，顺延；额度刷新后 tick 会自动提交）
-    "scenery_pine_snow",
+    # 12-27 已生成：雪松（12-26 顺延）+ 第 2 关风松 + 第 6 关哨塔 + 棋盘城墙段 + 城市废墟石狮障碍（队列清空）
+    "scenery_pine_snow", "scenery_mountain_pine", "scenery_watchtower", "wall_segment", "prop_statue",
     # 12-26 已生成：断桥重做（L3）+ 第 5 关冰封守卫像 + 第 4 关战鼓 + 枯树（L1/L7）
     "scenery_bridge_arch", "scenery_frost_guardian", "scenery_war_drum", "scenery_dead_tree",
     # 12-25 已生成：棋盘地形 3D 道具（陷阱 / 火堆 / 巨石）+ 第 2 关神龛

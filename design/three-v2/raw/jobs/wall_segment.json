@@ -1,0 +1,15 @@
+{
+  "name": "wall_segment",
+  "spec": {
+    "kind": "text",
+    "model": "3.0",
+    "gen": "LowPoly",
+    "face": 10000,
+    "prompt": "A single straight modular section of ancient Chinese fortress wall, weathered grey stone brick masonry, crenellated battlements along the top, a narrow vertical arrow slit in the center of the wall face, slightly battered base with moss and cracks, one missing stone at the top edge, game tile piece designed to connect end to end, centered, facing forward, plain background"
+  },
+  "jobId": "1528601360513187840",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

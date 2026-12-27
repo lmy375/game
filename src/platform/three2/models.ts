@@ -10,10 +10,11 @@ import type { MotionStyle } from './Animator';
 export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lancer' | 'enemy_soldier' | 'enemy_heavy' | 'enemy_archer';
 export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer';
 export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer';
-export type PropId = 'crate' | 'wall' | 'trap' | 'pyre' | 'boulder';
+export type PropId = 'crate' | 'wall' | 'trap' | 'pyre' | 'boulder' | 'wallSeg' | 'statue';
+export type ObstaclePropId = 'crate' | 'boulder' | 'statue';
 export type SceneryId = 'stele' | 'banner' | 'prayer_pole' | 'brazier' | 'gate_tower' | 'ice_obelisk' | 'war_tent'
   | 'spike_barricade' | 'castle_gate' | 'pavilion' | 'throne' | 'lantern_post' | 'shrine' | 'bridge_arch' | 'war_drum'
-  | 'dead_tree' | 'frost_guardian';
+  | 'dead_tree' | 'frost_guardian' | 'mountain_pine' | 'watchtower' | 'pine_snow';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -116,6 +117,8 @@ const MODELS = {
   prop_trap: new URL('./models/prop_trap.glb', import.meta.url).href,
   prop_pyre: new URL('./models/prop_pyre.glb', import.meta.url).href,
   prop_boulder: new URL('./models/prop_boulder.glb', import.meta.url).href,
+  prop_wall_segment: new URL('./models/prop_wall_segment.glb', import.meta.url).href,
+  prop_statue: new URL('./models/prop_statue.glb', import.meta.url).href,
   scenery_stele: new URL('./models/scenery_stele.glb', import.meta.url).href,
   scenery_banner: new URL('./models/scenery_banner.glb', import.meta.url).href,
   scenery_prayer_pole: new URL('./models/scenery_prayer_pole.glb', import.meta.url).href,
@@ -133,6 +136,9 @@ const MODELS = {
   scenery_war_drum: new URL('./models/scenery_war_drum.glb', import.meta.url).href,
   scenery_dead_tree: new URL('./models/scenery_dead_tree.glb', import.meta.url).href,
   scenery_frost_guardian: new URL('./models/scenery_frost_guardian.glb', import.meta.url).href,
+  scenery_mountain_pine: new URL('./models/scenery_mountain_pine.glb', import.meta.url).href,
+  scenery_watchtower: new URL('./models/scenery_watchtower.glb', import.meta.url).href,
+  scenery_pine_snow: new URL('./models/scenery_pine_snow.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -230,10 +236,18 @@ export const PROPS: Record<PropId, PropSpec> = {
   pyre: { url: model('prop_pyre'), width: 0.78, yaw: 0 },
   /** 障碍物变体：开裂的风化巨石，与木箱按格子坐标确定性混用。 */
   boulder: { url: model('prop_boulder'), width: 0.9, yaw: 0 },
+  /** 棋盘城墙段（第 6/8 关 `#` 墙体）：与格同宽的模块化垛口墙，相邻格沿墙面走向自动对齐。 */
+  wallSeg: { url: model('prop_wall_segment'), width: 1.02, yaw: 0 },
+  /** 障碍物变体：风化残破的石狮像（破阵庭院 / 城关 / 内城 / 决战王座这类石构废墟关）。 */
+  statue: { url: model('prop_statue'), width: 0.86, yaw: 0 },
 };
 
-/** 障碍物外观：按关卡内的行优先序号交替使用木箱与巨石（第 2、4… 个为巨石），同一关必定两种都有。 */
-export function obstaclePropAt(index: number): 'crate' | 'boulder' {
+/**
+ * 障碍物外观：按关卡内的行优先序号交替，保证同一关有两种障碍。
+ * 普通关（营帐 / 山野）＝ 木箱 / 巨石；`ruined` 的破阵庭院与城关石构关 ＝ 石狮 / 巨石。
+ */
+export function obstaclePropAt(index: number, ruined = false): ObstaclePropId {
+  if (ruined) return index % 2 === 0 ? 'statue' : 'boulder';
   return index % 2 === 1 ? 'boulder' : 'crate';
 }
 
@@ -256,4 +270,7 @@ export const SCENERY: Record<SceneryId, ScenerySpec> = {
   war_drum: { url: model('scenery_war_drum'), height: 4.0, yaw: 0 },
   dead_tree: { url: model('scenery_dead_tree'), height: 4.2, yaw: 0 },
   frost_guardian: { url: model('scenery_frost_guardian'), height: 5.0, yaw: 0 },
+  mountain_pine: { url: model('scenery_mountain_pine'), height: 4.6, yaw: 0 },
+  watchtower: { url: model('scenery_watchtower'), height: 6.0, yaw: 0 },
+  pine_snow: { url: model('scenery_pine_snow'), height: 5.2, yaw: 0 },
 };

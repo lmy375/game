@@ -325,19 +325,33 @@ export class BattleScene {
     this.ownedMaterials.add(line); this.ownedGeometries.add(this.land.grid);
     this.world.add(floor, rim, new THREE.LineSegments(this.land.grid, line));
 
-    // 道具 / 地形：石墙、木箱、陷阱、火堆、巨石均为混元 LowPoly GLB（见 models.ts 的 PROPS）。
-    // 石墙保留 v1 程序化几何兜底；陷阱缺模型时回退 2D 贴花，火堆缺模型时只留贴花 + 火焰。
+    // 道具 / 地形：石墙、城墙段、木箱、陷阱、火堆、巨石、石狮均为混元 LowPoly GLB（见 models.ts 的 PROPS）。
+    // 棋盘墙体优先用模块化城墙段，其次石墙块，最后 v1 程序化几何；陷阱缺模型回退 2D 贴花，火堆缺模型只留贴花 + 火焰。
     const wallAsset = this.assets.hasProp('wall') ? this.assets.prop('wall') : null;
+    const wallSeg = this.assets.hasProp('wallSeg') ? this.assets.prop('wallSeg') : null;
     const wallFallback = wallAsset ? null : makeProp('wall', frozen);
     if (wallFallback) this.ownedGeometries.add(wallFallback);
     const wallFallbackMaterial = wallFallback ? new THREE.MeshStandardMaterial({ vertexColors: true,
       map: this.assets.surface('paving'), normalMap: this.assets.surface('relief'), roughness: .89 }) : null;
     if (wallFallbackMaterial) this.ownedMaterials.add(wallFallbackMaterial);
-    const iceWallMaterial = wallAsset && frozen ? (wallAsset.material.clone() as THREE.MeshStandardMaterial) : null;
-    if (iceWallMaterial) { iceWallMaterial.color.set(0xbfe0ff); this.ownedMaterials.add(iceWallMaterial); }
-    const wallMaterial = iceWallMaterial ?? wallAsset?.material ?? wallFallbackMaterial;
+    // 冰封关染色：同一材质只克隆一次（城墙段 / 石墙块各自缓存）。
+    const iceClones = new Map<THREE.Material, THREE.Material>();
+    const iceMaterial = (material: THREE.Material): THREE.Material => {
+      if (!frozen) return material;
+      let clone = iceClones.get(material);
+      if (!clone) {
+        clone = (material as THREE.MeshStandardMaterial).clone();
+        (clone as THREE.MeshStandardMaterial).color.set(0xbfe0ff);
+        this.ownedMaterials.add(clone);
+        iceClones.set(material, clone);
+      }
+      return clone;
+    };
+    const wallMaterial = wallAsset ? iceMaterial(wallAsset.material) : wallFallbackMaterial!;
     const wallGeometry = wallAsset?.geometry ?? wallFallback;
     const wallScale = CELL * PROPS.wall.width;
+    // 破阵庭院与石构城关的障碍物改用残破石狮 / 巨石，其余关用木箱 / 巨石。
+    const ruinedObstacles = level.id === 'level_004' || level.id === 'level_008' || level.id === 'level_009' || level.id === 'level_010';
     const fireOrigins: THREE.Vector3[] = [];
     let obstacles = 0;
     // 巨石比木箱浅、在浅色石板 / 雪地上容易糊成一片：共用一份压暗材质提高辨识度。
@@ -345,15 +359,28 @@ export class BattleScene {
     for (const p of this.land.cells) {
       const terrain = state.board.terrainAt(p);
       if (terrain === 'wall') {
-        const prop = new THREE.Mesh(wallGeometry!, wallMaterial!);
+        const segment = wallSeg ?? wallAsset;
+        const prop = new THREE.Mesh(segment ? segment.geometry : wallGeometry!, segment ? iceMaterial(segment.material) : wallMaterial);
         prop.castShadow = true; prop.receiveShadow = true;
-        if (wallAsset) prop.scale.setScalar(wallScale);
         prop.position.copy(cellWorld(p));
-        prop.rotation.y = (p.x + 3 * p.y) * Math.PI / 2;
+        if (wallSeg) {
+          // 生成物是 2:1 的扁矮墙段：长向按格宽铺满（略叠 2% 消缝），竖向拉到约 1.0 世界高（角色胸口），
+          // 厚度也放大一倍，俯视时才读得成「砌石墙」而不是细梁。
+          const span = CELL * PROPS.wallSeg.width;
+          prop.scale.set(span, span * 3.1, span * 2.0);
+          // 模型长轴在 x：邻格墙在 y 方向（墙沿 z 走向）或孤立格 → 转 90°；沿 x 走向的墙保持原朝向。
+          const alongZ = state.board.terrainAt({ x: p.x, y: p.y - 1 }) === 'wall' || state.board.terrainAt({ x: p.x, y: p.y + 1 }) === 'wall';
+          const alongX = state.board.terrainAt({ x: p.x - 1, y: p.y }) === 'wall' || state.board.terrainAt({ x: p.x + 1, y: p.y }) === 'wall';
+          prop.rotation.y = alongZ || !alongX ? Math.PI / 2 : 0;
+        } else {
+          if (wallAsset) prop.scale.setScalar(wallScale);
+          prop.rotation.y = (p.x + 3 * p.y) * Math.PI / 2;
+        }
         this.world.add(prop); this.props.set(key(p), prop);
       } else if (terrain === 'obstacle') {
-        // 障碍物：木箱与混元巨石按关卡内行优先序号交替（同一关两种障碍都有）。
-        const kind = obstaclePropAt(obstacles++) === 'boulder' && this.assets.hasProp('boulder') ? 'boulder' : 'crate';
+        // 障碍物：按关卡内行优先序号交替两种外观（普通关 木箱/巨石；破阵庭院与城关 石狮/巨石）。
+        const wanted = obstaclePropAt(obstacles++, ruinedObstacles);
+        const kind = this.assets.hasProp(wanted) ? wanted : this.assets.hasProp('crate') ? 'crate' : 'boulder';
         const asset = this.assets.prop(kind);
         if (kind === 'boulder' && !boulderMaterial) {
           const clone = (asset.material as THREE.MeshStandardMaterial).clone();
@@ -367,7 +394,9 @@ export class BattleScene {
         prop.position.copy(cellWorld(p));
         prop.rotation.y = kind === 'crate'
           ? ((p.x * 3 + p.y * 5) % 4) * Math.PI / 2 + 0.32
-          : ((p.x * 5 + p.y * 7) % 8) * Math.PI / 4;
+          : kind === 'statue'
+            ? ((p.x * 3 + p.y * 5) % 4) * Math.PI / 2
+            : ((p.x * 5 + p.y * 7) % 8) * Math.PI / 4;
         this.world.add(prop); this.props.set(key(p), prop);
       } else if (terrain === 'fire') {
         // 火焰格：余烬底光贴花 + 3D 柴堆底座（混元 GLB），火焰面片与火星由 buildFire 叠加。

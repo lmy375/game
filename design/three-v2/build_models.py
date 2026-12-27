@@ -60,6 +60,11 @@ PLAN = {
     "pavilion": ("scenery_pavilion", 768, 84),
     "throne": ("scenery_throne", 768, 84),
     "lantern_post": ("scenery_lantern_post", 768, 84),
+    # 12-27：第 2 关风松 / 第 6 关哨塔 / 棋盘城墙段 / 城市废墟石狮障碍
+    "scenery_mountain_pine": ("scenery_mountain_pine", 768, 84),
+    "scenery_watchtower": ("scenery_watchtower", 768, 84),
+    "wall_segment": ("prop_wall_segment", 512, 84),
+    "prop_statue": ("prop_statue", 512, 84),
     # 第 2 关主景补充（12-25）：山巅风起神龛
     "scenery_shrine": ("scenery_shrine", 768, 84),
     # 12-26：第 3 关断桥（重做）/ 第 5 关冰封守卫像 / 第 4 关战鼓 / 枯树 / 雪松

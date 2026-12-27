@@ -1,0 +1,15 @@
+{
+  "name": "scenery_watchtower",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single tall wooden military watchtower, dark weathered timber posts and cross braces, a railed platform near the top under a small tattered thatched canopy, an iron fire brazier burning on the platform edge, a rough ladder leaning against the frame, tattered dark red pennant, dark fantasy war camp watchtower, standing upright, centered, plain background"
+  },
+  "jobId": "1528601358453776384",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}
