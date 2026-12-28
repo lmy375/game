@@ -321,6 +321,10 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
     ],
     rocks: { count: 46, innerRadius: 12.8, outerRadius: 44, seed: 11 },
     motes: { mode: 'rise', count: 150, innerRadius: 11, outerRadius: 32, span: 9, speed: 0.075, seed: 5, color: '#ffb066' },
+    // 烽火台火篮的暖光：照亮台身赤旗与远侧碑阵
+    glowLights: [
+      { az: 270, radius: 11.0, height: 3.1, color: '#ffb258', intensity: 42, distance: 19 },
+    ],
     // 摆放说明：初始镜头（俯角约 50°）下画面上沿落在棋盘远侧约半径 18 处，
     // 主景环放在画框内能完整入画的半径带里围成一圈「背景画」；外圈 20~36 在拉远 / 压低镜头时补纵深。
     placements: [
@@ -328,8 +332,8 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'stele', az: 188, radius: 14.0, scale: 1.24, yaw: 6, tilt: 4 },
       { kind: 'banner', az: 201, radius: 14.9, scale: 1.02, yaw: 4, tilt: -4 },
       { kind: 'stele', az: 254, radius: 11.0, scale: 1.1, yaw: 0, tilt: 2 },
-      { kind: 'banner', az: 268, radius: 10.6, scale: 0.94, yaw: -3, tilt: -3 },
-      { kind: 'stele', az: 281, radius: 10.8, scale: 1.05, yaw: -6, tilt: 4 },
+      // 主景中心：烽火台（石砌台身 + 铁火篮 + 赤旗，正对初始镜头；对应「烽火独战」）
+      { kind: 'beacon', az: 270, radius: 11.0, scale: 0.8, yaw: 0 },
       { kind: 'banner', az: 296, radius: 11.8, scale: 1.0, yaw: -6, tilt: 5 },
       { kind: 'stele', az: 309, radius: 13.6, scale: 1.05, yaw: -10, tilt: 5 },
       { kind: 'stele', az: 318, radius: 16.2, scale: 1.0, yaw: -14, tilt: 6 },
@@ -941,7 +945,8 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'pavilion', az: 188, radius: 15.7, scale: 0.72, yaw: 10 },
       { kind: 'pavilion', az: 208, radius: 17.6, scale: 0.82, yaw: 6 },
       { kind: 'pavilion', az: 238, radius: 18.3, scale: 0.88, yaw: 2 },
-      { kind: 'pavilion', az: 270, radius: 15.5, scale: 0.95, yaw: 0 },
+      // 主景中心：内城牌坊（朱柱蓝瓦 + 金匾 + 檐下红灯笼，正对初始镜头）
+      { kind: 'paifang', az: 270, radius: 15.7, scale: 0.9, yaw: 0 },
       { kind: 'pavilion', az: 302, radius: 18.3, scale: 0.88, yaw: -2 },
       { kind: 'pavilion', az: 332, radius: 17.6, scale: 0.82, yaw: -6 },
       { kind: 'lantern_post', az: 196, radius: 16.2, scale: 1.0, yaw: 4 },

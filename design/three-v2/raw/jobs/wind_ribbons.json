@@ -1,0 +1,15 @@
+{
+  "name": "wind_ribbons",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single flowing pair of long teal-green silk wind ribbons with gold embroidered ends, slim wavy streamers drifting in the wind, front view, isolated floating garment accessory asset, no person, no body, plain background"
+  },
+  "jobId": "1528949030704463872",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

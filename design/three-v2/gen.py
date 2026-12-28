@@ -129,6 +129,17 @@ JOBS = {
         prompt="A single straight modular section of ancient Chinese fortress wall, weathered grey stone brick masonry, crenellated battlements along the top, a narrow vertical arrow slit in the center of the wall face, slightly battered base with moss and cracks, one missing stone at the top edge, game tile piece designed to connect end to end, centered, facing forward, plain background"),
     "prop_statue": dict(kind="text", model="3.0", gen="LowPoly", face=10000,
         prompt="A single weathered ancient Chinese guardian lion statue sitting on a cracked rectangular stone pedestal, worn chipped carved details, one broken ear and chipped paw, patches of dark moss and soot, dark fantasy palace guardian statue prop, centered, plain background"),
+    # ---- 12-28: 风术士飘带 / 近战兵圆盾 / 剑客披帛 / 第 1 关烽火台 / 第 9 关牌坊 ----
+    "wind_ribbons": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single flowing pair of long teal-green silk wind ribbons with gold embroidered ends, slim wavy streamers drifting in the wind, front view, isolated floating garment accessory asset, no person, no body, plain background"),
+    "shield_soldier": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single round wooden warrior shield with a riveted dark iron rim and iron boss, worn red painted surface with a black war emblem, scratched planks and battle marks, front view, isolated shield asset, plain background"),
+    "sash_swordsman": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single flowing pale-blue and white silk shoulder sash garment with gold cloud embroidery, long wide ribbon tails hanging down the back from the shoulders, front view, isolated floating garment accessory asset, no person, no body, plain background"),
+    "scenery_beacon": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ancient Chinese beacon fire tower, square weathered grey stone masonry tower with a stepped base and battlements, a wide round iron fire basket on top burning with bright orange flames and glowing embers, scorch marks and soot stains, tattered dark red pennant hanging down the wall, dark fantasy frontier watchtower landmark, standing upright, centered, facing forward, plain background"),
+    "scenery_paifang": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ornate ancient Chinese ceremonial archway, two tall dark red lacquered wooden pillars on carved stone bases, three-tier upturned blue-grey tiled roofs with gold ridge ornaments, a golden plaque in the center, small warm glowing red lanterns hanging from the eaves, weathered paint and moss, dark fantasy inner city gateway landmark, centered, facing forward, plain background"),
     # ---- 3D backdrop landmarks (12-25): level_002 wind shrine ----
     "scenery_shrine": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single small ancient mountain wind shrine, weathered grey stone base with short mossy steps, aged dark timber columns, sweeping upturned blue-grey tiled roof with ornate ridge and gold finial, small bronze wind bells and faded paper wind ribbons hanging from the eaves, moss and weather stains, dark fantasy shrine landmark, centered, facing forward, plain background"),
@@ -307,6 +318,8 @@ def cmd_poll(args):
 
 
 PRIORITY = [
+    # 12-28 已生成：风术士披衣 / 近战兵圆盾 / 剑客披帛 / 第 1 关烽火台 / 第 9 关内城牌坊（队列清空）
+    "wind_ribbons", "shield_soldier", "sash_swordsman", "scenery_beacon", "scenery_paifang",
     # 12-27 已生成：雪松（12-26 顺延）+ 第 2 关风松 + 第 6 关哨塔 + 棋盘城墙段 + 城市废墟石狮障碍（队列清空）
     "scenery_pine_snow", "scenery_mountain_pine", "scenery_watchtower", "wall_segment", "prop_statue",
     # 12-26 已生成：断桥重做（L3）+ 第 5 关冰封守卫像 + 第 4 关战鼓 + 枯树（L1/L7）

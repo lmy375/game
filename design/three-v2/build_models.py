@@ -60,6 +60,12 @@ PLAN = {
     "pavilion": ("scenery_pavilion", 768, 84),
     "throne": ("scenery_throne", 768, 84),
     "lantern_post": ("scenery_lantern_post", 768, 84),
+    # 12-28：风术士飘带 / 近战兵圆盾 / 剑客披帛 / 第 1 关烽火台 / 第 9 关牌坊
+    "wind_ribbons": ("gear_wind_ribbons", 512, 84),
+    "shield_soldier": ("gear_shield_soldier", 512, 84),
+    "sash_swordsman": ("gear_sash_swordsman", 512, 84),
+    "scenery_beacon": ("scenery_beacon", 768, 84),
+    "scenery_paifang": ("scenery_paifang", 768, 84),
     # 12-27：第 2 关风松 / 第 6 关哨塔 / 棋盘城墙段 / 城市废墟石狮障碍
     "scenery_mountain_pine": ("scenery_mountain_pine", 768, 84),
     "scenery_watchtower": ("scenery_watchtower", 768, 84),

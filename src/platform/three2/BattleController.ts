@@ -167,7 +167,7 @@ export class BattleController {
         actor.play('idle'); return;
       }
       case 'unit_died':
-        if (actor) { const duration = actor.die(); await stage.timeline.animate(Math.min(duration, 1.2)); actor.root.visible = false; }
+        if (actor) { const duration = actor.die(); stage.effects.footDust(actor.root.position, 0xb7a996, 10); await stage.timeline.animate(Math.min(duration, 1.2)); stage.effects.footDust(actor.root.position, 0xb7a996, 13); actor.root.visible = false; }
         return;
       case 'obstacle_destroyed': stage.destroyObstacle(event.position); await stage.effects.debris(cellWorld(event.position), 0xc9ac81, true); return;
       case 'terrain_triggered': await stage.effects.debris(cellWorld(event.position), event.terrainType === 'fire' ? 0xff833b : 0xc291f2); return;

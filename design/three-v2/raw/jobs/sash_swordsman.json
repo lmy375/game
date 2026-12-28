@@ -1,0 +1,15 @@
+{
+  "name": "sash_swordsman",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single flowing pale-blue and white silk shoulder sash garment with gold cloud embroidery, long wide ribbon tails hanging down the back from the shoulders, front view, isolated floating garment accessory asset, no person, no body, plain background"
+  },
+  "jobId": "1528949952226607104",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

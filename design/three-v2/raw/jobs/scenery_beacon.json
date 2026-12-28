@@ -1,0 +1,15 @@
+{
+  "name": "scenery_beacon",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single ancient Chinese beacon fire tower, square weathered grey stone masonry tower with a stepped base and battlements, a wide round iron fire basket on top burning with bright orange flames and glowing embers, scorch marks and soot stains, tattered dark red pennant hanging down the wall, dark fantasy frontier watchtower landmark, standing upright, centered, facing forward, plain background"
+  },
+  "jobId": "1528950179050348544",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

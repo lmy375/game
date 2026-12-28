@@ -121,11 +121,13 @@ describe('3D v2 混元模型素材契约', () => {
     }
   });
 
-  it('分离服饰：两件披风 + 重甲塔盾 + 冰翼 + 箭袋全部为混元 GLB（约 16k 面、PBR 贴图压缩）', () => {
+  it('分离服饰：8 件混元 GLB 披风/外袍/盾/冰翼/箭袋（约 16k 面、PBR 贴图压缩）', () => {
     const glbGears: { id: GearId; chain: boolean; tris: number }[] = [
       { id: 'cape_lancer', chain: true, tris: 16000 }, { id: 'cape_fire', chain: true, tris: 16000 },
       { id: 'shield_heavy', chain: false, tris: 16000 }, { id: 'ice_wings', chain: true, tris: 16004 },
       { id: 'quiver_archer', chain: false, tris: 16000 },
+      { id: 'wind_ribbons', chain: true, tris: 15982 }, { id: 'sash_swordsman', chain: true, tris: 15984 },
+      { id: 'shield_soldier', chain: false, tris: 16000 },
     ];
     for (const { id, chain, tris } of glbGears) {
       const spec = GEARS[id];
@@ -140,8 +142,8 @@ describe('3D v2 混元模型素材契约', () => {
       expect(info.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp'), `${id} 不得内嵌 PNG`).toBe(true);
       expect(!!spec.chain, `${id} 骨骼链标记`).toBe(chain);
     }
-    // 全部 5 件服饰均已改用混元 GLB；Forge 函数保留作无 url 回退。
-    expect(Object.keys(GEARS).sort()).toEqual(['cape_fire', 'cape_lancer', 'ice_wings', 'quiver_archer', 'shield_heavy']);
+    // 全部 8 件服饰均为混元 GLB；Forge 函数保留作无 url 回退。
+    expect(Object.keys(GEARS).sort()).toEqual(['cape_fire', 'cape_lancer', 'ice_wings', 'quiver_archer', 'sash_swordsman', 'shield_heavy', 'shield_soldier', 'wind_ribbons']);
     expect(Object.values(GEARS).every((spec) => !!spec.url)).toBe(true);
     // 披风按 top 锚点 + 高度归一（模板 y∈[-1,0]）供 3 节骨骼链蒙皮；冰翼为 2 节横向链；盾在 foreArmL。
     expect(GEARS.cape_lancer.anchor).toBe('top');
@@ -153,6 +155,15 @@ describe('3D v2 混元模型素材契约', () => {
     expect(GEARS.ice_wings.slot).toBe('back');
     expect(GEARS.quiver_archer.slot).toBe('back');
     expect(GEARS.shield_heavy.slot).toBe('foreArmL');
+    // 风术士披衣 / 剑客披帛：胸骨下 top 锚点 + 3 节骨骼链（生成物是整套飘逸外袍，按背部披衣挂载）；近战兵圆盾在左前臂。
+    expect(GEARS.wind_ribbons.slot).toBe('chest');
+    expect(GEARS.wind_ribbons.anchor).toBe('top');
+    expect(GEARS.wind_ribbons.chain?.segments).toBe(3);
+    expect(GEARS.sash_swordsman.slot).toBe('chest');
+    expect(GEARS.sash_swordsman.anchor).toBe('top');
+    expect(GEARS.sash_swordsman.chain?.segments).toBe(3);
+    expect(GEARS.shield_soldier.slot).toBe('foreArmL');
+    expect(GEARS.shield_soldier.anchor).toBe('center');
   });
 
   it('低面数道具：混元 LowPoly 木箱 / 石墙 / 陷阱 / 火堆 / 巨石均 < 10k 面且贴图压缩到 512', () => {
@@ -190,11 +201,11 @@ describe('3D v2 混元模型素材契约', () => {
     expect([0, 1, 2, 3].map((i) => obstaclePropAt(i, true))).toEqual(['statue', 'boulder', 'statue', 'boulder']);
   });
 
-  it('3D 背景地标：20 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
+  it('3D 背景地标：22 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
     expect(Object.keys(SCENERY).sort()).toEqual([
-      'banner', 'brazier', 'bridge_arch', 'castle_gate', 'dead_tree', 'frost_guardian', 'gate_tower',
-      'ice_obelisk', 'lantern_post', 'mountain_pine', 'pavilion', 'pine_snow', 'prayer_pole', 'shrine',
-      'spike_barricade', 'stele', 'throne', 'war_drum', 'war_tent', 'watchtower',
+      'banner', 'beacon', 'brazier', 'bridge_arch', 'castle_gate', 'dead_tree', 'frost_guardian', 'gate_tower',
+      'ice_obelisk', 'lantern_post', 'mountain_pine', 'paifang', 'pavilion', 'pine_snow', 'prayer_pole',
+      'shrine', 'spike_barricade', 'stele', 'throne', 'war_drum', 'war_tent', 'watchtower',
     ]);
     for (const id of Object.keys(SCENERY) as SceneryId[]) {
       const spec = SCENERY[id];
@@ -212,19 +223,19 @@ describe('3D v2 混元模型素材契约', () => {
     }
   });
 
-  it('模型目录：48 个 GLB（8 身体 + 8 武器 + 5 服饰 + 7 道具 + 20 背景地标），总大小保持在单版本可接受范围内（< 38MiB）', () => {
+  it('模型目录：53 个 GLB（8 身体 + 8 武器 + 8 服饰 + 7 道具 + 22 背景地标），总大小保持在单版本可接受范围内（< 42MiB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(48);
+    expect(files.length).toBe(53);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(total).toBeLessThan(38 * 1024 * 1024);
-    expect(total).toBeGreaterThan(32 * 1024 * 1024);
+    expect(total).toBeLessThan(42 * 1024 * 1024);
+    expect(total).toBeGreaterThan(36 * 1024 * 1024);
   });
 });
 
 describe('3D 背景舞台（3D 背景地图）', () => {
   /** 已落地的 3D 背景关卡：棋盘尺寸（格）、初始镜头主景环半径上限、该关应出现的地标种类。 */
   const LEVELS: Record<string, { width: number; height: number; mainRadius: number; kinds: SceneryId[] | (SceneryId | 'wall')[] }> = {
-    level_001: { width: 14, height: 10, mainRadius: 16.5, kinds: ['dead_tree', 'stele', 'banner', 'wall'] },
+    level_001: { width: 14, height: 10, mainRadius: 16.5, kinds: ['beacon', 'dead_tree', 'stele', 'banner', 'wall'] },
     level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'shrine', 'mountain_pine', 'wall'] },
     level_003: { width: 18, height: 9, mainRadius: 15.0, kinds: ['bridge_arch', 'brazier', 'banner', 'wall'] },
     level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['war_drum', 'gate_tower', 'banner', 'brazier', 'wall'] },
@@ -232,7 +243,7 @@ describe('3D 背景舞台（3D 背景地图）', () => {
     level_006: { width: 18, height: 12, mainRadius: 20.0, kinds: ['war_tent', 'brazier', 'banner', 'gate_tower', 'watchtower', 'wall'] },
     level_007: { width: 17, height: 14, mainRadius: 21.0, kinds: ['dead_tree', 'spike_barricade', 'brazier', 'banner', 'wall'] },
     level_008: { width: 20, height: 11, mainRadius: 21.5, kinds: ['castle_gate', 'gate_tower', 'banner', 'brazier', 'spike_barricade', 'wall'] },
-    level_009: { width: 16, height: 16, mainRadius: 21.5, kinds: ['pavilion', 'lantern_post', 'brazier', 'banner', 'wall'] },
+    level_009: { width: 16, height: 16, mainRadius: 21.5, kinds: ['paifang', 'pavilion', 'lantern_post', 'brazier', 'banner', 'wall'] },
     level_010: { width: 20, height: 14, mainRadius: 23.0, kinds: ['throne', 'banner', 'brazier', 'gate_tower', 'wall'] },
   };
 
@@ -290,7 +301,7 @@ describe('3D 背景舞台（3D 背景地图）', () => {
       expect(['rise', 'fall', 'drift']).toContain(spec.motes.mode);
       expect(spec.light.sunIntensity, id).toBeGreaterThan(1);
       for (const glow of spec.glowLights ?? []) {
-        const source = spec.placements.find((p) => (p.kind === 'brazier' || p.kind === 'lantern_post')
+        const source = spec.placements.find((p) => (p.kind === 'brazier' || p.kind === 'lantern_post' || p.kind === 'beacon')
           && p.az === glow.az && p.radius === glow.radius);
         expect(source, `${id} 光源应来自火盆 / 宫灯柱地标 az=${glow.az}`).toBeDefined();
         expect(glow.intensity, id).toBeGreaterThan(10);

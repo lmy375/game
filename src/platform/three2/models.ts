@@ -9,12 +9,12 @@ import type { MotionStyle } from './Animator';
 
 export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lancer' | 'enemy_soldier' | 'enemy_heavy' | 'enemy_archer';
 export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer';
-export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer';
+export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer' | 'shield_soldier' | 'wind_ribbons' | 'sash_swordsman';
 export type PropId = 'crate' | 'wall' | 'trap' | 'pyre' | 'boulder' | 'wallSeg' | 'statue';
 export type ObstaclePropId = 'crate' | 'boulder' | 'statue';
 export type SceneryId = 'stele' | 'banner' | 'prayer_pole' | 'brazier' | 'gate_tower' | 'ice_obelisk' | 'war_tent'
   | 'spike_barricade' | 'castle_gate' | 'pavilion' | 'throne' | 'lantern_post' | 'shrine' | 'bridge_arch' | 'war_drum'
-  | 'dead_tree' | 'frost_guardian' | 'mountain_pine' | 'watchtower' | 'pine_snow';
+  | 'dead_tree' | 'frost_guardian' | 'mountain_pine' | 'watchtower' | 'pine_snow' | 'beacon' | 'paifang';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -112,6 +112,9 @@ const MODELS = {
   gear_shield_heavy: new URL('./models/gear_shield_heavy.glb', import.meta.url).href,
   gear_ice_wings: new URL('./models/gear_ice_wings.glb', import.meta.url).href,
   gear_quiver_archer: new URL('./models/gear_quiver_archer.glb', import.meta.url).href,
+  gear_shield_soldier: new URL('./models/gear_shield_soldier.glb', import.meta.url).href,
+  gear_wind_ribbons: new URL('./models/gear_wind_ribbons.glb', import.meta.url).href,
+  gear_sash_swordsman: new URL('./models/gear_sash_swordsman.glb', import.meta.url).href,
   prop_crate: new URL('./models/prop_crate.glb', import.meta.url).href,
   prop_wall: new URL('./models/prop_wall.glb', import.meta.url).href,
   prop_trap: new URL('./models/prop_trap.glb', import.meta.url).href,
@@ -139,6 +142,8 @@ const MODELS = {
   scenery_mountain_pine: new URL('./models/scenery_mountain_pine.glb', import.meta.url).href,
   scenery_watchtower: new URL('./models/scenery_watchtower.glb', import.meta.url).href,
   scenery_pine_snow: new URL('./models/scenery_pine_snow.glb', import.meta.url).href,
+  scenery_beacon: new URL('./models/scenery_beacon.glb', import.meta.url).href,
+  scenery_paifang: new URL('./models/scenery_paifang.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -149,7 +154,7 @@ const BULKY = { chestGap: 0.058, waistGap: 0.104, hipGap: 0.166, neckGap: 0.056,
 
 export const BODIES: Record<RoleId, BodySpec> = {
   swordsman: {
-    url: model('body_swordsman'), height: 1.95, weapon: 'sword_hero',
+    url: model('body_swordsman'), height: 1.95, weapon: 'sword_hero', gear: ['sash_swordsman'],
     profile: SLENDER, style: { heavy: false, mage: false, pole: false, ranged: false }, labelY: 2.42,
   },
   ice_mage: {
@@ -161,7 +166,7 @@ export const BODIES: Record<RoleId, BodySpec> = {
     profile: CHIBI, style: { heavy: false, mage: true, pole: true, ranged: false }, labelY: 2.38,
   },
   wind_mage: {
-    url: model('body_wind_mage'), height: 1.9, weapon: 'staff_wind',
+    url: model('body_wind_mage'), height: 1.9, weapon: 'staff_wind', gear: ['wind_ribbons'],
     profile: CHIBI, style: { heavy: false, mage: true, pole: true, ranged: false }, labelY: 2.38,
   },
   lancer: {
@@ -169,7 +174,7 @@ export const BODIES: Record<RoleId, BodySpec> = {
     profile: CHIBI, style: { heavy: false, mage: false, pole: true, ranged: false }, labelY: 2.46,
   },
   enemy_soldier: {
-    url: model('body_enemy_soldier'), height: 1.82, weapon: 'sword_enemy',
+    url: model('body_enemy_soldier'), height: 1.82, weapon: 'sword_enemy', gear: ['shield_soldier'],
     profile: CHIBI, style: { heavy: false, mage: false, pole: false, ranged: false }, labelY: 2.3,
   },
   enemy_heavy: {
@@ -224,6 +229,23 @@ export const GEARS: Record<GearId, GearSpec> = {
     slot: 'back', anchor: 'center',
     pos: [-0.06, 0.02, -0.1], rot: [0.18, 0, -0.42], scale: 0.44,
   },
+  shield_soldier: {
+    url: model('gear_shield_soldier'),
+    slot: 'foreArmL', anchor: 'center',
+    pos: [0.05, 0.02, 0.07], rot: [0.06, 0.32, 1.02], scale: 0.44,
+  },
+  wind_ribbons: {
+    url: model('gear_wind_ribbons'),
+    slot: 'chest', anchor: 'top',
+    pos: [0, 0.03, -0.09], rot: [0, 0, 0], scale: 0.66,
+    chain: { segments: 3, length: 1 }, sway: { amplitude: 0.22, speed: 1.9 }, rest: [-0.16, 0, 0],
+  },
+  sash_swordsman: {
+    url: model('gear_sash_swordsman'),
+    slot: 'chest', anchor: 'top',
+    pos: [0, 0.03, -0.09], rot: [0, 0, 0], scale: 0.62,
+    chain: { segments: 3, length: 1 }, sway: { amplitude: 0.16, speed: 1.4, phase: 0.7 }, rest: [-0.12, 0, 0],
+  },
 };
 
 /** 低面数棋盘道具（混元 LowPoly / PBR 生成）。 */
@@ -273,4 +295,6 @@ export const SCENERY: Record<SceneryId, ScenerySpec> = {
   mountain_pine: { url: model('scenery_mountain_pine'), height: 4.6, yaw: 0 },
   watchtower: { url: model('scenery_watchtower'), height: 6.0, yaw: 0 },
   pine_snow: { url: model('scenery_pine_snow'), height: 5.2, yaw: 0 },
+  beacon: { url: model('scenery_beacon'), height: 5.0, yaw: 0 },
+  paifang: { url: model('scenery_paifang'), height: 5.4, yaw: 0 },
 };

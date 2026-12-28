@@ -17,6 +17,23 @@ const aimDir = new THREE.Vector3();
 const trailTip = new THREE.Vector3();
 const trailBase = new THREE.Vector3();
 
+/** 状态余烬用的柔光圆点贴图（纯像素场 DataTexture，全局复用一份）。 */
+let softDot: THREE.DataTexture | undefined;
+function softDotTexture(): THREE.DataTexture {
+  if (softDot) return softDot;
+  const size = 32, data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const r = Math.hypot(x - 15.5, y - 15.5) / 16;
+    const i = (y * size + x) * 4;
+    data[i] = data[i + 1] = data[i + 2] = 255;
+    data[i + 3] = Math.round(Math.max(0, 1 - r) ** 2 * 255);
+  }
+  softDot = new THREE.DataTexture(data, size, size);
+  softDot.magFilter = softDot.minFilter = THREE.LinearFilter;
+  softDot.needsUpdate = true;
+  return softDot;
+}
+
 /** 挥砍拖尾的色调：剑暖金、枪冰蓝、锤琥珀；法杖按施法者分色（火法橙、冰法霜蓝、风术士青绿）。 */
 function trailTint(kind: WeaponKind, role: string): number {
   if (kind === 'staff') return role === 'fire_mage' ? 0xff9a55 : role === 'wind_mage' ? 0x9cf0cf : 0x9fd8ff;
@@ -78,6 +95,13 @@ export class Character {
   private direction: THREE.Mesh<THREE.ConeGeometry, THREE.MeshBasicMaterial>;
   private dead = false;
   private isSelected = false;
+  private readonly statusFx = new THREE.Group();
+  private statusKey = '';
+  private emberPoints?: THREE.Points;
+  private readonly emberPhase: number[] = [];
+  private readonly stunStars: THREE.Mesh[] = [];
+  private vulnRing?: THREE.Mesh;
+  private fxParts: { geometry: THREE.BufferGeometry; material: THREE.Material }[] = [];
   private maxHp: number;
   private baseColor: number;
   private motion: Motion = 'idle';
@@ -199,6 +223,8 @@ export class Character {
     this.direction.rotation.x = Math.PI / 2;
     this.direction.position.set(0, 0.116, 0.688);
     this.root.add(this.shadow, this.selection, this.direction);
+    this.root.add(this.statusFx);
+    this.buildStatusFx();
 
     this.label.className = 'actor-label ' + unit.faction;
     const name = document.createElement('span');
@@ -246,6 +272,81 @@ export class Character {
     this.trail?.clear();
     if (unit.hp > 0) { this.dead = false; this.play('idle'); }
     this.label.dataset.status = unit.statuses.map((s) => ({ burn: '燃烧', stun: '眩晕', vulnerable: '破防' })[s.id]).join(' · ');
+    // 状态 3D 表现：燃烧余烬 / 眩晕星环 / 破防红环，只在状态集合变化时切换可见性。
+    const key = unit.statuses.map((s) => s.id).join(',');
+    if (key !== this.statusKey) {
+      this.statusKey = key;
+      const active = new Set(unit.statuses.map((s) => s.id));
+      if (this.emberPoints) this.emberPoints.visible = active.has('burn');
+      for (const star of this.stunStars) star.visible = active.has('stun');
+      if (this.vulnRing) this.vulnRing.visible = active.has('vulnerable');
+    }
+  }
+  /** 状态特效：燃烧=绕身上升的余烬点，眩晕=头顶三颗金星环绕，破防=脚下红色脉动细环。 */
+  private buildStatusFx(): void {
+    const count = 14;
+    const emberGeo = new THREE.BufferGeometry();
+    emberGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    const colors = new Float32Array(count * 3);
+    const hot = new THREE.Color(0xffe6a0), warm = new THREE.Color(0xff8230);
+    for (let i = 0; i < count; i++) {
+      for (let k = 0; k < 3; k++) colors[i * 3 + k] = (i % 3 === 0 ? hot : warm).toArray()[k];
+      this.emberPhase.push((i * 0.37) % 1);
+    }
+    emberGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const emberMat = new THREE.PointsMaterial({ size: .24, map: softDotTexture(), vertexColors: true, transparent: true,
+      opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false });
+    this.emberPoints = new THREE.Points(emberGeo, emberMat);
+    this.emberPoints.frustumCulled = false;
+    this.emberPoints.visible = false;
+    const starGeo = new THREE.OctahedronGeometry(.085, 0);
+    const starMat = new THREE.MeshBasicMaterial({ color: 0xffd85c, toneMapped: false });
+    for (let i = 0; i < 3; i++) {
+      const star = new THREE.Mesh(starGeo, starMat);
+      star.visible = false;
+      this.stunStars.push(star);
+    }
+    const ringGeo = new THREE.RingGeometry(.66, .72, 36);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xff4f6a, transparent: true, opacity: .55,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.vulnRing = new THREE.Mesh(ringGeo, ringMat);
+    this.vulnRing.rotation.x = -Math.PI / 2;
+    this.vulnRing.position.y = .076;
+    this.vulnRing.visible = false;
+    this.vulnRing.renderOrder = 11;
+    this.statusFx.add(this.emberPoints, ...this.stunStars, this.vulnRing);
+    this.fxParts = [
+      { geometry: emberGeo, material: emberMat },
+      { geometry: starGeo, material: starMat },
+      { geometry: ringGeo, material: ringMat },
+    ];
+  }
+  private updateStatusFx(reducedMotion: boolean): void {
+    const t = reducedMotion ? 0 : this.clock;
+    if (this.emberPoints && this.emberPoints.visible) {
+      const position = this.emberPoints.geometry.attributes.position as THREE.BufferAttribute;
+      const top = this.spec.height * .95;
+      for (let i = 0; i < this.emberPhase.length; i++) {
+        const phase = (t * .85 + this.emberPhase[i]) % 1;
+        const angle = i * 2.4 + phase * 2.2, r = .17 + (1 - phase) * .15;
+        position.setXYZ(i, Math.cos(angle) * r, .1 + phase * top, Math.sin(angle) * r);
+      }
+      position.needsUpdate = true;
+    }
+    if (this.stunStars.length && this.stunStars[0].visible) {
+      const y = this.spec.height + .3;
+      this.stunStars.forEach((star, i) => {
+        const a = t * 3.4 + (i * Math.PI * 2) / 3;
+        star.position.set(Math.cos(a) * .34, y + Math.sin(t * 4.6 + i * 1.9) * .05, Math.sin(a) * .34);
+        star.rotation.set(.5, a * 1.6, 0);
+      });
+    }
+    if (this.vulnRing && this.vulnRing.visible) {
+      const pulse = .5 + .5 * Math.sin(t * 4.2);
+      (this.vulnRing.material as THREE.MeshBasicMaterial).opacity = .3 + .36 * pulse;
+      this.vulnRing.scale.setScalar(.97 + pulse * .09);
+      this.vulnRing.rotation.z = t * .7;
+    }
   }
   play(motion: Motion): number {
     if (this.motion !== motion || motion !== 'idle') this.elapsed = 0;
@@ -265,6 +366,7 @@ export class Character {
       this.selection.rotation.z = -Math.PI / 2 + wave * .14;
       this.selection.scale.setScalar(1.09 + wave * .035);
     }
+    this.updateStatusFx(reducedMotion);
 
     this.aimWeapon();
     // 次级运动：披风的骨骼链 / 冰翼的轻摆。节奏沿用 v1 的「步伐—旋风—重砸」摆动量。
@@ -418,6 +520,8 @@ export class Character {
     this.trail = undefined;
     this.selection.geometry.dispose(); this.selection.material.dispose();
     this.direction.geometry.dispose(); this.shadow.geometry.dispose(); this.shadow.material.dispose();
+    for (const part of this.fxParts) { part.geometry.dispose(); part.material.dispose(); }
+    this.fxParts = [];
     this.label.remove(); this.root.removeFromParent();
   }
 }
