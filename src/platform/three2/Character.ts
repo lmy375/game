@@ -5,7 +5,7 @@ import { instantiateRigid, type Assets } from './Assets';
 import { PoseAnimator, MOTION_DURATIONS, type Motion } from './Animator';
 import { createChainRig, type SkeletonBones } from './Rig';
 import { WeaponTrail } from './Trail';
-import { cellWorld, facingAngle, angleTo } from '../three/coordinates';
+import { cellWorld, facingAngle, angleTo } from '../three-shared/coordinates';
 
 const smooth = THREE.MathUtils.smoothstep;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -63,8 +63,8 @@ interface SwayGear {
 }
 
 /**
- * 3D v2 战场单位：混元模型 + 运行时自动骨骼绑定。
- * 对外 API 与 v1 的 Character 保持一致（root / label / face / play / pose / flash / die / handPosition），
+ * 3D 战场单位：混元模型 + 运行时自动骨骼绑定。
+ * 对外 API（root / label / face / play / pose / flash / die / handPosition），
  * BattleController 与 SkillEffects 可以直接驱动。
  */
 export class Character {
@@ -205,7 +205,7 @@ export class Character {
       }
     }
 
-    // 脚下阴影、选中环、朝向锥（与 v1 相同的手感）。
+    // 脚下阴影、选中环、朝向锥。
     const radius = spec.ringRadius ?? 0.6;
     const shade = new THREE.CircleGeometry(0.68, 36);
     const colors = new Float32Array(shade.attributes.position.count * 4);
@@ -369,7 +369,7 @@ export class Character {
     this.updateStatusFx(reducedMotion);
 
     this.aimWeapon();
-    // 次级运动：披风的骨骼链 / 冰翼的轻摆。节奏沿用 v1 的「步伐—旋风—重砸」摆动量。
+    // 次级运动：披风的骨骼链 / 冰翼的轻摆。节奏沿用「步伐—旋风—重砸」摆动量。
     const m = this.motion;
     const t = Math.min(1, this.elapsed / MOTION_DURATIONS[m]);
     const stride = m === 'walk' ? this.elapsed * Math.PI * 2 / MOTION_DURATIONS.walk : 0;

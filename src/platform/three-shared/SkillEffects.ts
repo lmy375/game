@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { directionTo, resolvePattern, type ContentRegistry, type GridBoard, type Position } from '@core/index';
+import type { generatedEffectSheetUrls } from '../pixi/AssetManifest';
 import { angleTo, cellWorld, CELL } from './coordinates';
-import type { Effect } from './Assets';
-import type { Motion } from './Character';
+import type { Motion } from './motion';
 import type { Timeline } from './Timeline';
+
+/** 技能特效序列帧的键，与 AssetManifest 的特效表一一对应。 */
+export type Effect = keyof typeof generatedEffectSheetUrls;
 
 const palette = {
   fire_burst: 0xff7024, ice_burst: 0x7dccff, wind_cyclone: 0x5eecc4, swap_portal: 0xb383ff,
@@ -32,7 +35,7 @@ export function planCast(registry: ContentRegistry, board: GridBoard, id: string
   return { id, source, target, points, effect, motion, line, flight, color: palette[effect] };
 }
 export type Cast = ReturnType<typeof planCast>;
-/** Anything that can cast a skill: the v1 sculpt and the v2 rigged actors both satisfy this. */
+/** Anything that can cast a skill: the rigged 3D actors satisfy this. */
 export interface Caster {
   face(point: THREE.Vector3): void;
   play(motion: Motion): number;

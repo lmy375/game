@@ -1,11 +1,8 @@
 import * as THREE from 'three';
+import { MOTION_DURATIONS, type Motion } from '../three-shared/motion';
 import type { SkeletonBones } from './Rig';
 
-/** 与 v1 完全一致的招式时长，技能特效与移动节奏直接复用。 */
-export const MOTION_DURATIONS = {
-  idle: 2, walk: .52, cast: .74, shoot: .61, spin: .73, thrust: .57, slash: .61, smash: .86, hit: .28, block: .2, death: .68,
-} as const;
-export type Motion = keyof typeof MOTION_DURATIONS;
+export { MOTION_DURATIONS, type Motion };
 
 export interface MotionStyle {
   heavy: boolean;
@@ -28,7 +25,7 @@ const tau = Math.PI * 2;
 
 /**
  * 骨骼驱动的程序化动画：静止姿势是 T-pose，叠加上「持械站姿」后按招式曲线摆骨骼。
- * 和 v1 的网格级摆动同一套节奏（呼吸、蓄力—出手—收势、倒地淡出），但这里是真骨骼旋转。
+ * 呼吸、蓄力—出手—收势、倒地淡出沿用同一套节奏，但这里是真骨骼旋转。
  */
 export class PoseAnimator {
   constructor(private bones: SkeletonBones, private style: MotionStyle) {}
@@ -230,7 +227,7 @@ export class PoseAnimator {
     b.shinL.rotation.set(shinL.x, shinL.y, shinL.z);
     b.footL.rotation.set(footL.x, footL.y, footL.z);
 
-    // 根节点位移/翻转与 v1 的模型级运动一致。
+    // 根节点位移/翻转与模型级运动保持同一套幅度。
     const turn = m === 'spin' ? tau * smooth(t, .12, .93) : 0;
     return {
       rotation: [-fall * 1.32, turn, fall * 0.44],

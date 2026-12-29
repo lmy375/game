@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GridBoard, Position } from '@core/index';
 import { CELL, cellWorld } from './coordinates';
 import { Sculpt } from './Sculpt';
-/** Minimal surface lookup shared by every Three.js presentation (v1 sculpt and v2 rigged models). */
+/** Minimal surface lookup shared by the Three.js presentation (terrain, props and rigged models). */
 export interface SurfaceSource {
   surface(id: 'faces' | 'paving' | 'relief' | 'oak'): THREE.Texture;
 }

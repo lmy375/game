@@ -2,7 +2,7 @@ import type { RigProfile } from './Rig';
 import type { MotionStyle } from './Animator';
 
 /**
- * 3D v2 模型清单：所有网格由混元 3D 生成（T-pose 角色 / 独立武器 / 分离服装 / 低面数道具），
+ * 3D 模型清单：所有网格由混元 3D 生成（T-pose 角色 / 独立武器 / 分离服装 / 低面数道具），
  * 经过 `design/three-v2/optimize.py` 压缩贴图后随包发布。
  * 这里的数值都是「相对身高」的绑定与挂载参数（骨骼绑定在运行时由 Rig.ts 自动完成）。
  */

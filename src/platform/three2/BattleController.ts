@@ -3,10 +3,10 @@ import { BattleSession, type BattleSessionHooks, type SessionHost, type ViewMode
 import { DomHud, type HudEls } from '../pixi/DomHud';
 import { unitPortraitUrls } from '../shared/HudAssets';
 import { BattleScene } from './BattleScene';
-import { cellWorld, worldCell } from '../three/coordinates';
-import { planCast } from '../three/SkillEffects';
+import { cellWorld, worldCell } from '../three-shared/coordinates';
+import { planCast } from '../three-shared/SkillEffects';
 
-/** 3D v2 沿用同一套事件驱动表现适配器；战斗规则仍在 BattleSession 中。 */
+/** 3D 表现层的事件驱动表现适配器；战斗规则仍在 BattleSession 中。 */
 export class BattleController {
   private session?: BattleSession;
   private hud: DomHud;

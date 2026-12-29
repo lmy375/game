@@ -1,125 +1,18 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createHash } from 'node:crypto';
-import { Box3, BoxGeometry, BufferAttribute, Group, InstancedMesh, Mesh, MeshBasicMaterial, Matrix4, PerspectiveCamera, Plane, Points, Raycaster, RingGeometry, ShaderLib, Texture, Vector2, Vector3,
-  type WebGLProgramParametersWithUniforms, type WebGLRenderer } from 'three';
-import { cellWorld, worldCell, facingAngle, angleTo, CELL, boardFitDistance } from '../src/platform/three/coordinates';
-import { Timeline } from '../src/platform/three/Timeline';
-import { Assets } from '../src/platform/three/Assets';
-import { makeBoard, projectPainting } from '../src/platform/three/Terrain';
-import { Miniature } from '../src/platform/three/Character';
-import { planCast, SkillEffects } from '../src/platform/three/SkillEffects';
+import { BoxGeometry, BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, Plane, Points, Raycaster, RingGeometry, Texture, Vector2, Vector3 } from 'three';
+import { cellWorld, worldCell, facingAngle, angleTo, CELL, boardFitDistance } from '../src/platform/three-shared/coordinates';
+import { Timeline } from '../src/platform/three-shared/Timeline';
+import { makeBoard, projectPainting } from '../src/platform/three-shared/Terrain';
+import { planCast, SkillEffects, type SheetSource } from '../src/platform/three-shared/SkillEffects';
 import { levels, createRegistry } from '../src/game-data';
 import { GridBoard, loadLevel } from '../src/game-core';
 
-describe('Three.js presentation contract', () => {
-  it('builds a bounded, distinct silhouette for every campaign role without network assets', () => {
-    const registry = createRegistry(), assets = new Assets();
-    const roles = new Set(levels.flatMap((level) => loadLevel(level, registry).units.map((u) => u.defId)));
-    const silhouettes = new Set<string>();
-    for (const id of roles) {
-      const figure = assets.figure(id);
-      const actor = new Miniature(figure);
-      const bounds = new Box3().setFromObject(actor.model, true);
-      expect(bounds.min.y, id).toBeGreaterThan(-0.2);
-      expect(bounds.max.y, id).toBeGreaterThan(CELL);
-      expect(bounds.max.y, id).toBeLessThan(2.47);
-      expect(bounds.getSize(new Vector3()).x, id).toBeLessThan(CELL * 1.18);
-      silhouettes.add(createHash('sha256').update(figure.head.attributes.position.array).update(figure.right.attributes.position.array).digest('hex'));
-      actor.paint.dispose();
-    }
-    expect(silhouettes.size).toBe(roles.size);
-    assets.dispose();
-  });
-  it('shares geometry but not pose, and restores a fallen figure on reset', () => {
-    const assets = new Assets();
-    const first = new Miniature(assets.figure('enemy_soldier'));
-    const other = new Miniature(assets.figure('enemy_soldier'));
-    first.pose(first.play('death'));
-    expect(first.model.scale.x).toBe(0);
-    expect(other.model.scale.x).toBe(1);
-    first.play('idle'); first.pose(0);
-    expect(first.model.scale.x).toBe(1);
-    first.paint.dispose(); other.paint.dispose(); assets.dispose();
-  });
-  it('shifts focus after blinking without sharing a gaze or carrying it into combat or reduced motion', () => {
-    const assets = new Assets();
-    const figure = assets.figure('lancer');
-    const eyes = (actor: Miniature) => {
-      const shader = { ...ShaderLib.standard, uniforms: {} } as WebGLProgramParametersWithUniforms;
-      actor.paint.onBeforeCompile(shader, {} as WebGLRenderer);
-      return () => [shader.uniforms.lidFrame.value, shader.uniforms.irisShift.value];
-    };
-    const active = new Miniature(figure), still = new Miniature(figure);
-    const read = eyes(active), readStill = eyes(still);
-    still.pose(0, true);
-    const frames = Array.from({ length: 300 }, () => {
-      active.pose(1 / 60);
-      expect(readStill()).toEqual([0, 0]);
-      return read();
-    });
-    const closed = frames.findIndex(([lid]) => lid === 3);
-    expect(closed).toBeGreaterThan(0);
-    const open = frames.findIndex(([lid], i) => i > closed && lid === 0);
-    expect(open).toBeGreaterThan(closed);
-    expect(Math.abs(frames[open][1])).toBeGreaterThan(Math.abs(frames[open + 24][1]));
-    expect(frames[open + 90]).toEqual([0, 0]);
-    // Interrupt an active glance, not a neutral frame at the end of the cycle.
-    for (let i = 0; i < 300 && read()[1] === 0; i++) active.pose(1 / 60);
-    expect(read()[1]).not.toBe(0);
-    active.pose(active.play('hit') * .25);
-    expect(read()).toEqual([3, 0]);
-    active.pose(0, true);
-    expect(read()).toEqual([0, 0]);
-    active.play('idle');
-    for (let i = 0; i < 60; i++) {
-      active.pose(.1, true);
-      expect(read()).toEqual([0, 0]);
-    }
-    active.paint.dispose(); still.paint.dispose(); assets.dispose();
-  });
-  it('distinguishes the heroes by facial proportions without hair, colour or gear', () => {
-    const assets = new Assets();
-    const measure = (id: string) => {
-      const { position, finishType } = assets.figure(id).head.attributes;
-      let cheek = 0, jaw = 0, chin = 0;
-      for (let i = 0; i < position.count; i++) {
-        if (finishType.getY(i) <= 0) continue;
-        const halfWidth = Math.abs(position.getX(i)), depth = -position.getY(i);
-        if (depth >= .028 && depth <= .052) cheek = Math.max(cheek, halfWidth);
-        if (depth >= .09 && depth <= .105) jaw = Math.max(jaw, halfWidth);
-        chin = Math.max(chin, depth);
-      }
-      return { length: chin / cheek, taper: jaw / cheek };
-    };
-    const wind = measure('wind_mage'), fire = measure('fire_mage'), ice = measure('ice_mage');
-    const lancer = measure('lancer'), sword = measure('swordsman');
-    expect(fire.length).toBeGreaterThan(wind.length * 1.1);
-    expect(sword.length).toBeGreaterThan(ice.length * 1.08);
-    expect(lancer.taper).toBeGreaterThan(sword.taper * 1.05);
-    expect(wind.taper).toBeGreaterThan(ice.taper * 1.05);
-    assets.dispose();
-  });
-  it('keeps painted skin inside the correct face tile and off the back of the head', () => {
-    const assets = new Assets();
-    // Reading order of faces.webp, independent of the campaign spawn order.
-    const roles = ['wind_mage', 'fire_mage', 'lancer', 'swordsman', 'ice_mage', 'enemy_heavy', 'enemy_archer', 'enemy_soldier'];
-    const tileInterior = new Box3(new Vector3(.01, .01, 0), new Vector3(.99, .99, Infinity));
-    const landmarks = new Box3(new Vector3(.3, .4, .1), new Vector3(.7, .8, .1));
-    const sample = new Vector3();
-    for (const [tile, id] of roles.entries()) {
-      const { position, uv, finishType } = assets.figure(id).head.attributes;
-      const bounds = new Box3();
-      for (let i = 0; i < position.count; i++) {
-        if (finishType.getY(i) <= 0) continue;
-        bounds.expandByPoint(sample.set(4 * uv.getX(i) - tile % 4,
-          2 * (1 - uv.getY(i)) - Math.floor(tile / 4), position.getZ(i)));
-      }
-      expect(tileInterior.containsBox(bounds), id).toBe(true);
-      // Both eyes and the mouth must remain visible in the sampled area.
-      expect(bounds.containsBox(landmarks), id).toBe(true);
-    }
-    assets.dispose();
-  });
+/** 技能特效只依赖 SheetSource 接口（序列帧贴图来源），用最轻的替身即可。 */
+function sheetSource(): SheetSource {
+  return { sheet: () => new Texture() };
+}
+
+describe('3D 共享层（three-shared）契约', () => {
   it('projects each campaign painting over land but leaves void cells open', () => {
     const registry = createRegistry();
     const direction = new Vector3(0.215, 1.05, 0.846).normalize();
@@ -205,7 +98,7 @@ describe('3D skill choreography', () => {
   });
 
   it('releases an interrupted ice burst and its light without detaching the next scene', async () => {
-    const fx = new Group(), assets = new Assets(), timeline = new Timeline();
+    const fx = new Group(), assets = sheetSource(), timeline = new Timeline();
     const effects = new SkillEffects(fx, assets, timeline, false);
     const dispose = vi.fn();
     vi.spyOn(assets, 'sheet').mockImplementation(() => {
@@ -221,11 +114,11 @@ describe('3D skill choreography', () => {
     expect(fx.children).toEqual([next]);
     expect(effects.light.intensity).toBe(0);
     expect(dispose).toHaveBeenCalledTimes(cast.points.length);
-    effects.dispose(); assets.dispose();
+    effects.dispose();
   });
 
   it('smash impacts throw 3D rock chunks and stamp ground cracks that fade after the main phase', async () => {
-    const fx = new Group(), assets = new Assets(), timeline = new Timeline();
+    const fx = new Group(), assets = sheetSource(), timeline = new Timeline();
     const effects = new SkillEffects(fx, assets, timeline, false);
     vi.spyOn(assets, 'sheet').mockImplementation(() => new Texture());
     const cast = planCast(registry, new GridBoard(9, 9), 'heavy_smash', from, from);
@@ -258,11 +151,11 @@ describe('3D skill choreography', () => {
     timeline.tick(1);
     await Promise.resolve(); await Promise.resolve();
     expect(fx.children.length).toBe(0);
-    effects.dispose(); assets.dispose();
+    effects.dispose();
   });
 
   it('hit bursts throw a short-lived flash, ground ring and sparks; reduced motion stays silent', async () => {
-    const fx = new Group(), assets = new Assets(), timeline = new Timeline();
+    const fx = new Group(), assets = sheetSource(), timeline = new Timeline();
     const effects = new SkillEffects(fx, assets, timeline, false);
     effects.hitBurst(new Vector3(3, 0, -3), false);
     expect(fx.children.length).toBe(1);
@@ -275,11 +168,11 @@ describe('3D skill choreography', () => {
     const calm = new SkillEffects(fx, assets, timeline, true);
     calm.hitBurst(new Vector3(), true);
     expect(fx.children.length).toBe(0);
-    effects.dispose(); calm.dispose(); assets.dispose();
+    effects.dispose(); calm.dispose();
   });
 
   it('debris throws elongated splinter chunks for crates, rock chunks by default, and none in reduced motion', async () => {
-    const fx = new Group(), assets = new Assets();
+    const fx = new Group(), assets = sheetSource();
     const timeline = new Timeline(), effects = new SkillEffects(fx, assets, timeline, false);
     const splinter = effects.debris(new Vector3(1, 0, 2), 0xc9ac81, true);
     const wood = (fx.children[0] as Group).children.find((child) => child instanceof InstancedMesh) as InstancedMesh;
@@ -298,11 +191,11 @@ describe('3D skill choreography', () => {
     expect((fx.children[0] as Group).children.some((child) => child instanceof InstancedMesh)).toBe(false);
     quiet.tick(1);
     await calm;
-    effects.dispose(); still.dispose(); assets.dispose();
+    effects.dispose(); still.dispose();
   });
 
   it('foot dust puffs appear while a unit steps and clear themselves quickly; reduced motion stays clean', async () => {
-    const fx = new Group(), assets = new Assets(), timeline = new Timeline();
+    const fx = new Group(), assets = sheetSource(), timeline = new Timeline();
     const effects = new SkillEffects(fx, assets, timeline, false);
     effects.footDust(new Vector3(1, 0, 2));
     expect(fx.children.length).toBe(1);
@@ -317,7 +210,7 @@ describe('3D skill choreography', () => {
     const calm = new SkillEffects(fx, assets, timeline, true);
     calm.footDust(new Vector3());
     expect(fx.children.length).toBe(0);
-    effects.dispose(); calm.dispose(); assets.dispose();
+    effects.dispose(); calm.dispose();
   });
 });
 

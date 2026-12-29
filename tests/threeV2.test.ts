@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import * as THREE from 'three';
 import { BODIES, WEAPONS, GEARS, PROPS, SCENERY, obstaclePropAt, type RoleId, type WeaponId, type GearId, type SceneryId } from '../src/platform/three2/models';
 import { BACKDROPS, BACKDROP_GROUND_Y, backdropFor, distanceOutsideRect, resolvePlacements } from '../src/platform/three2/Backdrop';
-import { CELL } from '../src/platform/three/coordinates';
+import { CELL } from '../src/platform/three-shared/coordinates';
 import { calibrateLayout, humanoidWeights, dominantBone, buildSkeleton, normalizeParts, createChainRig, boneRestPositions, BONE_NAMES, SLENDER_PROFILE, CHIBI_PROFILE, BULKY_PROFILE } from '../src/platform/three2/Rig';
 import { PoseAnimator, MOTION_DURATIONS } from '../src/platform/three2/Animator';
 import { WeaponTrail } from '../src/platform/three2/Trail';
@@ -18,7 +18,7 @@ import {
  * 3D v2 素材与绑定契约：
  * 1) 清单里的每个混元 GLB 都在磁盘上、贴图已压成 JPEG/WebP、面数符合「主角高 / 敌人与道具低」的分档；
  * 2) T-pose 自动绑定：肩高/臂展从网格量出、权重归一化且不超过 4 根骨骼、头/手/脚落在正确骨骼；
- * 3) 骨骼动画：招式时长与 v1 一致，倒地收尾缩放归零，旋风转身一整圈；
+ * 3) 骨骼动画：招式时长沿用共享 motion 表，倒地收尾缩放归零，旋风转身一整圈；
  * 4) Forge 兜底武器/服饰遵守同一套模板空间契约（握点在原点、披风 y∈[-1,0]）。
  */
 

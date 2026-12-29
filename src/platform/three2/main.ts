@@ -71,7 +71,7 @@ async function main(): Promise<void> {
 }
 
 void main().catch((error: unknown) => {
-  console.error('Three.js v2 renderer startup failed:', error);
+  console.error('Three.js renderer startup failed:', error);
   controller?.dispose(); stage?.dispose();
   el('loading-message').textContent = '战场加载失败。请检查浏览器是否支持 WebGL 2，并重新加载资源。';
   const button = document.createElement('button'); button.textContent = '重新加载'; button.onclick = () => location.reload(); el('loading').append(button);

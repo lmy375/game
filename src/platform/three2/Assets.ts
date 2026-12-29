@@ -9,10 +9,10 @@ export type Effect = keyof typeof generatedEffectSheetUrls;
 export type Surface = 'faces' | 'paving' | 'relief' | 'oak';
 
 const surfaces = {
-  faces: new URL('../three/textures/faces.webp', import.meta.url).href,
-  paving: new URL('../three/textures/paving.webp', import.meta.url).href,
-  relief: new URL('../three/textures/relief.webp', import.meta.url).href,
-  oak: new URL('../three/textures/oak.webp', import.meta.url).href,
+  faces: new URL('../three-shared/textures/faces.webp', import.meta.url).href,
+  paving: new URL('../three-shared/textures/paving.webp', import.meta.url).href,
+  relief: new URL('../three-shared/textures/relief.webp', import.meta.url).href,
+  oak: new URL('../three-shared/textures/oak.webp', import.meta.url).href,
 };
 
 export interface RiggedBody {
@@ -137,7 +137,7 @@ const FORGE_GEARS: Partial<Record<GearId, () => ForgeModel>> = {
   cape_lancer: forgeCapeLancer, cape_fire: forgeCapeFire, ice_wings: forgeIceWings, shield_heavy: forgeShieldHeavy, quiver_archer: forgeQuiverArcher,
 };
 
-/** 3D v2 资源仓库：贴图 / 序列帧 / 头像（与 v1 相同来源）+ 混元 GLB 模型 + 程序化兜底挂件。 */
+/** 3D 资源仓库：贴图 / 序列帧 / 头像（与 2D 版同源）+ 混元 GLB 模型 + 程序化兜底挂件。 */
 export class Assets {
   private sheets = new Map<Effect, THREE.Texture>();
   private portraits = new Map<string, THREE.Texture>();

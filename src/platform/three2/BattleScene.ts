@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { battleBackgroundUrls, terrainTextureUrls } from '../pixi/AssetManifest';
-import { fireMaterial, makeBoard, makeProp, pavingMaterial, projectPainting } from '../three/Terrain';
-import { SkillEffects } from '../three/SkillEffects';
+import { fireMaterial, makeBoard, makeProp, pavingMaterial, projectPainting } from '../three-shared/Terrain';
+import { SkillEffects } from '../three-shared/SkillEffects';
 import type { BattleState, LevelDef, Position } from '@core/index';
 import type { OverlayVM } from '../../interaction';
 import { Assets } from './Assets';
 import { Backdrop, backdropFor, planarGroundUv } from './Backdrop';
 import { PROPS, obstaclePropAt } from './models';
 import { Character } from './Character';
-import { CELL, cellWorld, worldCell, boardFitDistance } from '../three/coordinates';
-import { Timeline } from '../three/Timeline';
+import { CELL, cellWorld, worldCell, boardFitDistance } from '../three-shared/coordinates';
+import { Timeline } from '../three-shared/Timeline';
 
 const key = (p: Position): string => `${p.x},${p.y}`;
 interface Floater { element: HTMLElement; point: THREE.Vector3; age: number; duration: number }
@@ -124,7 +124,7 @@ export class BattleScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.18;
-    this.renderer.domElement.setAttribute('aria-label', '三维战场 v2；点击格子移动，拖动旋转，滚轮缩放，中键或双指平移');
+    this.renderer.domElement.setAttribute('aria-label', '三维战场；点击格子移动，拖动旋转，滚轮缩放，中键或双指平移');
     container.append(this.renderer.domElement);
     this.labels.className = 'world-labels';
     container.append(this.labels);
@@ -170,7 +170,7 @@ export class BattleScene {
     note.textContent = '图形连接暂时中断，正在等待恢复…'; this.container.append(note);
   };
   private handleContextRestored = (): void => {
-    // 与 v1 一致：上下文恢复后整页重载，确保 GPU 资源干净重建。
+    // 上下文恢复后整页重载，确保 GPU 资源干净重建。
     window.location.reload();
   };
   private resize(): void {
@@ -326,7 +326,7 @@ export class BattleScene {
     this.world.add(floor, rim, new THREE.LineSegments(this.land.grid, line));
 
     // 道具 / 地形：石墙、城墙段、木箱、陷阱、火堆、巨石、石狮均为混元 LowPoly GLB（见 models.ts 的 PROPS）。
-    // 棋盘墙体优先用模块化城墙段，其次石墙块，最后 v1 程序化几何；陷阱缺模型回退 2D 贴花，火堆缺模型只留贴花 + 火焰。
+    // 棋盘墙体优先用模块化城墙段，其次石墙块，最后程序化几何；陷阱缺模型回退 2D 贴花，火堆缺模型只留贴花 + 火焰。
     const wallAsset = this.assets.hasProp('wall') ? this.assets.prop('wall') : null;
     const wallSeg = this.assets.hasProp('wallSeg') ? this.assets.prop('wallSeg') : null;
     const wallFallback = wallAsset ? null : makeProp('wall', frozen);
