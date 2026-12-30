@@ -14,7 +14,8 @@ export type PropId = 'crate' | 'wall' | 'trap' | 'pyre' | 'boulder' | 'wallSeg' 
 export type ObstaclePropId = 'crate' | 'boulder' | 'statue';
 export type SceneryId = 'stele' | 'banner' | 'prayer_pole' | 'brazier' | 'gate_tower' | 'ice_obelisk' | 'war_tent'
   | 'spike_barricade' | 'castle_gate' | 'pavilion' | 'throne' | 'lantern_post' | 'shrine' | 'bridge_arch' | 'war_drum'
-  | 'dead_tree' | 'frost_guardian' | 'mountain_pine' | 'watchtower' | 'pine_snow' | 'beacon' | 'paifang';
+  | 'dead_tree' | 'frost_guardian' | 'mountain_pine' | 'watchtower' | 'pine_snow' | 'beacon' | 'paifang'
+  | 'dragon_pillar' | 'catapult' | 'weapon_rack' | 'bronze_ding' | 'ice_crystal';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -144,6 +145,11 @@ const MODELS = {
   scenery_pine_snow: new URL('./models/scenery_pine_snow.glb', import.meta.url).href,
   scenery_beacon: new URL('./models/scenery_beacon.glb', import.meta.url).href,
   scenery_paifang: new URL('./models/scenery_paifang.glb', import.meta.url).href,
+  scenery_dragon_pillar: new URL('./models/scenery_dragon_pillar.glb', import.meta.url).href,
+  scenery_catapult: new URL('./models/scenery_catapult.glb', import.meta.url).href,
+  scenery_weapon_rack: new URL('./models/scenery_weapon_rack.glb', import.meta.url).href,
+  scenery_bronze_ding: new URL('./models/scenery_bronze_ding.glb', import.meta.url).href,
+  scenery_ice_crystal: new URL('./models/scenery_ice_crystal.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -297,4 +303,9 @@ export const SCENERY: Record<SceneryId, ScenerySpec> = {
   pine_snow: { url: model('scenery_pine_snow'), height: 5.2, yaw: 0 },
   beacon: { url: model('scenery_beacon'), height: 5.0, yaw: 0 },
   paifang: { url: model('scenery_paifang'), height: 5.4, yaw: 0 },
+  dragon_pillar: { url: model('scenery_dragon_pillar'), height: 5.0, yaw: 0 },
+  catapult: { url: model('scenery_catapult'), height: 4.0, yaw: 0 },
+  weapon_rack: { url: model('scenery_weapon_rack'), height: 2.6, yaw: 0 },
+  bronze_ding: { url: model('scenery_bronze_ding'), height: 3.0, yaw: 0 },
+  ice_crystal: { url: model('scenery_ice_crystal'), height: 3.6, yaw: 0 },
 };

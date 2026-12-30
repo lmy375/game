@@ -140,6 +140,17 @@ JOBS = {
         prompt="A single ancient Chinese beacon fire tower, square weathered grey stone masonry tower with a stepped base and battlements, a wide round iron fire basket on top burning with bright orange flames and glowing embers, scorch marks and soot stains, tattered dark red pennant hanging down the wall, dark fantasy frontier watchtower landmark, standing upright, centered, facing forward, plain background"),
     "scenery_paifang": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single ornate ancient Chinese ceremonial archway, two tall dark red lacquered wooden pillars on carved stone bases, three-tier upturned blue-grey tiled roofs with gold ridge ornaments, a golden plaque in the center, small warm glowing red lanterns hanging from the eaves, weathered paint and moss, dark fantasy inner city gateway landmark, centered, facing forward, plain background"),
+    # ---- 12-30: 第 10 关盘龙柱 / 第 6·8 关攻城投石车 / 第 4·6·8 关兵器架 / 第 9·4 关青铜大鼎 / 第 5 关冰晶簇 ----
+    "scenery_dragon_pillar": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single tall ancient Chinese dragon pillar, carved grey stone column with a coiling golden-bronze dragon wrapping around it, ornate cloud-carved stone capital and square pedestal base, weathered dark fantasy palace pillar, standing upright, centered, facing forward, plain background"),
+    "scenery_catapult": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ancient Chinese trebuchet siege catapult, heavy dark timber frame with cross beams and diagonal braces, long throwing arm with a wooden bucket sling at one end and a counterweight box at the other, iron fittings, coiled ropes, weathered wood and battle damage, on a low wooden platform, dark fantasy war engine, centered, plain background"),
+    "scenery_weapon_rack": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ancient Chinese wooden weapon rack, sturdy dark timber frame on two carved feet holding a row of upright polearms, halberds and spears and one sword, worn iron blades and tattered red tassels, scratches and dust, dark fantasy war camp armory stand, centered, facing forward, plain background"),
+    "scenery_bronze_ding": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single massive ancient Chinese bronze tripod cauldron, round heavy bronze vessel with three thick curved legs and two upright loop handles, ornate relief patterns and green patina, glowing embers and ash inside, weathered dark fantasy palace incense burner, centered, plain background"),
+    "scenery_ice_crystal": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single cluster of jagged translucent blue-white ice crystal shards, sharp hexagonal crystal spires of different heights rising from a snow-covered broken rock base, frost and deep cracks, icy cyan glow, dark fantasy frozen pass prop, centered, plain background"),
     # ---- 3D backdrop landmarks (12-25): level_002 wind shrine ----
     "scenery_shrine": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single small ancient mountain wind shrine, weathered grey stone base with short mossy steps, aged dark timber columns, sweeping upturned blue-grey tiled roof with ornate ridge and gold finial, small bronze wind bells and faded paper wind ribbons hanging from the eaves, moss and weather stains, dark fantasy shrine landmark, centered, facing forward, plain background"),
@@ -318,6 +329,8 @@ def cmd_poll(args):
 
 
 PRIORITY = [
+    # 12-30 已生成：第 10 关盘龙柱 / 攻城投石车 / 兵器架 / 青铜大鼎 / 冰晶簇（队列清空）
+    "scenery_dragon_pillar", "scenery_catapult", "scenery_weapon_rack", "scenery_bronze_ding", "scenery_ice_crystal",
     # 12-28 已生成：风术士披衣 / 近战兵圆盾 / 剑客披帛 / 第 1 关烽火台 / 第 9 关内城牌坊（队列清空）
     "wind_ribbons", "shield_soldier", "sash_swordsman", "scenery_beacon", "scenery_paifang",
     # 12-27 已生成：雪松（12-26 顺延）+ 第 2 关风松 + 第 6 关哨塔 + 棋盘城墙段 + 城市废墟石狮障碍（队列清空）

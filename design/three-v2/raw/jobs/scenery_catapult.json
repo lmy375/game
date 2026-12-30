@@ -1,0 +1,15 @@
+{
+  "name": "scenery_catapult",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single ancient Chinese trebuchet siege catapult, heavy dark timber frame with cross beams and diagonal braces, long throwing arm with a wooden bucket sling at one end and a counterweight box at the other, iron fittings, coiled ropes, weathered wood and battle damage, on a low wooden platform, dark fantasy war engine, centered, plain background"
+  },
+  "jobId": "1529859293955833856",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

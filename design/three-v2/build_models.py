@@ -61,6 +61,12 @@ PLAN = {
     "throne": ("scenery_throne", 768, 84),
     "lantern_post": ("scenery_lantern_post", 768, 84),
     # 12-28：风术士飘带 / 近战兵圆盾 / 剑客披帛 / 第 1 关烽火台 / 第 9 关牌坊
+    # 12-30：第 10 关盘龙柱 / 攻城投石车 / 兵器架 / 青铜大鼎 / 冰晶簇
+    "scenery_dragon_pillar": ("scenery_dragon_pillar", 768, 84),
+    "scenery_catapult": ("scenery_catapult", 768, 84),
+    "scenery_weapon_rack": ("scenery_weapon_rack", 768, 84),
+    "scenery_bronze_ding": ("scenery_bronze_ding", 768, 84),
+    "scenery_ice_crystal": ("scenery_ice_crystal", 768, 84),
     "wind_ribbons": ("gear_wind_ribbons", 512, 84),
     "shield_soldier": ("gear_shield_soldier", 512, 84),
     "sash_swordsman": ("gear_sash_swordsman", 512, 84),

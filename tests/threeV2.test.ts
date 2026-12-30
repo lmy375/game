@@ -201,11 +201,12 @@ describe('3D v2 混元模型素材契约', () => {
     expect([0, 1, 2, 3].map((i) => obstaclePropAt(i, true))).toEqual(['statue', 'boulder', 'statue', 'boulder']);
   });
 
-  it('3D 背景地标：22 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
+  it('3D 背景地标：27 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
     expect(Object.keys(SCENERY).sort()).toEqual([
-      'banner', 'beacon', 'brazier', 'bridge_arch', 'castle_gate', 'dead_tree', 'frost_guardian', 'gate_tower',
-      'ice_obelisk', 'lantern_post', 'mountain_pine', 'paifang', 'pavilion', 'pine_snow', 'prayer_pole',
-      'shrine', 'spike_barricade', 'stele', 'throne', 'war_drum', 'war_tent', 'watchtower',
+      'banner', 'beacon', 'brazier', 'bridge_arch', 'bronze_ding', 'castle_gate', 'catapult', 'dead_tree',
+      'dragon_pillar', 'frost_guardian', 'gate_tower', 'ice_crystal', 'ice_obelisk', 'lantern_post',
+      'mountain_pine', 'paifang', 'pavilion', 'pine_snow', 'prayer_pole', 'shrine', 'spike_barricade',
+      'stele', 'throne', 'war_drum', 'war_tent', 'watchtower', 'weapon_rack',
     ]);
     for (const id of Object.keys(SCENERY) as SceneryId[]) {
       const spec = SCENERY[id];
@@ -223,12 +224,12 @@ describe('3D v2 混元模型素材契约', () => {
     }
   });
 
-  it('模型目录：53 个 GLB（8 身体 + 8 武器 + 8 服饰 + 7 道具 + 22 背景地标），总大小保持在单版本可接受范围内（< 42MiB）', () => {
+  it('模型目录：58 个 GLB（8 身体 + 8 武器 + 8 服饰 + 7 道具 + 27 背景地标），总大小保持在单版本可接受范围内（< 46MiB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(53);
+    expect(files.length).toBe(58);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(total).toBeLessThan(42 * 1024 * 1024);
-    expect(total).toBeGreaterThan(36 * 1024 * 1024);
+    expect(total).toBeLessThan(46 * 1024 * 1024);
+    expect(total).toBeGreaterThan(40 * 1024 * 1024);
   });
 });
 
@@ -238,13 +239,13 @@ describe('3D 背景舞台（3D 背景地图）', () => {
     level_001: { width: 14, height: 10, mainRadius: 16.5, kinds: ['beacon', 'dead_tree', 'stele', 'banner', 'wall'] },
     level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'shrine', 'mountain_pine', 'wall'] },
     level_003: { width: 18, height: 9, mainRadius: 15.0, kinds: ['bridge_arch', 'brazier', 'banner', 'wall'] },
-    level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['war_drum', 'gate_tower', 'banner', 'brazier', 'wall'] },
-    level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['frost_guardian', 'ice_obelisk', 'pine_snow', 'wall'] },
-    level_006: { width: 18, height: 12, mainRadius: 20.0, kinds: ['war_tent', 'brazier', 'banner', 'gate_tower', 'watchtower', 'wall'] },
+    level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['war_drum', 'weapon_rack', 'gate_tower', 'banner', 'brazier', 'wall'] },
+    level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['frost_guardian', 'ice_obelisk', 'ice_crystal', 'pine_snow', 'wall'] },
+    level_006: { width: 18, height: 12, mainRadius: 20.0, kinds: ['war_tent', 'brazier', 'banner', 'gate_tower', 'watchtower', 'catapult', 'weapon_rack', 'wall'] },
     level_007: { width: 17, height: 14, mainRadius: 21.0, kinds: ['dead_tree', 'spike_barricade', 'brazier', 'banner', 'wall'] },
-    level_008: { width: 20, height: 11, mainRadius: 21.5, kinds: ['castle_gate', 'gate_tower', 'banner', 'brazier', 'spike_barricade', 'wall'] },
-    level_009: { width: 16, height: 16, mainRadius: 21.5, kinds: ['paifang', 'pavilion', 'lantern_post', 'brazier', 'banner', 'wall'] },
-    level_010: { width: 20, height: 14, mainRadius: 23.0, kinds: ['throne', 'banner', 'brazier', 'gate_tower', 'wall'] },
+    level_008: { width: 20, height: 11, mainRadius: 21.5, kinds: ['castle_gate', 'gate_tower', 'banner', 'brazier', 'spike_barricade', 'weapon_rack', 'wall'] },
+    level_009: { width: 16, height: 16, mainRadius: 21.5, kinds: ['paifang', 'bronze_ding', 'pavilion', 'lantern_post', 'brazier', 'banner', 'wall'] },
+    level_010: { width: 20, height: 14, mainRadius: 23.0, kinds: ['throne', 'dragon_pillar', 'banner', 'brazier', 'gate_tower', 'wall'] },
   };
 
   it('全部 10 关都登记了 3D 背景；未登记的关卡回退到 2D 背景画', () => {
@@ -301,7 +302,7 @@ describe('3D 背景舞台（3D 背景地图）', () => {
       expect(['rise', 'fall', 'drift']).toContain(spec.motes.mode);
       expect(spec.light.sunIntensity, id).toBeGreaterThan(1);
       for (const glow of spec.glowLights ?? []) {
-        const source = spec.placements.find((p) => (p.kind === 'brazier' || p.kind === 'lantern_post' || p.kind === 'beacon')
+        const source = spec.placements.find((p) => (p.kind === 'brazier' || p.kind === 'lantern_post' || p.kind === 'beacon' || p.kind === 'dragon_pillar')
           && p.az === glow.az && p.radius === glow.radius);
         expect(source, `${id} 光源应来自火盆 / 宫灯柱地标 az=${glow.az}`).toBeDefined();
         expect(glow.intensity, id).toBeGreaterThan(10);

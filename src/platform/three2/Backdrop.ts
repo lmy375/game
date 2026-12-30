@@ -544,6 +544,7 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'banner', az: 322, radius: 18.5, scale: 1.02, yaw: -10, tilt: 5 },
       { kind: 'banner', az: 180, radius: 14.7, scale: 0.92, yaw: 10, tilt: 5 },
       { kind: 'brazier', az: 222, radius: 18.7, scale: 0.9, yaw: 0 },
+      { kind: 'weapon_rack', az: 261, radius: 17.0, scale: 1.0, yaw: -8 },
       { kind: 'brazier', az: 258, radius: 13.4, scale: 0.92, yaw: 0 },
       { kind: 'brazier', az: 290, radius: 13.9, scale: 0.92, yaw: 0 },
       { kind: 'brazier', az: 330, radius: 17.0, scale: 0.9, yaw: 0 },
@@ -627,6 +628,9 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'pine_snow', az: 166, radius: 16.0, scale: 0.9, yaw: 10 },
       { kind: 'pine_snow', az: 196, radius: 21.0, scale: 0.95, yaw: -20 },
       { kind: 'pine_snow', az: 338, radius: 19.5, scale: 1.0, yaw: 25 },
+      // 冰晶簇：守卫像两侧的碎冰晶（半透明蓝白晶柱 + 积雪碎岩）
+      { kind: 'ice_crystal', az: 250, radius: 17.2, scale: 0.9, yaw: 20 },
+      { kind: 'ice_crystal', az: 290, radius: 17.4, scale: 0.95, yaw: -30 },
       { kind: 'wall', az: 228, radius: 25.0, scale: 3.2, yaw: 16, sink: 0.2 },
       { kind: 'wall', az: 256, radius: 29.0, scale: 4.0, yaw: -6, sink: 0.24 },
       { kind: 'wall', az: 286, radius: 27.0, scale: 3.6, yaw: 24, sink: 0.22 },
@@ -709,6 +713,9 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'gate_tower', az: 228, radius: 37.0, scale: 1.08, yaw: 0 },
       // 哨塔：营地左前的主哨塔（近景纵深）+ 右后方远景哨塔（与城楼剪影呼应）
       { kind: 'watchtower', az: 174, radius: 17.5, scale: 0.95, yaw: 6 },
+      // 营寨兵器架（哨塔旁的枪戟架）与右前方攻城投石车
+      { kind: 'weapon_rack', az: 186, radius: 22.0, scale: 0.95, yaw: 12 },
+      { kind: 'catapult', az: 357, radius: 17.4, scale: 0.85, yaw: -18 },
       { kind: 'watchtower', az: 309, radius: 24.0, scale: 0.85, yaw: -8 },
       { kind: 'wall', az: 234, radius: 31.0, scale: 3.4, yaw: 18, sink: 0.2 },
       { kind: 'wall', az: 264, radius: 34.0, scale: 4.2, yaw: -6, sink: 0.22 },
@@ -893,6 +900,7 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'spike_barricade', az: 258, radius: 18.0, scale: 1.05, yaw: 0, tilt: -2 },
       { kind: 'spike_barricade', az: 286, radius: 18.2, scale: 1.05, yaw: 0, tilt: 2 },
       { kind: 'spike_barricade', az: 316, radius: 22.0, scale: 1.05, yaw: 0, tilt: 2 },
+      { kind: 'weapon_rack', az: 181, radius: 19.2, scale: 0.9, yaw: 14 },
       { kind: 'spike_barricade', az: 188, radius: 22.0, scale: 1.0, yaw: 0, tilt: -2 },
       { kind: 'spike_barricade', az: 142, radius: 23.0, scale: 1.0, yaw: 0, tilt: 2 },
       { kind: 'spike_barricade', az: 60, radius: 24.0, scale: 1.0, yaw: 0, tilt: -2 },
@@ -947,6 +955,9 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'pavilion', az: 238, radius: 18.3, scale: 0.88, yaw: 2 },
       // 主景中心：内城牌坊（朱柱蓝瓦 + 金匾 + 檐下红灯笼，正对初始镜头）
       { kind: 'paifang', az: 270, radius: 15.7, scale: 0.9, yaw: 0 },
+      // 牌坊两翼：青铜大鼎（内置余烬火苗，镇守内城门面）
+      { kind: 'bronze_ding', az: 252, radius: 19.0, scale: 0.9, yaw: 8 },
+      { kind: 'bronze_ding', az: 287, radius: 19.0, scale: 0.9, yaw: -8 },
       { kind: 'pavilion', az: 302, radius: 18.3, scale: 0.88, yaw: -2 },
       { kind: 'pavilion', az: 332, radius: 17.6, scale: 0.82, yaw: -6 },
       { kind: 'lantern_post', az: 196, radius: 16.2, scale: 1.0, yaw: 4 },
@@ -1033,8 +1044,8 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
     glowLights: [
       { az: 206, radius: 21.0, height: 1.4, color: '#ff7a42', intensity: 40, distance: 21 },
       { az: 232, radius: 17.6, height: 1.4, color: '#ff7a42', intensity: 48, distance: 22 },
-      { az: 256, radius: 14.3, height: 1.4, color: '#ff7a42', intensity: 52, distance: 22 },
-      { az: 286, radius: 14.5, height: 1.4, color: '#ff7a42', intensity: 52, distance: 22 },
+      { az: 255, radius: 15.4, height: 1.6, color: '#ff7a42', intensity: 52, distance: 22 },
+      { az: 285, radius: 15.4, height: 1.6, color: '#ff7a42', intensity: 52, distance: 22 },
       { az: 308, radius: 17.6, height: 1.4, color: '#ff7a42', intensity: 48, distance: 22 },
     ],
     wallTint: '#8a7068',
@@ -1049,8 +1060,9 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'brazier', az: 196, radius: 21.5, scale: 0.9, yaw: 0 },
       { kind: 'brazier', az: 206, radius: 21.0, scale: 0.92, yaw: 0 },
       { kind: 'brazier', az: 232, radius: 17.6, scale: 0.95, yaw: 0 },
-      { kind: 'brazier', az: 256, radius: 14.3, scale: 0.92, yaw: 0 },
-      { kind: 'brazier', az: 286, radius: 14.5, scale: 0.92, yaw: 0 },
+      // 主景两翼：盘龙石柱（汉白玉柱身 + 金铜盘龙 + 云纹柱头，夹住王座）
+      { kind: 'dragon_pillar', az: 255, radius: 15.4, scale: 0.9, yaw: 4 },
+      { kind: 'dragon_pillar', az: 285, radius: 15.4, scale: 0.9, yaw: -4 },
       { kind: 'brazier', az: 308, radius: 17.6, scale: 0.95, yaw: 0 },
       { kind: 'gate_tower', az: 228, radius: 18.7, scale: 0.82, yaw: 6, tilt: 1 },
       { kind: 'gate_tower', az: 310, radius: 18.1, scale: 0.82, yaw: -6, tilt: -1 },

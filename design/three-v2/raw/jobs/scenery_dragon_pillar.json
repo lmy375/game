@@ -1,0 +1,15 @@
+{
+  "name": "scenery_dragon_pillar",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single tall ancient Chinese dragon pillar, carved grey stone column with a coiling golden-bronze dragon wrapping around it, ornate cloud-carved stone capital and square pedestal base, weathered dark fantasy palace pillar, standing upright, centered, facing forward, plain background"
+  },
+  "jobId": "1529859291678130176",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}
