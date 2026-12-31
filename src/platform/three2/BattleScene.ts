@@ -7,7 +7,7 @@ import type { BattleState, LevelDef, Position } from '@core/index';
 import type { OverlayVM } from '../../interaction';
 import { Assets } from './Assets';
 import { Backdrop, backdropFor, planarGroundUv } from './Backdrop';
-import { PROPS, obstaclePropAt } from './models';
+import { PROPS, obstaclePropAt, commanderIdAt } from './models';
 import { Character } from './Character';
 import { CELL, cellWorld, worldCell, boardFitDistance } from '../three-shared/coordinates';
 import { Timeline } from '../three-shared/Timeline';
@@ -433,8 +433,10 @@ export class BattleScene {
       }
     }
     if (fireOrigins.length) this.buildFire(fireOrigins);
+    const commander = commanderIdAt(level.id, state.units);
     for (const unit of state.units) {
-      const actor = new Character(unit.instanceId, unit.defId, unit, this.assets, this.labels);
+      const role = unit.instanceId === commander ? 'enemy_general' as const : undefined;
+      const actor = new Character(unit.instanceId, unit.defId, unit, this.assets, this.labels, role);
       this.actors.set(unit.instanceId, actor); this.world.add(actor.root);
     }
     this.sync(state);

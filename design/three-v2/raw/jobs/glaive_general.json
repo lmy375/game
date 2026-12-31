@@ -1,0 +1,15 @@
+{
+  "name": "glaive_general",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single menacing ancient Chinese general's halberd glaive, long dark iron shaft with gold dragon fittings, heavy curved crescent blade with a spear tip at the top flanked by two crescent side blades, crimson tassel below the blade, weathered battle steel, displayed upright and isolated, game weapon asset, no hands, no person, plain background"
+  },
+  "jobId": "1530048836046741504",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

@@ -36,6 +36,7 @@ function softDotTexture(): THREE.DataTexture {
 
 /** 挥砍拖尾的色调：剑暖金、枪冰蓝、锤琥珀；法杖按施法者分色（火法橙、冰法霜蓝、风术士青绿）。 */
 function trailTint(kind: WeaponKind, role: string): number {
+  if (role === 'enemy_general') return 0xffb056;
   if (kind === 'staff') return role === 'fire_mage' ? 0xff9a55 : role === 'wind_mage' ? 0x9cf0cf : 0x9fd8ff;
   if (kind === 'spear') return 0xbfe2ff;
   if (kind === 'mace') return 0xffb66b;
@@ -108,8 +109,9 @@ export class Character {
   private elapsed = 0;
   private clock = 0;
 
-  constructor(readonly unitId: string, readonly defId: string, unit: Unit, assets: Assets, labels: HTMLElement) {
-    const role = defId as RoleId;
+  constructor(readonly unitId: string, readonly defId: string, unit: Unit, assets: Assets, labels: HTMLElement, roleOverride?: RoleId) {
+    // roleOverride：纯视觉换装（例如第 10 关统帅改用 Boss 造型），数值与 defId 保持不变。
+    const role = roleOverride ?? (defId as RoleId);
     const spec = BODIES[role];
     if (!spec) throw new Error(`缺少 3D v2 角色定义：${defId}`);
     this.spec = spec;
@@ -228,7 +230,7 @@ export class Character {
 
     this.label.className = 'actor-label ' + unit.faction;
     const name = document.createElement('span');
-    name.textContent = unit.name;
+    name.textContent = role === 'enemy_general' ? '统帅' : unit.name;
     const bar = document.createElement('div');
     bar.className = 'actor-health';
     bar.append(this.hpFill);

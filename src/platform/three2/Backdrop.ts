@@ -389,6 +389,11 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
     rocks: { count: 40, innerRadius: 14, outerRadius: 44, seed: 21, tones: ['#4a5148', '#3c433c', '#5b6053'] },
     // 山风卷着经幡碎片与落叶横掠战场
     motes: { mode: 'drift', count: 46, innerRadius: 13, outerRadius: 34, span: 13, speed: 0.07, seed: 7, color: '#e6d092', size: 0.9, direction: 12, opacity: 0.8 },
+    // 神龛前一对石灯笼的暖光（冷绿山巅里的两点暖色，照出龛前石墙）
+    glowLights: [
+      { az: 262, radius: 13.9, height: 1.7, color: '#ffbf6a', intensity: 30, distance: 15 },
+      { az: 278, radius: 13.9, height: 1.7, color: '#ffbf6a', intensity: 30, distance: 15 },
+    ],
     wallTint: '#9ba394',
     placements: [
       // 主景环：经幡柱阵（神龛山巅的祈风幡）+ 低矮石墙
@@ -399,6 +404,12 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'prayer_pole', az: 315, radius: 16.1, scale: 0.84, yaw: -10, tilt: 4 },
       // 主景中心：山巅风起神龛（经幡柱阵中央，初始镜头内完整入画；两侧低矮石墙做龛基残垣）
       { kind: 'shrine', az: 270, radius: 12.4, scale: 0.8, yaw: 0 },
+      // 神龛两侧的石灯笼（檐下暖光窗格，烛火与神龛互补）
+      { kind: 'stone_lantern', az: 262, radius: 13.9, scale: 0.92, yaw: 8 },
+      { kind: 'stone_lantern', az: 278, radius: 13.9, scale: 0.92, yaw: -8 },
+      // 神龛两侧的石灯笼（檐下暖光窗格，烛火与神龛互补）
+      { kind: 'stone_lantern', az: 262, radius: 13.9, scale: 0.92, yaw: 8 },
+      { kind: 'stone_lantern', az: 278, radius: 13.9, scale: 0.92, yaw: -8 },
       { kind: 'wall', az: 220, radius: 17.4, scale: 2.4, yaw: 14, sink: 0.2 },
       { kind: 'wall', az: 258, radius: 13.3, scale: 1.9, yaw: 8, sink: 0.22 },
       { kind: 'wall', az: 282, radius: 13.3, scale: 1.9, yaw: -8, sink: 0.22 },
@@ -764,8 +775,8 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       // 主景环：横在峡道上的尖木拒马 + 火油火盆 + 赤旗 + 岩块残垣
       { kind: 'spike_barricade', az: 202, radius: 17.7, scale: 0.95, yaw: 6, tilt: 2 },
       { kind: 'spike_barricade', az: 236, radius: 16.8, scale: 1.0, yaw: 4, tilt: -2 },
-      { kind: 'spike_barricade', az: 262, radius: 14.0, scale: 0.9, yaw: 0, tilt: 2 },
-      { kind: 'spike_barricade', az: 280, radius: 14.1, scale: 1.0, yaw: 0, tilt: -2 },
+      // 主景中心：赤岩孤峰（丹霞红岩柱，立在峡道正中，脚下压一炉火油盆）
+      { kind: 'crimson_spire', az: 270, radius: 15.1, scale: 1.28, yaw: 10 },
       { kind: 'spike_barricade', az: 300, radius: 16.0, scale: 0.95, yaw: -4, tilt: 2 },
       { kind: 'spike_barricade', az: 322, radius: 20.5, scale: 0.95, yaw: -8, tilt: 3 },
       { kind: 'brazier', az: 222, radius: 20.4, scale: 0.9, yaw: 0 },
@@ -776,7 +787,6 @@ export const BACKDROPS: Record<string, BackdropSpec> = {
       { kind: 'banner', az: 186, radius: 16.5, scale: 0.9, yaw: 8, tilt: 5 },
       { kind: 'banner', az: 208, radius: 18.5, scale: 0.9, yaw: 4, tilt: -4 },
       { kind: 'banner', az: 244, radius: 15.5, scale: 0.85, yaw: 0, tilt: 4 },
-      { kind: 'banner', az: 276, radius: 14.0, scale: 0.85, yaw: 0, tilt: -3 },
       { kind: 'banner', az: 306, radius: 17.2, scale: 0.88, yaw: -4, tilt: 4 },
       { kind: 'banner', az: 334, radius: 18.2, scale: 0.9, yaw: -8, tilt: 5 },
       { kind: 'wall', az: 230, radius: 18.1, scale: 2.2, yaw: 16, sink: 0.22 },

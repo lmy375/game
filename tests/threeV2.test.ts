@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import * as THREE from 'three';
-import { BODIES, WEAPONS, GEARS, PROPS, SCENERY, obstaclePropAt, type RoleId, type WeaponId, type GearId, type SceneryId } from '../src/platform/three2/models';
+import { BODIES, WEAPONS, GEARS, PROPS, SCENERY, obstaclePropAt, commanderIdAt, type RoleId, type WeaponId, type GearId, type SceneryId } from '../src/platform/three2/models';
 import { BACKDROPS, BACKDROP_GROUND_Y, backdropFor, distanceOutsideRect, resolvePlacements } from '../src/platform/three2/Backdrop';
 import { CELL } from '../src/platform/three-shared/coordinates';
 import { calibrateLayout, humanoidWeights, dominantBone, buildSkeleton, normalizeParts, createChainRig, boneRestPositions, BONE_NAMES, SLENDER_PROFILE, CHIBI_PROFILE, BULKY_PROFILE } from '../src/platform/three2/Rig';
@@ -48,10 +48,10 @@ function glbInfo(name: string): GlbInfo {
 }
 
 describe('3D v2 混元模型素材契约', () => {
-  it('八种职业都有混元原生 T-pose 身体 GLB：主角 64k~80k 面、敌方 20k~32k 面，贴图全部已压缩', () => {
+  it('九种职业都有混元原生 T-pose 身体 GLB：主角 64k~80k 面、敌方 20k~32k 面、统帅 64k 档，贴图全部已压缩', () => {
     const roles = Object.keys(BODIES) as RoleId[];
-    expect(roles.sort()).toEqual(['enemy_archer', 'enemy_heavy', 'enemy_soldier', 'fire_mage', 'ice_mage', 'lancer', 'swordsman', 'wind_mage']);
-    // 全部 8 具身体均为混元原生生成（12-18 三具 + 12-19 五具），不再有派生替代。
+    expect(roles.sort()).toEqual(['enemy_archer', 'enemy_general', 'enemy_heavy', 'enemy_soldier', 'fire_mage', 'ice_mage', 'lancer', 'swordsman', 'wind_mage']);
+    // 全部 9 具身体均为混元原生生成（12-18 三具 + 12-19 五具 + 12-31 最终 Boss 统帅一具），不再有派生替代。
     expect(roles.filter((role) => BODIES[role].variant)).toEqual([]);
     const heroes: RoleId[] = ['swordsman', 'ice_mage', 'fire_mage', 'wind_mage', 'lancer'];
     const enemies: RoleId[] = ['enemy_soldier', 'enemy_heavy', 'enemy_archer'];
@@ -65,9 +65,9 @@ describe('3D v2 混元模型素材契约', () => {
       expect(info.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp'), `${role} 不得内嵌未压缩 PNG`).toBe(true);
       expect(info.bytes, `${role} GLB 体积`).toBeLessThan(3 * 1024 * 1024);
       expect(spec.profile.chestGap, role).toBeGreaterThan(0);
-      if (heroes.includes(role)) {
-        expect(info.tris, `${role} 主角面数档`).toBeGreaterThanOrEqual(60000);
-        expect(info.tris, `${role} 主角面数上限`).toBeLessThanOrEqual(90000);
+      if (heroes.includes(role) || role === 'enemy_general') {
+        expect(info.tris, `${role} 主角 / Boss 面数档`).toBeGreaterThanOrEqual(60000);
+        expect(info.tris, `${role} 主角 / Boss 面数上限`).toBeLessThanOrEqual(90000);
       } else {
         expect(info.tris, `${role} 敌方低面数档`).toBeGreaterThanOrEqual(18000);
         expect(info.tris, `${role} 敌方面数上限`).toBeLessThanOrEqual(36000);
@@ -79,13 +79,16 @@ describe('3D v2 混元模型素材契约', () => {
     expect(tris.enemy_archer).toBeLessThan(tris.enemy_soldier);
     expect(tris.enemy_soldier).toBeLessThan(tris.enemy_heavy);
     expect(tris.enemy_heavy).toBeLessThan(tris.wind_mage);
+    // 最终 Boss 走主角档面数：明显高于普通敌方三档。
+    expect(tris.enemy_general).toBeGreaterThanOrEqual(60000);
+    expect(tris.enemy_general).toBeGreaterThan(tris.enemy_heavy * 1.8);
   });
 
   it('武器：8 把混元 GLB（英雄剑 + 敌剑 + 火/风/冰三法杖 + 长枪 + 重锤 + 长弓）均 16k 面、贴图已压缩', () => {
     const glbWeapons: { id: WeaponId; tris: number }[] = [
       { id: 'sword_hero', tris: 16000 }, { id: 'sword_enemy', tris: 16000 }, { id: 'staff_fire', tris: 16000 },
       { id: 'staff_wind', tris: 16000 }, { id: 'staff_ice', tris: 16000 }, { id: 'spear_lancer', tris: 16000 },
-      { id: 'mace_heavy', tris: 16000 }, { id: 'bow_archer', tris: 16000 },
+      { id: 'mace_heavy', tris: 16000 }, { id: 'bow_archer', tris: 16000 }, { id: 'glaive_general', tris: 15964 },
     ];
     for (const { id, tris } of glbWeapons) {
       const spec = WEAPONS[id];
@@ -101,7 +104,7 @@ describe('3D v2 混元模型素材契约', () => {
     }
     // 全部 8 把武器均已改用混元 GLB；Forge 函数保留作兜底（移除 url 即自动回退）。
     expect(Object.keys(WEAPONS).sort()).toEqual([
-      'bow_archer', 'mace_heavy', 'spear_lancer', 'staff_fire', 'staff_ice', 'staff_wind', 'sword_enemy', 'sword_hero',
+      'bow_archer', 'glaive_general', 'mace_heavy', 'spear_lancer', 'staff_fire', 'staff_ice', 'staff_wind', 'sword_enemy', 'sword_hero',
     ]);
     expect(Object.values(WEAPONS).every((spec) => !!spec.url)).toBe(true);
     // 长弓的弓面滚转可配置：弓腹（模板 +X）绕纵轴转到朝前（-π/2）。
@@ -127,7 +130,7 @@ describe('3D v2 混元模型素材契约', () => {
       { id: 'shield_heavy', chain: false, tris: 16000 }, { id: 'ice_wings', chain: true, tris: 16004 },
       { id: 'quiver_archer', chain: false, tris: 16000 },
       { id: 'wind_ribbons', chain: true, tris: 15982 }, { id: 'sash_swordsman', chain: true, tris: 15984 },
-      { id: 'shield_soldier', chain: false, tris: 16000 },
+      { id: 'shield_soldier', chain: false, tris: 16000 }, { id: 'cape_general', chain: true, tris: 16000 },
     ];
     for (const { id, chain, tris } of glbGears) {
       const spec = GEARS[id];
@@ -142,8 +145,8 @@ describe('3D v2 混元模型素材契约', () => {
       expect(info.images.every((img) => img.mimeType === 'image/jpeg' || img.mimeType === 'image/webp'), `${id} 不得内嵌 PNG`).toBe(true);
       expect(!!spec.chain, `${id} 骨骼链标记`).toBe(chain);
     }
-    // 全部 8 件服饰均为混元 GLB；Forge 函数保留作无 url 回退。
-    expect(Object.keys(GEARS).sort()).toEqual(['cape_fire', 'cape_lancer', 'ice_wings', 'quiver_archer', 'sash_swordsman', 'shield_heavy', 'shield_soldier', 'wind_ribbons']);
+    // 全部 9 件服饰均为混元 GLB；Forge 函数保留作无 url 回退。
+    expect(Object.keys(GEARS).sort()).toEqual(['cape_fire', 'cape_general', 'cape_lancer', 'ice_wings', 'quiver_archer', 'sash_swordsman', 'shield_heavy', 'shield_soldier', 'wind_ribbons']);
     expect(Object.values(GEARS).every((spec) => !!spec.url)).toBe(true);
     // 披风按 top 锚点 + 高度归一（模板 y∈[-1,0]）供 3 节骨骼链蒙皮；冰翼为 2 节横向链；盾在 foreArmL。
     expect(GEARS.cape_lancer.anchor).toBe('top');
@@ -164,6 +167,10 @@ describe('3D v2 混元模型素材契约', () => {
     expect(GEARS.sash_swordsman.chain?.segments).toBe(3);
     expect(GEARS.shield_soldier.slot).toBe('foreArmL');
     expect(GEARS.shield_soldier.anchor).toBe('center');
+    // 统帅披风：胸骨下 top 锚点 + 3 节骨骼链，黑底红衬金绣大氅。
+    expect(GEARS.cape_general.slot).toBe('chest');
+    expect(GEARS.cape_general.anchor).toBe('top');
+    expect(GEARS.cape_general.chain?.segments).toBe(3);
   });
 
   it('低面数道具：混元 LowPoly 木箱 / 石墙 / 陷阱 / 火堆 / 巨石均 < 10k 面且贴图压缩到 512', () => {
@@ -201,12 +208,33 @@ describe('3D v2 混元模型素材契约', () => {
     expect([0, 1, 2, 3].map((i) => obstaclePropAt(i, true))).toEqual(['statue', 'boulder', 'statue', 'boulder']);
   });
 
-  it('3D 背景地标：27 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
+  it('第 10 关统帅选角：敌方重甲兵里离敌方重心最近的一位，其余关卡与无重甲阵型不设统帅', () => {
+    const units = [
+      { instanceId: 'p_sword', defId: 'swordsman', faction: 'player', pos: { x: 1, y: 1 } },
+      { instanceId: 'e_heavy_a', defId: 'enemy_heavy', faction: 'enemy', pos: { x: 16, y: 6 } },
+      { instanceId: 'e_heavy_b', defId: 'enemy_heavy', faction: 'enemy', pos: { x: 16, y: 7 } },
+      { instanceId: 'e_heavy_c', defId: 'enemy_heavy', faction: 'enemy', pos: { x: 15, y: 5 } },
+      { instanceId: 'e_archer_a', defId: 'enemy_archer', faction: 'enemy', pos: { x: 18, y: 7 } },
+      { instanceId: 'e_archer_b', defId: 'enemy_archer', faction: 'enemy', pos: { x: 18, y: 6 } },
+      { instanceId: 'e_soldier', defId: 'enemy_soldier', faction: 'enemy', pos: { x: 13, y: 6 } },
+    ];
+    expect(commanderIdAt('level_010', units)).toBe('e_heavy_a');
+    expect(commanderIdAt('level_008', units)).toBeUndefined();
+    expect(commanderIdAt('level_010', units.filter((u) => u.faction === 'player'))).toBeUndefined();
+    expect(commanderIdAt('level_010', units.filter((u) => u.defId !== 'enemy_heavy'))).toBeUndefined();
+    // Boss 造型配置：更高 + 方天画戟 + 统帅披风（3 节骨骼链），游戏数值与 defId 不变。
+    expect(BODIES.enemy_general.weapon).toBe('glaive_general');
+    expect(BODIES.enemy_general.gear).toEqual(['cape_general']);
+    expect(BODIES.enemy_general.height).toBeGreaterThan(BODIES.enemy_heavy.height);
+    expect(WEAPONS.glaive_general.kind).toBe('spear');
+  });
+
+  it('3D 背景地标：29 种混元 PBR GLB（约 16k 面、3 张 PBR 贴图、单文件 < 900KB）', () => {
     expect(Object.keys(SCENERY).sort()).toEqual([
-      'banner', 'beacon', 'brazier', 'bridge_arch', 'bronze_ding', 'castle_gate', 'catapult', 'dead_tree',
-      'dragon_pillar', 'frost_guardian', 'gate_tower', 'ice_crystal', 'ice_obelisk', 'lantern_post',
+      'banner', 'beacon', 'brazier', 'bridge_arch', 'bronze_ding', 'castle_gate', 'catapult', 'crimson_spire',
+      'dead_tree', 'dragon_pillar', 'frost_guardian', 'gate_tower', 'ice_crystal', 'ice_obelisk', 'lantern_post',
       'mountain_pine', 'paifang', 'pavilion', 'pine_snow', 'prayer_pole', 'shrine', 'spike_barricade',
-      'stele', 'throne', 'war_drum', 'war_tent', 'watchtower', 'weapon_rack',
+      'stele', 'stone_lantern', 'throne', 'war_drum', 'war_tent', 'watchtower', 'weapon_rack',
     ]);
     for (const id of Object.keys(SCENERY) as SceneryId[]) {
       const spec = SCENERY[id];
@@ -224,12 +252,12 @@ describe('3D v2 混元模型素材契约', () => {
     }
   });
 
-  it('模型目录：58 个 GLB（8 身体 + 8 武器 + 8 服饰 + 7 道具 + 27 背景地标），总大小保持在单版本可接受范围内（< 46MiB）', () => {
+  it('模型目录：63 个 GLB（9 身体 + 9 武器 + 9 服饰 + 7 道具 + 29 背景地标），总大小保持在单版本可接受范围内（< 50MiB）', () => {
     const files = readdirSync(MODELS_DIR).filter((f) => f.endsWith('.glb'));
-    expect(files.length).toBe(58);
+    expect(files.length).toBe(63);
     const total = files.reduce((sum, f) => sum + statSync(join(MODELS_DIR, f)).size, 0);
-    expect(total).toBeLessThan(46 * 1024 * 1024);
-    expect(total).toBeGreaterThan(40 * 1024 * 1024);
+    expect(total).toBeLessThan(50 * 1024 * 1024);
+    expect(total).toBeGreaterThan(43 * 1024 * 1024);
   });
 });
 
@@ -237,12 +265,12 @@ describe('3D 背景舞台（3D 背景地图）', () => {
   /** 已落地的 3D 背景关卡：棋盘尺寸（格）、初始镜头主景环半径上限、该关应出现的地标种类。 */
   const LEVELS: Record<string, { width: number; height: number; mainRadius: number; kinds: SceneryId[] | (SceneryId | 'wall')[] }> = {
     level_001: { width: 14, height: 10, mainRadius: 16.5, kinds: ['beacon', 'dead_tree', 'stele', 'banner', 'wall'] },
-    level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'shrine', 'mountain_pine', 'wall'] },
+    level_002: { width: 15, height: 11, mainRadius: 16.5, kinds: ['prayer_pole', 'shrine', 'stone_lantern', 'mountain_pine', 'wall'] },
     level_003: { width: 18, height: 9, mainRadius: 15.0, kinds: ['bridge_arch', 'brazier', 'banner', 'wall'] },
     level_004: { width: 15, height: 13, mainRadius: 18.6, kinds: ['war_drum', 'weapon_rack', 'gate_tower', 'banner', 'brazier', 'wall'] },
     level_005: { width: 16, height: 12, mainRadius: 18.4, kinds: ['frost_guardian', 'ice_obelisk', 'ice_crystal', 'pine_snow', 'wall'] },
     level_006: { width: 18, height: 12, mainRadius: 20.0, kinds: ['war_tent', 'brazier', 'banner', 'gate_tower', 'watchtower', 'catapult', 'weapon_rack', 'wall'] },
-    level_007: { width: 17, height: 14, mainRadius: 21.0, kinds: ['dead_tree', 'spike_barricade', 'brazier', 'banner', 'wall'] },
+    level_007: { width: 17, height: 14, mainRadius: 21.0, kinds: ['crimson_spire', 'dead_tree', 'spike_barricade', 'brazier', 'banner', 'wall'] },
     level_008: { width: 20, height: 11, mainRadius: 21.5, kinds: ['castle_gate', 'gate_tower', 'banner', 'brazier', 'spike_barricade', 'weapon_rack', 'wall'] },
     level_009: { width: 16, height: 16, mainRadius: 21.5, kinds: ['paifang', 'bronze_ding', 'pavilion', 'lantern_post', 'brazier', 'banner', 'wall'] },
     level_010: { width: 20, height: 14, mainRadius: 23.0, kinds: ['throne', 'dragon_pillar', 'banner', 'brazier', 'gate_tower', 'wall'] },
@@ -302,7 +330,7 @@ describe('3D 背景舞台（3D 背景地图）', () => {
       expect(['rise', 'fall', 'drift']).toContain(spec.motes.mode);
       expect(spec.light.sunIntensity, id).toBeGreaterThan(1);
       for (const glow of spec.glowLights ?? []) {
-        const source = spec.placements.find((p) => (p.kind === 'brazier' || p.kind === 'lantern_post' || p.kind === 'beacon' || p.kind === 'dragon_pillar')
+        const source = spec.placements.find((p) => (p.kind === 'brazier' || p.kind === 'lantern_post' || p.kind === 'beacon' || p.kind === 'dragon_pillar' || p.kind === 'stone_lantern')
           && p.az === glow.az && p.radius === glow.radius);
         expect(source, `${id} 光源应来自火盆 / 宫灯柱地标 az=${glow.az}`).toBeDefined();
         expect(glow.intensity, id).toBeGreaterThan(10);

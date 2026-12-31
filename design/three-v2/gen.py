@@ -44,6 +44,9 @@ JOBS = {
         prompt="Chibi bulky enemy heavy juggernaut in a strict T-pose, massive blackened-iron horned helmet with glowing red eye slits, huge spiked pauldrons, thick dark steel armor, dark-red tabard, heavy armored legs, empty hands, game character model"),
     "enemy_archer": dict(kind="image", image="concept/enemy_archer.jpg", model="3.1", face=20000, pbr=True,
         prompt="Chibi enemy archer ranger in a strict T-pose, short silver-grey hair, deep forest-green hooded cloak and green ranger tunic with gold trim, leather belts, brown gloves and boots, empty hands, game character model"),
+    # ---- 最终 Boss（第 10 关「决战统帅」的统帅，64k 档，概念图 ImageGen 派生）----
+    "enemy_general": dict(kind="image", image="concept/enemy_general.jpg", model="3.1", face=64000, pbr=True,
+        prompt="Chibi enemy warlord commander in a strict T-pose, blackened steel plate armor with ornate burnished gold trim and coiled dragon motifs, tall horned crown helmet with golden crest and glowing amber-red eye slits, large layered gold-edged spiked pauldrons, crimson waist sash and long tattered black tabard with gold embroidery, heavy armored gauntlets and boots, empty hands, game character model"),
     # ---- weapons: separate models, moderate face count ----
     "sword_hero": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single elegant xianxia hero longsword, slender straight silver blade with a pale cyan glowing edge, ornate gold and white-jade crossguard shaped like cloud scrolls, blue gem pommel, sword displayed upright and isolated, game weapon asset, no hands, no person, plain background"),
@@ -151,6 +154,15 @@ JOBS = {
         prompt="A single massive ancient Chinese bronze tripod cauldron, round heavy bronze vessel with three thick curved legs and two upright loop handles, ornate relief patterns and green patina, glowing embers and ash inside, weathered dark fantasy palace incense burner, centered, plain background"),
     "scenery_ice_crystal": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single cluster of jagged translucent blue-white ice crystal shards, sharp hexagonal crystal spires of different heights rising from a snow-covered broken rock base, frost and deep cracks, icy cyan glow, dark fantasy frozen pass prop, centered, plain background"),
+    # ---- 12-31: 统帅方天画戟 / 统帅披风 / 第 7 关赤岩孤峰 / 第 2 关石灯笼 ----
+    "glaive_general": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single menacing ancient Chinese general's halberd glaive, long dark iron shaft with gold dragon fittings, heavy curved crescent blade with a spear tip at the top flanked by two crescent side blades, crimson tassel below the blade, weathered battle steel, displayed upright and isolated, game weapon asset, no hands, no person, plain background"),
+    "cape_general": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single majestic warlord general's long flowing cape, blackened crimson cloth with golden dragon embroidery along the hem and heavy gold shoulder clasps, wide at the shoulders and tapering down, hanging naturally from the shoulders down the back, front view, isolated garment asset, no person, no body, plain background"),
+    "scenery_crimson_spire": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single towering red sandstone rock spire from Danxia landform, layered wind-eroded crimson and orange cliffs with horizontal striations and deep vertical cracks, flat weathered top with a few dry shrubs clinging, warm sunlit red stone, dark fantasy canyon landmark, standing upright, centered, plain background"),
+    "scenery_stone_lantern": dict(kind="text", model="3.1", face=16000, pbr=True,
+        prompt="A single ancient Chinese stone lantern, carved grey granite pedestal with lotus base, square lamp chamber with warm glowing amber light inside carved lattice windows, curved stone roof with upturned eaves and a small finial, patches of moss and weathering cracks, dark fantasy shrine lantern, standing upright, centered, facing forward, plain background"),
     # ---- 3D backdrop landmarks (12-25): level_002 wind shrine ----
     "scenery_shrine": dict(kind="text", model="3.1", face=16000, pbr=True,
         prompt="A single small ancient mountain wind shrine, weathered grey stone base with short mossy steps, aged dark timber columns, sweeping upturned blue-grey tiled roof with ornate ridge and gold finial, small bronze wind bells and faded paper wind ribbons hanging from the eaves, moss and weather stains, dark fantasy shrine landmark, centered, facing forward, plain background"),
@@ -329,6 +341,8 @@ def cmd_poll(args):
 
 
 PRIORITY = [
+    # 12-31 已生成：决战统帅（Boss 身体）/ 方天画戟 / 统帅披风 / 第 7 关赤岩孤峰 / 第 2 关石灯笼（队列清空）
+    "enemy_general", "glaive_general", "cape_general", "scenery_crimson_spire", "scenery_stone_lantern",
     # 12-30 已生成：第 10 关盘龙柱 / 攻城投石车 / 兵器架 / 青铜大鼎 / 冰晶簇（队列清空）
     "scenery_dragon_pillar", "scenery_catapult", "scenery_weapon_rack", "scenery_bronze_ding", "scenery_ice_crystal",
     # 12-28 已生成：风术士披衣 / 近战兵圆盾 / 剑客披帛 / 第 1 关烽火台 / 第 9 关内城牌坊（队列清空）

@@ -1,0 +1,15 @@
+{
+  "name": "scenery_stone_lantern",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single ancient Chinese stone lantern, carved grey granite pedestal with lotus base, square lamp chamber with warm glowing amber light inside carved lattice windows, curved stone roof with upturned eaves and a small finial, patches of moss and weathering cracks, dark fantasy shrine lantern, standing upright, centered, facing forward, plain background"
+  },
+  "jobId": "1530050989167550464",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

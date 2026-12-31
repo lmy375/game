@@ -20,6 +20,8 @@ PLAN = {
     "fire_mage": ("body_fire_mage", 1024, 86),
     "wind_mage": ("body_wind_mage", 1024, 86),
     "lancer": ("body_lancer", 1024, 86),
+    # 最终 Boss（第 10 关统帅）：高档 64k 面 + 1024 贴图，与主角同档
+    "enemy_general": ("body_enemy_general", 1024, 86),
     # 敌方单位：面数低一档，贴图 768
     "enemy_soldier": ("body_enemy_soldier", 768, 84),
     "enemy_heavy": ("body_enemy_heavy", 768, 84),
@@ -61,6 +63,11 @@ PLAN = {
     "throne": ("scenery_throne", 768, 84),
     "lantern_post": ("scenery_lantern_post", 768, 84),
     # 12-28：风术士飘带 / 近战兵圆盾 / 剑客披帛 / 第 1 关烽火台 / 第 9 关牌坊
+    # 12-31：统帅方天画戟 / 统帅披风 / 第 7 关赤岩孤峰 / 第 2 关石灯笼
+    "glaive_general": ("weapon_glaive_general", 512, 84),
+    "cape_general": ("gear_cape_general", 512, 84),
+    "scenery_crimson_spire": ("scenery_crimson_spire", 768, 84),
+    "scenery_stone_lantern": ("scenery_stone_lantern", 768, 84),
     # 12-30：第 10 关盘龙柱 / 攻城投石车 / 兵器架 / 青铜大鼎 / 冰晶簇
     "scenery_dragon_pillar": ("scenery_dragon_pillar", 768, 84),
     "scenery_catapult": ("scenery_catapult", 768, 84),

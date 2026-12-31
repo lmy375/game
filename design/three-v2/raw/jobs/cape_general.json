@@ -1,0 +1,15 @@
+{
+  "name": "cape_general",
+  "spec": {
+    "kind": "text",
+    "model": "3.1",
+    "face": 16000,
+    "pbr": true,
+    "prompt": "A single majestic warlord general's long flowing cape, blackened crimson cloth with golden dragon embroidery along the hem and heavy gold shoulder clasps, wide at the shoulders and tapering down, hanging naturally from the shoulders down the back, front view, isolated garment asset, no person, no body, plain background"
+  },
+  "jobId": "1530049697326120960",
+  "status": "DONE",
+  "files": [
+    "previewimage.png"
+  ]
+}

@@ -7,15 +7,17 @@ import type { MotionStyle } from './Animator';
  * 这里的数值都是「相对身高」的绑定与挂载参数（骨骼绑定在运行时由 Rig.ts 自动完成）。
  */
 
-export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lancer' | 'enemy_soldier' | 'enemy_heavy' | 'enemy_archer';
-export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer';
-export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer' | 'shield_soldier' | 'wind_ribbons' | 'sash_swordsman';
+export type RoleId = 'swordsman' | 'ice_mage' | 'fire_mage' | 'wind_mage' | 'lancer' | 'enemy_soldier' | 'enemy_heavy' | 'enemy_archer'
+  | 'enemy_general';
+export type WeaponId = 'sword_hero' | 'staff_fire' | 'staff_wind' | 'staff_ice' | 'spear_lancer' | 'sword_enemy' | 'mace_heavy' | 'bow_archer' | 'glaive_general';
+export type GearId = 'cape_lancer' | 'cape_fire' | 'ice_wings' | 'shield_heavy' | 'quiver_archer' | 'shield_soldier' | 'wind_ribbons' | 'sash_swordsman'
+  | 'cape_general';
 export type PropId = 'crate' | 'wall' | 'trap' | 'pyre' | 'boulder' | 'wallSeg' | 'statue';
 export type ObstaclePropId = 'crate' | 'boulder' | 'statue';
 export type SceneryId = 'stele' | 'banner' | 'prayer_pole' | 'brazier' | 'gate_tower' | 'ice_obelisk' | 'war_tent'
   | 'spike_barricade' | 'castle_gate' | 'pavilion' | 'throne' | 'lantern_post' | 'shrine' | 'bridge_arch' | 'war_drum'
   | 'dead_tree' | 'frost_guardian' | 'mountain_pine' | 'watchtower' | 'pine_snow' | 'beacon' | 'paifang'
-  | 'dragon_pillar' | 'catapult' | 'weapon_rack' | 'bronze_ding' | 'ice_crystal';
+  | 'dragon_pillar' | 'catapult' | 'weapon_rack' | 'bronze_ding' | 'ice_crystal' | 'crimson_spire' | 'stone_lantern';
 export type GearSlot = 'chest' | 'back' | 'handL' | 'foreArmL';
 
 export type WeaponKind = 'blade' | 'staff' | 'spear' | 'mace' | 'bow';
@@ -100,6 +102,7 @@ const MODELS = {
   body_enemy_soldier: new URL('./models/body_enemy_soldier.glb', import.meta.url).href,
   body_enemy_heavy: new URL('./models/body_enemy_heavy.glb', import.meta.url).href,
   body_enemy_archer: new URL('./models/body_enemy_archer.glb', import.meta.url).href,
+  body_enemy_general: new URL('./models/body_enemy_general.glb', import.meta.url).href,
   weapon_sword_hero: new URL('./models/weapon_sword_hero.glb', import.meta.url).href,
   weapon_staff_fire: new URL('./models/weapon_staff_fire.glb', import.meta.url).href,
   weapon_staff_wind: new URL('./models/weapon_staff_wind.glb', import.meta.url).href,
@@ -107,6 +110,7 @@ const MODELS = {
   weapon_spear_lancer: new URL('./models/weapon_spear_lancer.glb', import.meta.url).href,
   weapon_mace_heavy: new URL('./models/weapon_mace_heavy.glb', import.meta.url).href,
   weapon_bow_archer: new URL('./models/weapon_bow_archer.glb', import.meta.url).href,
+  weapon_glaive_general: new URL('./models/weapon_glaive_general.glb', import.meta.url).href,
   weapon_sword_enemy: new URL('./models/weapon_sword_enemy.glb', import.meta.url).href,
   gear_cape_lancer: new URL('./models/gear_cape_lancer.glb', import.meta.url).href,
   gear_cape_fire: new URL('./models/gear_cape_fire.glb', import.meta.url).href,
@@ -116,6 +120,7 @@ const MODELS = {
   gear_shield_soldier: new URL('./models/gear_shield_soldier.glb', import.meta.url).href,
   gear_wind_ribbons: new URL('./models/gear_wind_ribbons.glb', import.meta.url).href,
   gear_sash_swordsman: new URL('./models/gear_sash_swordsman.glb', import.meta.url).href,
+  gear_cape_general: new URL('./models/gear_cape_general.glb', import.meta.url).href,
   prop_crate: new URL('./models/prop_crate.glb', import.meta.url).href,
   prop_wall: new URL('./models/prop_wall.glb', import.meta.url).href,
   prop_trap: new URL('./models/prop_trap.glb', import.meta.url).href,
@@ -150,6 +155,8 @@ const MODELS = {
   scenery_weapon_rack: new URL('./models/scenery_weapon_rack.glb', import.meta.url).href,
   scenery_bronze_ding: new URL('./models/scenery_bronze_ding.glb', import.meta.url).href,
   scenery_ice_crystal: new URL('./models/scenery_ice_crystal.glb', import.meta.url).href,
+  scenery_crimson_spire: new URL('./models/scenery_crimson_spire.glb', import.meta.url).href,
+  scenery_stone_lantern: new URL('./models/scenery_stone_lantern.glb', import.meta.url).href,
 } as const;
 type ModelName = keyof typeof MODELS;
 const model = (name: ModelName): string => MODELS[name];
@@ -191,6 +198,11 @@ export const BODIES: Record<RoleId, BodySpec> = {
     url: model('body_enemy_archer'), height: 1.84, weapon: 'bow_archer', gear: ['quiver_archer'],
     profile: CHIBI, style: { heavy: false, mage: false, pole: false, ranged: true }, labelY: 2.32,
   },
+  /** 第 10 关「决战统帅」的专属 Boss 造型：黑金盘龙甲 + 方天画戟 + 统帅披风（数值仍是重甲兵）。 */
+  enemy_general: {
+    url: model('body_enemy_general'), height: 2.5, weapon: 'glaive_general', gear: ['cape_general'],
+    profile: BULKY, style: { heavy: true, mage: false, pole: true, ranged: false }, labelY: 3.04, ringRadius: 0.72,
+  },
 };
 
 /** 武器挂载参数：rot 以 T-pose 手掌局部空间为准（右臂垂下时 z≈+1.08 抵消手臂下摆）。 */
@@ -203,6 +215,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
   sword_enemy: { url: model('weapon_sword_enemy'), hand: 'R', kind: 'blade', length: 0.72, grip: 0.14, rot: [-0.3, 0, -1.0] },
   mace_heavy: { url: model('weapon_mace_heavy'), hand: 'R', kind: 'mace', length: 0.96, grip: 0.22, rot: [-0.24, 0, -1.0] },
   bow_archer: { url: model('weapon_bow_archer'), hand: 'L', kind: 'bow', length: 0.68, grip: 0.5, rot: [-1.55, 0, 0], aimRoll: -Math.PI / 2 },
+  glaive_general: { url: model('weapon_glaive_general'), hand: 'R', kind: 'spear', length: 1.34, grip: 0.36, rot: [-0.12, 0, -1.02] },
 };
 
 /** 服装 / 配饰：从身体分离出来的独立网格，按槽位绑到不同骨骼或自己的摆骨链上。 */
@@ -251,6 +264,12 @@ export const GEARS: Record<GearId, GearSpec> = {
     slot: 'chest', anchor: 'top',
     pos: [0, 0.03, -0.09], rot: [0, 0, 0], scale: 0.62,
     chain: { segments: 3, length: 1 }, sway: { amplitude: 0.16, speed: 1.4, phase: 0.7 }, rest: [-0.12, 0, 0],
+  },
+  cape_general: {
+    url: model('gear_cape_general'),
+    slot: 'chest', anchor: 'top',
+    pos: [0, 0.03, -0.2], rot: [0, 0, 0], scale: 0.84,
+    chain: { segments: 3, length: 1 }, sway: { amplitude: 0.17, speed: 1.25, phase: 0.4 }, rest: [-0.2, 0, 0],
   },
 };
 
@@ -308,4 +327,33 @@ export const SCENERY: Record<SceneryId, ScenerySpec> = {
   weapon_rack: { url: model('scenery_weapon_rack'), height: 2.6, yaw: 0 },
   bronze_ding: { url: model('scenery_bronze_ding'), height: 3.0, yaw: 0 },
   ice_crystal: { url: model('scenery_ice_crystal'), height: 3.6, yaw: 0 },
+  crimson_spire: { url: model('scenery_crimson_spire'), height: 5.5, yaw: 0 },
+  stone_lantern: { url: model('scenery_stone_lantern'), height: 3.4, yaw: 0 },
 };
+
+/** 选角用的最小单位信息（只读坐标与身份，不依赖核心层类型）。 */
+export interface CommanderCandidate {
+  instanceId: string;
+  defId: string;
+  faction: string;
+  pos: { x: number; y: number };
+}
+
+/**
+ * 第 10 关「决战统帅」的统帅：敌方重甲兵里离敌方重心最近的一位（确定性，纯视觉换装）。
+ * 其余关卡不设统帅。只影响 three2 渲染层的造型与名牌，不改动单位数值 / AI / 数据表。
+ */
+export function commanderIdAt(levelId: string, units: readonly CommanderCandidate[]): string | undefined {
+  if (levelId !== 'level_010') return undefined;
+  const foes = units.filter((u) => u.faction === 'enemy');
+  const heavies = foes.filter((u) => u.defId === 'enemy_heavy');
+  if (!heavies.length) return undefined;
+  const cx = foes.reduce((sum, u) => sum + u.pos.x, 0) / foes.length;
+  const cy = foes.reduce((sum, u) => sum + u.pos.y, 0) / foes.length;
+  let best = heavies[0], bestDist = Infinity;
+  for (const heavy of heavies) {
+    const dist = (heavy.pos.x - cx) ** 2 + (heavy.pos.y - cy) ** 2;
+    if (dist < bestDist) { bestDist = dist; best = heavy; }
+  }
+  return best.instanceId;
+}
